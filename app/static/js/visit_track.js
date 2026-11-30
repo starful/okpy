@@ -1,4 +1,4 @@
-/* Starful visit log → POST /events (HQ「이용자 보기»). Anonymous sf_vid cookie from the server. */
+/* Starful visit log → POST /events (HQ「이용자 보기」). Anonymous sf_vid cookie from the server. */
 (function () {
   "use strict";
   if (navigator.webdriver && !window.StarfulVisitLogInTests) return;
