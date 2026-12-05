@@ -1,12 +1,16 @@
 ---
-title: 'PythonライブラリmcpによるMCPサーバー・クライアント実践ガイド'
+title: MCPサーバーを数行のコードで実装できるPythonライブラリ「mcp」の完全ガイド
 date: 2026-10-20
 category: python
 slug: mcp
-summary: '- `mcp`はAnthropicが提供するModel Context Protocol（MCP）の公式Python SDKで、LLMアプリケーションとツール・データソースを安全に接続するための標準プロトコルを実装できます。 - `FastMCP`を使うとデコレータベースで数行のコードからMCPサーバーを構築でき…'
-cover: 'https://storage.googleapis.com/ok-project-assets/okpy/20261020151116.jpg'
+summary: FastMCPを使ったシンプルなMCPサーバー実装とLLM統合パターンを実践的に解説。短いコードで本番運用可能な実装が可能。
+cover: https://storage.googleapis.com/ok-project-assets/okpy/20261020151116.jpg
 lang: ja
+description: FastMCPのデコレータで数行のコードからMCPサーバーを構築。LLMに安全にツール・データソースを接続する実装方法を、サンプルコード付きで解説します。stdio、SSE、HTTP対応。
+seo_title: MCPサーバーを数行のコードで実装できるPythonライブラリ「mcp」の完全ガイド
+seo_description: FastMCPのデコレータで数行のコードからMCPサーバーを構築。LLMに安全にツール・データソースを接続する実装方法を、サンプルコード付きで解説します。stdio、SSE、HTTP対応。
 ---
+
 
 # PythonライブラリmcpによるMCPサーバー・クライアント実践ガイド
 
