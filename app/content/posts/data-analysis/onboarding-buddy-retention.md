@@ -3,12 +3,18 @@ title: Does an onboarding buddy improve new hire retention?
 date: '2026-07-05'
 category: data-analysis
 slug: onboarding-buddy-retention
-summary: Implementing a dedicated peer buddy program for new hires significantly increases
-  90-day retention rates.
+summary: Peer buddy programs increase 90-day retention by 15–36% through social integration,
+  mentorship, and faster workplace acclimatization.
 lang: en
 source: statfacts
 cover: https://storage.googleapis.com/ok-project-assets/okpy/onboarding-buddy-retention.jpg
+description: Implementing a dedicated peer buddy program for new hires significantly
+  increases 90-day retention rates.
+seo_title: Peer buddy programs boost new hire retention by 15–36%
+seo_description: Structured onboarding buddy programs increase 90-day retention by
+  15–36%. See how peer support reduces early attrition and improves onboarding.
 ---
+
 ## Effect snapshot
 
 | | |
