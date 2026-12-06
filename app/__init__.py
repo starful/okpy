@@ -611,8 +611,13 @@ def blog_post(slug):
     content_html = _wrap_code_blocks(md.convert(body))
     toc_html = _simplify_toc(md.toc) if _toc_has_entries(md.toc) else ""
 
-    word_count = len(re.sub(r"<[^>]+>", "", body).split())
-    read_minutes = max(1, round(word_count / 400))
+    plain_text = re.sub(r"<[^>]+>", "", body)
+    if str(post.get("lang") or "") == "ja":
+        char_count = len(re.sub(r"\s", "", plain_text))
+        read_minutes = max(1, round(char_count / 500))
+    else:
+        word_count = len(plain_text.split())
+        read_minutes = max(1, round(word_count / 400))
     category = match["category"]
     cat_meta = _blog_categories().get(category, {})
     canonical = _absolute_url(f"/blog/{slug}")
