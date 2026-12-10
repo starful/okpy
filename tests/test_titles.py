@@ -16,3 +16,13 @@ def test_brand_suffix_removed():
 def test_other_titles_untouched():
     assert _clean_title("Python 3 - Overview") == "Python 3 - Overview"
     assert _clean_title("OKPy の使い方") == "OKPy の使い方"
+
+
+def test_removed_posts_return_410():
+    from app import app
+
+    client = app.test_client()
+    res = client.get("/blog/resting-pancake-batter")
+    assert res.status_code == 410
+    xml = client.get("/sitemap.xml").get_data(as_text=True)
+    assert "resting-pancake-batter" not in xml

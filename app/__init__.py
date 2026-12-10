@@ -79,6 +79,7 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 POST_DIR = os.path.join(BASE_DIR, "content", "posts")
 DATA_DIR = os.path.join(os.path.dirname(BASE_DIR), "data")
 REDIRECTS_CSV = os.path.join(DATA_DIR, "redirects.csv")
+GONE_CSV = os.path.join(DATA_DIR, "gone.csv")
 
 CACHED_POSTS = []  # newest first
 REDIRECT_MAP = {}  # path -> full new_url
@@ -360,6 +361,22 @@ def _absolute_url(path_or_url):
     return f"{_site_base()}/{path_or_url.lstrip('/')}"
 
 
+GONE_PATHS = frozenset()
+
+
+def load_gone_paths():
+    """Paths of posts that were removed on purpose; served as 410 Gone."""
+    global GONE_PATHS
+    paths = set()
+    if os.path.isfile(GONE_CSV):
+        with open(GONE_CSV, "r", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                path = (row.get("path") or "").strip()
+                if path:
+                    paths.add(path if path.startswith("/") else "/" + path)
+    GONE_PATHS = frozenset(paths)
+
+
 def load_redirects():
     global REDIRECT_MAP
     REDIRECT_MAP = {}
@@ -500,6 +517,8 @@ def apply_legacy_redirects():
 
     if path in REDIRECT_MAP:
         return redirect(REDIRECT_MAP[path], code=301)
+    if path in GONE_PATHS:
+        return Response("This article has been removed.", status=410, mimetype="text/plain")
     if path != "/" and path.endswith("/"):
         trimmed = path.rstrip("/") or "/"
         if trimmed in REDIRECT_MAP:
@@ -520,6 +539,7 @@ def apply_legacy_redirects():
 
 
 load_redirects()
+load_gone_paths()
 load_posts()
 
 
