@@ -114,6 +114,21 @@ def _clean_md(text):
     return text.strip()
 
 
+_BRAND_SUFFIX_RE = re.compile(r"\s*(?:—|–|-|\||｜)\s*OKPy\s*$")
+
+
+def _clean_title(text):
+    """Drop a trailing '— OKPy' / '| OKPy' that some titles carry.
+
+    The page template already appends '— OKPy', so these titles rendered
+    as '… — OKPy — OKPy' in <title> and showed the brand inside the H1.
+    """
+    text = str(text or "").strip()
+    if len(text) > 1 and text[0] == text[-1] and text[0] in "'\"":
+        text = text[1:-1].strip()  # titles saved with literal quotes
+    return _BRAND_SUFFIX_RE.sub("", text).strip()
+
+
 _LEAKED_META_RE = re.compile(r"\A\s*---\s*json\s*\n\{.*?\n\}\s*\n---\s*\n", re.S)
 
 
@@ -428,7 +443,7 @@ def load_posts():
             posts.append(
                 {
                     "slug": slug,
-                    "title": str(post.get("title") or slug),
+                    "title": _clean_title(post.get("title") or slug),
                     "summary": str(post.get("summary") or ""),
                     "date": str(post.get("date") or "2026-01-01"),
                     "category": category,
@@ -636,7 +651,7 @@ def blog_post(slug):
     body = _strip_leaked_meta_block(post.content.replace("```markdown", "").strip())
     body = _normalize_markdown_lists(body)
     body = _rewrite_local_post_images(body)
-    title = str(post.get("title") or slug)
+    title = _clean_title(post.get("title") or slug)
     body = _strip_duplicate_h1(body, title)
     body = _normalize_article_headings(body)
     cover = _resolve_article_cover(post, match, body)
