@@ -1,7 +1,7 @@
 ---
 title: 'プラットフォームエンジニアリングチームの立ち上げ方:Terraformモジュール標準化からセルフサービス化まで'
 date: 2026-11-23
-category: dev-method
+category: terraform
 slug: terraform
 summary: 'クラウドインフラの複雑化とともに、各開発チームが個別にTerraformコードを書き、個別にAWSやGCPのリソースを管理する体制は、組織が大きくなるにつれて限界を迎えます。同じようなVPC構成、同じようなECSサービス定義、同じようなIAMポリシーが、リポジトリごとに微妙に異なる形で量産され、セキュリティレビュ…'
 cover: 'https://storage.googleapis.com/ok-project-assets/okpy/20261123193943.jpg'
