@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>目的別 Pythonライブラリの選び方【2026年版】データ処理・グラフ・画像・AI — {{ site.site_name }}</title>
+    <meta name="description" content="「pandas が遅い」「グラフを作りたい」「OCR をしたい」など、やりたいことから Python ライブラリを選べるようにまとめました。Polars・DuckDB・Bokeh・NiceGUI・EasyOCR・PyTorch など、目的ごとの第一候補と解説記事を紹介します。">
+    <link rel="canonical" href="{{ canonical }}" />
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="目的別 Pythonライブラリの選び方【2026年版】">
+    <meta property="og:description" content="やりたいことから Python ライブラリを選ぶためのガイド。目的ごとの第一候補と解説記事。">
+    <meta property="og:url" content="{{ canonical }}">
+    <meta property="og:image" content="{{ og_image }}">
+    {% include '_head_icons.html' %}
+    <link rel="stylesheet" href="/static/css/okpy.css?v=32">
+    <link rel="stylesheet" href="/static/css/hubs.css?v=1">
+</head>
+<body>
+    {% include 'header.html' %}
+
+    <main class="page hub-page">
+        <nav class="mbti-breadcrumb" aria-label="パンくず">
+            <a href="/">ホーム</a>
+            <span aria-hidden="true">/</span>
+            <a href="/category/python">Python</a>
+            <span aria-hidden="true">/</span>
+            <span>ライブラリの選び方</span>
+        </nav>
+
+        <header class="mbti-hero">
+            <p class="mbti-kicker">WHAT DO YOU WANT TO DO?</p>
+            <h1>目的別 Python ライブラリの選び方</h1>
+            <p class="mbti-lead">Python には同じことができるライブラリがたくさんあります。ここでは「やりたいこと」から、まず試すべきライブラリと、その使い方を解説した記事をまとめました。迷ったら、各セクションの表の右側にあるライブラリから始めてください。</p>
+        </header>
+
+        <nav class="hub-toc" aria-label="目次">
+            {% for s in sections %}<a href="#{{ s.anchor }}">{{ s.name.split('（')[0] }}</a>{% endfor %}
+        </nav>
+
+        {% for s in sections %}
+        <section class="hub-section" id="{{ s.anchor }}">
+            <h2>{{ s.name }}</h2>
+            <p>{{ s.lead }}</p>
+            <div class="hub-table-wrap">
+                <table class="hub-table">
+                    <thead><tr><th scope="col">やりたいこと</th><th scope="col">まず試すライブラリ</th></tr></thead>
+                    <tbody>
+                        {% for goal, lib in s.picks %}<tr><td>{{ goal }}</td><td><strong>{{ lib }}</strong></td></tr>{% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if s.links %}
+            <ul class="hub-article-list">
+                {% for l in s.links %}<li><a href="/blog/{{ l.slug }}">{{ l.title }}</a></li>{% endfor %}
+            </ul>
+            {% endif %}
+        </section>
+        {% endfor %}
+
+        <section class="hub-section">
+            <h2>選ぶときのポイント</h2>
+            <ul class="hub-notes">
+                <li>まずは定番から：迷ったら、利用者が多く情報が見つけやすいライブラリ（pandas、Matplotlib、Requests など）から始め、遅さや使いにくさを感じたら置き換えを考えます。</li>
+                <li>メンテナンス状況を確認：最終リリース日や Python の対応バージョンを PyPI や GitHub で確認しましょう。</li>
+                <li>ライセンスを確認：業務で使うときは、ライセンス（MIT、Apache 2.0、GPL など）が利用条件に合うかを確認してください。</li>
+            </ul>
+            <p class="hub-more"><a href="/cloud-map">AWS・Google Cloud・Azure サービス対応表 →</a></p>
+        </section>
+    </main>
+
+    {% include 'footer.html' %}
+</body>
+</html>

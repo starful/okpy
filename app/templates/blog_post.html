@@ -102,6 +102,9 @@
             <div class="article-body" id="article-body">
                 {{ content | safe }}
             </div>
+            {% if category in ('cloud', 'python') %}
+            <p class="article-hub-link"><a href="{{ '/cloud-map' if category == 'cloud' else '/python-libraries' }}">{{ 'AWS・Google Cloud・Azure サービス対応表で他のサービスも比べる →' if category == 'cloud' else '目的別 Pythonライブラリの選び方で他の候補も見る →' }}</a></p>
+            {% endif %}
         </div>
 
         {% if related_posts %}

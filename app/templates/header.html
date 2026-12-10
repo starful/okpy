@@ -19,6 +19,8 @@
                     {% endfor %}
                 </div>
             </div>
+            <a href="/cloud-map" class="nav-link{% if request.path == '/cloud-map' %} is-active{% endif %}">クラウド対応表</a>
+            <a href="/python-libraries" class="nav-link{% if request.path == '/python-libraries' %} is-active{% endif %}">Pythonライブラリ</a>
             <a href="/#trends" class="nav-link">トレンド</a>
             <a href="/wall" class="nav-link">ウォール</a>
             <a href="/#latest" class="nav-link">最新</a>
@@ -31,6 +33,8 @@
 
     <div class="mobile-nav" id="mobile-nav" hidden>
         <a href="/">すべての記事</a>
+        <a href="/cloud-map">クラウド対応表</a>
+        <a href="/python-libraries">Pythonライブラリの選び方</a>
         <a href="/#trends">トレンド</a>
         <a href="/wall">ウォール</a>
         <a href="/#latest">最新</a>

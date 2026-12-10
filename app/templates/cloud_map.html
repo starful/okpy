@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AWS・Google Cloud・Azure サービス対応表【2026年版】用途別に一覧比較 — {{ site.site_name }}</title>
+    <meta name="description" content="AWS・Google Cloud（GCP）・Azure の主要サービス{{ row_count }}項目を、コンピューティング・ストレージ・データベース・ネットワーク・セキュリティ・AI の用途別に1枚の対応表にまとめました。各サービスの詳しい比較記事にも移動できます。">
+    <link rel="canonical" href="{{ canonical }}" />
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="AWS・Google Cloud・Azure サービス対応表【2026年版】">
+    <meta property="og:description" content="主要サービスを用途別に1枚で比較。名前が違う同じ役割のサービスがすぐ見つかります。">
+    <meta property="og:url" content="{{ canonical }}">
+    <meta property="og:image" content="{{ og_image }}">
+    {% include '_head_icons.html' %}
+    <link rel="stylesheet" href="/static/css/okpy.css?v=32">
+    <link rel="stylesheet" href="/static/css/hubs.css?v=1">
+</head>
+<body>
+    {% include 'header.html' %}
+
+    <main class="page hub-page">
+        <nav class="mbti-breadcrumb" aria-label="パンくず">
+            <a href="/">ホーム</a>
+            <span aria-hidden="true">/</span>
+            <a href="/category/cloud">Cloud</a>
+            <span aria-hidden="true">/</span>
+            <span>サービス対応表</span>
+        </nav>
+
+        <header class="mbti-hero">
+            <p class="mbti-kicker">AWS × GOOGLE CLOUD × AZURE</p>
+            <h1>AWS・Google Cloud・Azure サービス対応表</h1>
+            <p class="mbti-lead">「AWS の○○は GCP や Azure だと何？」をすぐ調べられるように、主要サービス{{ row_count }}項目を用途別に1枚の表にまとめました。サービス名の下のリンクから、機能・料金・選び方を比べた記事に移動できます。</p>
+        </header>
+
+        <nav class="hub-toc" aria-label="目次">
+            {% for s in sections %}<a href="#{{ s.anchor }}">{{ s.name }}</a>{% endfor %}
+        </nav>
+
+        <div class="hub-filter">
+            <label for="hub-q">サービス名で絞り込む</label>
+            <input type="search" id="hub-q" placeholder="例：Lambda、BigQuery、Key Vault" autocomplete="off">
+        </div>
+
+        {% for s in sections %}
+        <section class="hub-section" id="{{ s.anchor }}">
+            <h2>{{ s.name }}</h2>
+            <div class="hub-table-wrap">
+                <table class="hub-table hub-table--cloud">
+                    <thead><tr><th scope="col">用途</th><th scope="col">AWS</th><th scope="col">Google Cloud</th><th scope="col">Azure</th></tr></thead>
+                    <tbody>
+                        {% for r in s.rows %}
+                        <tr data-hub-row>
+                            <th scope="row">{{ r.use }}
+                                {% if r.links %}<span class="hub-links">{% for l in r.links %}<a href="/blog/{{ l.slug }}">比較記事{% if r.links|length > 1 %} {{ loop.index }}{% endif %} →</a>{% endfor %}</span>{% endif %}
+                            </th>
+                            <td>{{ r.aws }}</td>
+                            <td>{{ r.gcp }}</td>
+                            <td>{{ r.azure }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endfor %}
+        <p class="hub-empty" id="hub-empty" hidden>該当するサービスが見つかりませんでした。別の名前（旧名称など）でも試してください。</p>
+
+        <section class="hub-section">
+            <h2>対応表の使い方</h2>
+            <ul class="hub-notes">
+                <li>同じ行のサービスは「役割が近い」ものです。機能・料金・上限は同じではないので、移行や選定のときは各記事と公式ドキュメントで違いを確認してください。</li>
+                <li>「—」は、1対1で対応するサービスがないことを表します。複数のサービスを組み合わせて実現するのが一般的です。</li>
+                <li>クラウドのサービス名はよく変わります（例：Cloud Functions → Cloud Run functions、Anthos → GKE Enterprise）。旧名称で検索して見つからないときは、上の絞り込みで新しい名前も試してください。</li>
+            </ul>
+            {% if guides %}
+            <p class="hub-more">3大クラウドの全体像から知りたい方は：
+                {% for g in guides %}<a href="/blog/{{ g.slug }}">{{ g.title }}</a>{% if not loop.last %}、{% endif %}{% endfor %}
+            </p>
+            {% endif %}
+            <p class="hub-more"><a href="/python-libraries">目的別 Python ライブラリの選び方 →</a></p>
+        </section>
+    </main>
+
+    {% include 'footer.html' %}
+    <script src="/static/js/hub_filter.js" defer></script>
+</body>
+</html>

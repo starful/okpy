@@ -9,6 +9,11 @@ import markdown
 import urllib.parse
 from datetime import datetime
 
+try:
+    from . import hubs as _hubs
+except ImportError:  # pragma: no cover
+    import hubs as _hubs
+
 app = Flask(__name__)
 Compress(app)
 
@@ -534,6 +539,36 @@ def index():
     )
 
 
+@app.route("/cloud-map")
+def cloud_service_map():
+    ctx = _footer_ctx()
+    sections = _hubs.cloud_sections(CACHED_POSTS)
+    return render_template(
+        "cloud_map.html",
+        sections=sections,
+        row_count=sum(len(s["rows"]) for s in sections),
+        guides=_hubs.resolve(_hubs.CLOUD_GUIDES, CACHED_POSTS),
+        active_category="cloud",
+        canonical=_absolute_url("/cloud-map"),
+        og_image=_default_og_image(),
+        **ctx,
+    )
+
+
+@app.route("/python-libraries")
+def python_library_hub():
+    ctx = _footer_ctx()
+    sections = _hubs.python_sections(CACHED_POSTS)
+    return render_template(
+        "python_libraries.html",
+        sections=sections,
+        active_category="python",
+        canonical=_absolute_url("/python-libraries"),
+        og_image=_default_og_image(),
+        **ctx,
+    )
+
+
 @app.route("/category/career/mbti")
 def career_mbti_index():
     ctx = _footer_ctx()
@@ -696,7 +731,7 @@ def ads_txt():
 def sitemap_xml():
     base = _site_base()
     today = datetime.now().strftime("%Y-%m-%d")
-    urls = [f"{base}/", f"{base}/guide/agentic-system", f"{base}/wall"]
+    urls = [f"{base}/", f"{base}/guide/agentic-system", f"{base}/wall", f"{base}/cloud-map", f"{base}/python-libraries"]
     for cat in _blog_categories():
         urls.append(f"{base}/category/{cat}")
     urls.append(f"{base}/category/career/mbti")

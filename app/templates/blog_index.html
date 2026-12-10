@@ -203,6 +203,17 @@
                     </div>
                 </div>
             </a>
+            {% elif active_category in ('cloud', 'python') %}
+            <a href="{{ '/cloud-map' if active_category == 'cloud' else '/python-libraries' }}" class="feature-card feature-card--compact">
+                <div class="feature-card__content">
+                    <div class="feature-card__badge">{{ 'MAP' if active_category == 'cloud' else 'GUIDE' }}</div>
+                    <div class="feature-card__body">
+                        <h3 class="feature-card__title">{{ 'AWS・Google Cloud・Azure サービス対応表' if active_category == 'cloud' else '目的別 Pythonライブラリの選び方' }}</h3>
+                        <p class="feature-card__desc">{{ '主要サービスを用途別に1枚で比較できます。' if active_category == 'cloud' else 'やりたいことから第一候補のライブラリと解説記事を探せます。' }}</p>
+                        <span class="feature-card__cta">一覧を見る →</span>
+                    </div>
+                </div>
+            </a>
             {% endif %}
             {% if active_category in ['dev-method', 'ai-models'] %}
             <a href="/guide/agentic-system" class="feature-card feature-card--compact feature-card--with-thumb">

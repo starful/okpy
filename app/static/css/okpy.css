@@ -1926,3 +1926,5 @@ a.trend-name:hover { color: var(--trend-accent); }
     max-width: calc(var(--article-width) + 320px);
   }
 }
+
+.article-hub-link { margin: 28px 0 0; font-family: var(--font-sans); font-size: 0.95rem; }
