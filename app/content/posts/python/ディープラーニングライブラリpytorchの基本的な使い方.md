@@ -3,180 +3,244 @@ category: python
 date: 2025-04-08
 hatena_path: /entry/2025/04/08/062047
 slug: ディープラーニングライブラリpytorchの基本的な使い方
-summary: PyTorchの基本から実装まで、コード例付きで完全に解説。テンソル操作、ニューラルネットワーク構築、GPU活用により初心者も今すぐディープラーニング開発を始められます。
-title: PyTorchで始めるディープラーニング│テンソル・GPU・訓練ループを初心者向けに解説
-description: PyTorch初心者向け完全ガイド。テンソルからGPU、訓練ループまで実装解説。
-seo_title: PyTorchで始めるディープラーニング│テンソル・GPU・訓練ループを初心者向けに解説
-seo_description: PyTorch初心者向け完全ガイド。テンソル操作からGPU活用、モデル訓練まで実装可能。難しい理論は不要です。
+summary: PyTorchの基本を、MNISTの手書き数字分類を最後まで動かしながら解説。テンソル、GPU、自動微分、DataLoader、モデル定義、学習ループ、保存と推論、よくあるエラーまで。
+title: PyTorchの使い方入門｜テンソルから学習ループ・保存までMNISTで最後まで動かす
+description: PyTorchの使い方を初心者向けに解説。テンソル・GPU・自動微分・学習ループ・保存までをMNISTで最後まで動かします。
+seo_title: PyTorchの使い方入門｜テンソル・学習ループ・保存をMNISTで解説
+seo_description: PyTorch入門。テンソル、GPU、自動微分、DataLoader、学習ループ、モデルの保存と推論を、MNISTで最後まで動くコードで解説。よくあるエラーと対処も。
 ---
-🚀 **なぜPyTorchを学ぶ必要があるのか？**
 
-研究から実務まで、AI・機械学習の現場で最も使われているディープラーニングフレームワークです。本記事では、面倒な環境構築や難しい理論は一切スキップし、わずか数行のコードでテンソル操作からGPU活用、モデル訓練までを実装していきます。
+PyTorch（パイトーチ）は、Meta が開発し、現在は Linux Foundation 傘下の PyTorch Foundation が運営しているディープラーニングのライブラリです。Python らしい書き方でモデルを組み立てられ、研究から実務まで広く使われています。
 
-PyTorchは研究から実務まで広く使われているディープラーニングライブラリです。本記事ではゼロから始める方向けに、テンソル操作の基礎、ニューラルネットワークの構築、GPU活用、そして訓練ループの実装までをコード例付きで解説します。
+この記事では、PyTorch を初めて使う人向けに、**テンソルの基本 → GPU の使い方 → モデルの定義 → 学習ループ → 評価と保存**までを、手書き数字（MNIST）の分類を例に、最初から最後まで動くコードで説明します。
 
-# ディープラーニングライブラリPyTorchの基本的な使い方
+## この記事でできるようになること
 
-# Python `PyTorch` ライブラリ完全ガイド
+| ステップ | 内容 | 使うもの |
+| :--- | :--- | :--- |
+| 1 | インストールと動作確認 | `pip install torch torchvision` |
+| 2 | テンソルを作って計算する | `torch.tensor`、`@`、`.to(device)` |
+| 3 | 自動微分のしくみを知る | `requires_grad`、`backward()` |
+| 4 | データを読み込む | `torchvision.datasets`、`DataLoader` |
+| 5 | モデルを定義する | `nn.Sequential` / `nn.Module` |
+| 6 | 学習・評価する | 損失関数、オプティマイザ、学習ループ |
+| 7 | 保存して推論に使う | `state_dict`、`torch.no_grad()` |
 
-`PyTorch` はFacebookによって開発されたオープンソースのディープラーニングライブラリで、柔軟性と使いやすさを兼ね備えています。研究用途から本番環境まで幅広く活用されており、動的計算グラフによって直感的な開発が可能です。本記事では、Pythonを用いた`PyTorch`の基本的な使い方を、コピー可能なコード付きで紹介します。
+## 1. インストール
 
-## 1. `PyTorch` の概要
+CPU で試すだけなら、次の 1 行で入ります。
 
-- 動的計算グラフによる柔軟なモデリング
-- GPU（CUDA）による高速処理対応
-- `torch.nn`、`torch.optim`、`torch.utils.data`など豊富なサブモジュール
-
-### **インストール方法**
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```sh
+```bash
 pip install torch torchvision
 ```
-</div>
 
----
+NVIDIA の GPU を使う場合は、CUDA のバージョンに合わせたコマンドが必要です。[PyTorch 公式サイト](https://pytorch.org/get-started/locally/)の「Start Locally」で OS・パッケージ・CUDA を選ぶと、そのまま使えるコマンドが表示されます。
 
-## 2. 主な機能と使用例
-
-### (1) テンソルの作成と演算
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+インストールできたら、バージョンと使えるデバイスを確認しておきましょう。
 
 ```python
 import torch
 
-a = torch.tensor([1.0, 2.0])
-b = torch.tensor([3.0, 4.0])
-print(a + b)
+print(torch.__version__)
+
+device = (
+    "cuda" if torch.cuda.is_available()
+    else "mps" if torch.backends.mps.is_available()  # Apple シリコンの Mac
+    else "cpu"
+)
+print(device)
 ```
-</div>
 
-### (2) GPU 上での演算
+この `device` を、以降のコードで使います。GPU がない環境でも同じコードがそのまま CPU で動くので、最初からこの書き方にしておくのがおすすめです。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 2. テンソルの基本
+
+テンソルは、PyTorch で数値を扱うための多次元配列です。NumPy の配列とよく似ていますが、GPU で計算できることと、自動で微分できることが違います。
 
 ```python
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-a = torch.rand(3, 3).to(device)
-print(a)
+x = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+y = torch.ones(2, 2)
+
+print(x + y)       # 要素ごとの足し算
+print(x @ y)       # 行列の積
+print(x.shape)     # torch.Size([2, 2])
+print(x.dtype)     # torch.float32
 ```
-</div>
 
-### (3) ニューラルネットワークの定義（nn.Module）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+NumPy との行き来も簡単です。
 
 ```python
-import torch.nn as nn
+import numpy as np
 
-class Net(nn.Module):
+a = np.array([1, 2, 3])
+t = torch.from_numpy(a)   # NumPy → テンソル（メモリを共有）
+print(t.numpy())          # テンソル → NumPy
+```
+
+GPU で計算するには、テンソルを `device` に移します。**計算に使うテンソルとモデルは、同じデバイスにある必要があります。** ここがずれていると `Expected all tensors to be on the same device` というエラーになります。
+
+```python
+x = x.to(device)
+```
+
+## 3. 自動微分（autograd）
+
+ディープラーニングの学習は、「損失（間違いの大きさ）を小さくする方向にパラメータを少しずつ動かす」ことの繰り返しです。その方向を求めるのが微分で、PyTorch は `requires_grad=True` を付けたテンソルについて自動で計算してくれます。
+
+```python
+w = torch.tensor(3.0, requires_grad=True)
+loss = (w * 2 - 4) ** 2   # w = 2 のとき 0 になる関数
+loss.backward()           # 微分を計算
+print(w.grad)             # tensor(8.)  ← d(loss)/dw = 4 * (2w - 4) = 8
+```
+
+実際の学習では、モデルの重みすべてに対してこれが自動で行われます。自分で微分の式を書く必要はありません。
+
+## 4. データを読み込む
+
+ここでは、0〜9 の手書き数字の画像（28×28 ピクセル）を集めた MNIST を使います。`torchvision` を使えば、ダウンロードからテンソルへの変換まで数行です。
+
+```python
+from torch.utils.data import DataLoader
+from torchvision import datasets, transforms
+
+transform = transforms.ToTensor()  # 画像を 0〜1 のテンソルに変換
+
+train_data = datasets.MNIST(root="data", train=True, download=True, transform=transform)
+test_data = datasets.MNIST(root="data", train=False, download=True, transform=transform)
+
+train_loader = DataLoader(train_data, batch_size=64, shuffle=True)
+test_loader = DataLoader(test_data, batch_size=256)
+```
+
+`DataLoader` は、データを決まった数（バッチ）ずつ取り出してくれる道具です。学習用は `shuffle=True` にして、毎回順番を入れ替えます。
+
+## 5. モデルを定義する
+
+最初は、層を順番に並べるだけの `nn.Sequential` が分かりやすいです。28×28 の画像を 784 個の数値に平らにして、全結合層を 2 つ通し、10 クラス（0〜9）のスコアを出します。
+
+```python
+from torch import nn
+
+
+def build_model():
+    return nn.Sequential(
+        nn.Flatten(),             # (1, 28, 28) → 784
+        nn.Linear(28 * 28, 128),
+        nn.ReLU(),
+        nn.Linear(128, 10),       # 0〜9 の 10 クラス
+    )
+
+
+model = build_model().to(device)
+```
+
+あとで保存した重みを読み込むときに同じ形のモデルが必要になるので、モデルを作る処理を関数にしておくと便利です。
+
+分岐や複数の入力があるモデルを作るときは、`nn.Module` を継承したクラスで書きます。中身は同じです。
+
+```python
+class MLP(nn.Module):
     def __init__(self):
         super().__init__()
-        self.fc = nn.Linear(10, 2)
+        self.net = nn.Sequential(
+            nn.Flatten(),
+            nn.Linear(28 * 28, 128),
+            nn.ReLU(),
+            nn.Linear(128, 10),
+        )
+
     def forward(self, x):
-        return self.fc(x)
+        return self.net(x)
 ```
-</div>
 
-### (4) 損失関数と最適化（optimizer）
+## 6. 学習ループと評価
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+学習に必要なのは、**損失関数**（どれだけ間違っているか）と**オプティマイザ**（重みをどう更新するか）です。分類問題では `CrossEntropyLoss`、オプティマイザは迷ったら `Adam` で始めます。
 
 ```python
-model = Net()
-criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+
+
+def train_one_epoch(model, loader):
+    model.train()
+    total = 0.0
+    for images, labels in loader:
+        images, labels = images.to(device), labels.to(device)
+
+        logits = model(images)            # 1. 予測
+        loss = loss_fn(logits, labels)    # 2. 損失を計算
+
+        optimizer.zero_grad()             # 3. 前回の勾配をリセット
+        loss.backward()                   # 4. 勾配を計算
+        optimizer.step()                  # 5. 重みを更新
+
+        total += loss.item() * images.size(0)
+    return total / len(loader.dataset)
+
+
+@torch.no_grad()  # 評価では勾配を計算しない（速く、メモリも節約）
+def evaluate(model, loader):
+    model.eval()
+    correct = 0
+    for images, labels in loader:
+        images, labels = images.to(device), labels.to(device)
+        pred = model(images).argmax(dim=1)
+        correct += (pred == labels).sum().item()
+    return correct / len(loader.dataset)
+
+
+for epoch in range(1, 6):
+    loss = train_one_epoch(model, train_loader)
+    acc = evaluate(model, test_loader)
+    print(f"epoch {epoch}: loss={loss:.4f} test_acc={acc:.3f}")
 ```
-</div>
 
-### (5) データセットとデータローダー
+学習ループの中身は、どんなモデルでも基本的にこの 5 行（予測 → 損失 → リセット → 勾配 → 更新）です。このシンプルなモデルでも、数エポックでテスト精度はおおむね 97% 前後まで上がります（環境や乱数で多少変わります）。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`optimizer.zero_grad()` を忘れると、勾配が前のバッチの分まで足し込まれてしまい、学習がうまく進みません。初心者がつまずきやすいポイントです。
+
+## 7. モデルを保存して推論に使う
+
+保存するのは、モデルそのものではなく重み（`state_dict`）にするのが一般的です。
 
 ```python
-from torch.utils.data import DataLoader, TensorDataset
+torch.save(model.state_dict(), "mnist_mlp.pt")
 
-dataset = TensorDataset(torch.randn(100, 10), torch.randint(0, 2, (100,)))
-dataloader = DataLoader(dataset, batch_size=32)
+# 読み込み：同じ形のモデルを作ってから重みを入れる
+model = build_model().to(device)
+model.load_state_dict(torch.load("mnist_mlp.pt", map_location=device))
 ```
-</div>
 
-### (6) 学習ループの記述
+`nn.Sequential` で学習した重みを `MLP` クラスに読み込むと、パラメータ名（`1.weight` と `net.1.weight` など）が合わずにエラーになります。**保存したときと同じ書き方でモデルを作ってから読み込む**のが確実です。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+推論では、`model.eval()` と `torch.no_grad()` をセットで使います。
 
 ```python
-for epoch in range(5):
-    for x_batch, y_batch in dataloader:
-        optimizer.zero_grad()
-        outputs = model(x_batch)
-        loss = criterion(outputs, y_batch)
-        loss.backward()
-        optimizer.step()
-    print(f"Epoch {epoch+1}: Loss = {loss.item()}")
-```
-</div>
-
-### (7) 推論と精度評価
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
+model.eval()
 with torch.no_grad():
-    y_pred = model(torch.randn(10, 10))
-    predicted_classes = torch.argmax(y_pred, dim=1)
-    print(predicted_classes)
+    image, label = test_data[0]
+    probs = torch.softmax(model(image.unsqueeze(0).to(device)), dim=1)
+    print("予測:", probs.argmax(dim=1).item(), "正解:", label)
 ```
-</div>
 
-### (8) モデルの保存と読み込み
+`unsqueeze(0)` は、1 枚の画像を「1 枚だけのバッチ」の形（`[1, 1, 28, 28]`）にするためのものです。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## よくあるエラーと対処
 
-```python
-torch.save(model.state_dict(), "model.pth")
-model.load_state_dict(torch.load("model.pth"))
-```
-</div>
+| エラー・症状 | 原因 | 対処 |
+| :--- | :--- | :--- |
+| `Expected all tensors to be on the same device` | モデルとデータのデバイスが違う | 両方に `.to(device)` を付ける |
+| `mat1 and mat2 shapes cannot be multiplied` | 層の入出力のサイズが合っていない | `print(x.shape)` で形を確認し、`nn.Linear` の入力数を合わせる |
+| `CUDA out of memory` | バッチサイズが大きすぎる | `batch_size` を小さくする、評価に `torch.no_grad()` を使う |
+| 損失が下がらない | 学習率が合っていない、`zero_grad()` 忘れ | 学習率を 1e-3〜1e-4 で試す、ループの 5 行を確認 |
+| 評価の精度が毎回ぶれる | `model.eval()` を呼んでいない | 評価前に `model.eval()`、学習前に `model.train()` |
 
-### (9) モデルをエクスポート（ONNX）
+## 次に学ぶこと
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+- **画像の精度を上げる**：全結合層の代わりに畳み込み層（`nn.Conv2d`）を使うと、MNIST では 99% 前後まで上がります。画像の前処理や学習済みモデルは [torchvision の解説](/blog/画像処理特化モジュール-pytorch-torchvisionの機能と使い方)を参考にしてください。
+- **データ拡張**：学習用の画像を回転・反転させて水増しするなら [Albumentations](/blog/pythonの画像データ拡張-まだ手作業-albumentationsでプロ級の仕上がりを) が便利です。
+- **もっと短く書く**：学習ループを自分で書かずに済ませたいなら、[fastai](/blog/fastai入門-python数行でディープラーニングを実現-初心者でもプロ級のaiモデルを構築する完全ガイド) のような高水準ライブラリもあります。
 
-```python
-dummy_input = torch.randn(1, 10)
-torch.onnx.export(model, dummy_input, "model.onnx")
-```
-</div>
-
-### (10) Autograd による勾配計算
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-x = torch.tensor([2.0], requires_grad=True)
-y = x ** 2
-y.backward()
-print(x.grad)
-```
-</div>
-
----
-
-## 3. `PyTorch` の主な機能まとめ
-
-| 機能 | 説明 |
-|------|------|
-| `torch.Tensor` | NumPy互換のテンソル構造。GPU演算が可能 |
-| `torch.nn` | モデル構築用の層・損失関数などを提供 |
-| `torch.optim` | 最適化アルゴリズム（SGD、Adamなど） |
-| `DataLoader` | バッチ処理とシャッフルを自動化 |
-| `Autograd` | 自動微分による勾配計算をサポート |
-
----
-
-## まとめ
-
-`PyTorch`は、柔軟性・可読性・拡張性に優れたディープラーニングライブラリとして、研究者・実務者を問わず高く評価されています。直感的なコーディングでありながら高度なカスタマイズも可能なため、深層学習を学ぶならまず習得したいライブラリの一つです。
+目的別のライブラリの選び方は、[Python ライブラリの選び方](/python-libraries#ml)にまとめています。

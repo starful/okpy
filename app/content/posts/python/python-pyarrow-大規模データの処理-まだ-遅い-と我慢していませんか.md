@@ -4,164 +4,168 @@ cover: https://storage.googleapis.com/ok-project-assets/okpy/20260214114259.png
 date: 2026-02-24
 hatena_path: /entry/2026/02/24/090000
 slug: python-pyarrow-大規模データの処理-まだ-遅い-と我慢していませんか
-summary: 1. PyArrowは、データの高速なやり取りを可能にする「Apache Arrow」のPython向けライブラリで、特にビッグデータの読み書きを劇的に高速化します。
-title: PyArrowで大規模データ処理を10倍高速化する【完全ガイド】— OKPy
+summary: PyArrowとは何か、pandasとの違いを整理し、CSVの高速読み込み、Parquetで必要な列・行だけ読む方法、集計、パーティション分けしたデータセットまでコード付きで解説。
+title: PyArrowとは？pandasとの違いとParquet・CSV高速化の使い方
 description: 遅いデータ処理を高速化するPyArrow。実装例・最適化テクニックで、ビッグデータ処理を劇的改善。
-seo_title: PyArrowで大規模データ処理を10倍高速化する実装ガイド
-seo_description: 遅いデータ処理を高速化するPyArrow。実装例と最適化テクニックで、ビッグデータ処理を劇的改善します。
+seo_title: PyArrowとは？pandasとの違いとParquet・CSV高速化の使い方
+seo_description: PyArrowとは何かをpandasとの違いから解説。read_csvの高速化、Parquetの列・行の絞り込み、集計、Hive形式のデータセットまで動くコード付き。
 ---
 
+PyArrow は、列指向のデータ形式「Apache Arrow」を Python から使うためのライブラリです。名前は聞いたことがあっても、「pandas と何が違うの？」「いつ使えばいいの？」が分かりにくいライブラリでもあります。
 
+この記事では、PyArrow が**何をするものか**を最初に整理したうえで、CSV や Parquet の高速な読み書き、必要な列・行だけを読む方法、集計、pandas との組み合わせ方を、そのまま動くコードで説明します。
 
+## PyArrow とは：一言でいうと
 
-# Python PyArrow: 大規模データの処理、まだ「遅い」と我慢していませんか？
+PyArrow は、**大きな表データを、速く・少ないメモリで読み書きし、ほかのツールと受け渡すための土台**です。pandas、Polars、DuckDB、Spark など多くのツールが、内部やデータの受け渡しに Arrow 形式を使っています。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20260214114259.png)
+| | pandas | PyArrow |
+| :--- | :--- | :--- |
+| 主な役割 | データの加工・分析 | データの読み書き・受け渡し・基本的な計算 |
+| データの持ち方 | 列ごとの NumPy 配列（文字列は Python オブジェクト） | Arrow の列指向形式（文字列も効率よく保持） |
+| 得意なこと | 細かい加工、豊富な関数 | Parquet の読み書き、大きなファイル、型の厳密さ |
+| よくある使い方 | 分析の本体 | pandas の読み込みを速くする、Parquet で保存する |
 
-📝 **TL;DR (3行要約)**
+つまり、PyArrow は pandas の代わりというより、**pandas などの下で働く部品**です。直接使う場面は、主に次の 3 つです。
 
-1. PyArrowは、データの高速なやり取りを可能にする「Apache Arrow」のPython向けライブラリで、特にビッグデータの読み書きを劇的に高速化します。
-2. メモリ効率を最大化する「カラムナ（列指向）フォーマット」を採用しており、Pandasなどの他ライブラリとの連携においてデータ変換の無駄を排除します。
-3. 大規模なCSVの読み込みやParquetファイルの操作において、従来の数倍から数十倍のパフォーマンスを発揮する、現代のデータ分析に必須のツールです。
+1. CSV を速く読み込みたい
+2. Parquet 形式でデータを保存・読み込みしたい（必要な列だけ読む、条件で絞って読む）
+3. メモリに乗りきらないほど大きなデータを、ファイルを分けて扱いたい
 
-***
-
-### 1. 🤔 一体PyArrowとは何？（核心的な役割と主な使用例）
-
-#### **核心的な役割：データ界の「標準コンテナ」**
-Pythonでデータ分析を始めたばかりの頃、多くの人が「Pandas」を使ってCSVファイルを読み書きすることからスタートします。しかし、扱うデータのサイズが数GB、数十GBと大きくなるにつれて、「読み込みが終わらない」「メモリ不足でエラーが出る」といった壁にぶつかります。この問題を解決するために登場するのが **PyArrow** です。
-
-PyArrowを理解するために、**「国際物流」**を例に考えてみましょう。かつて、貨物船で荷物を運ぶ際、荷物の形や大きさはバラバラでした。積み込むたびに荷物の形に合わせてパズルを解くように配置し、降ろすときもまた同じ作業が必要でした。これがコンピュータの世界でいう「シリアライズ（データの構造化）」と「デシリアライズ（復元）」によるタイムロスです。
-
-そこに登場したのが**「標準規格のコンテナ」**です。コンテナという決まった箱に入れれば、どの国の港でも、どのクレーンでも、中身を詰め替えることなくそのまま運べます。**PyArrow（Apache Arrow）はこの「コンテナ」の役割を果たします。** Python、R、Java、C++といった異なる言語や、Pandas、Sparkといった異なるツール間でも、データを「詰め替える手間（変換コスト）」なしで、超高速に受け渡しができるようにする魔法の技術なのです。
-
-#### **主な使用例：PyArrowが真価を発揮する瞬間**
-PyArrowは単体で使うよりも、他のツールと組み合わせてその威力を発揮します。代表的な例を挙げてみましょう。
-
-1. **Parquet（パーケ）ファイルの高速な読み書き**
-   データ分析の世界では、CSVよりも効率的な「Parquet」というファイル形式がよく使われます。PyArrowはこのParquet形式を扱うための最強のエンジンです。数百万行あるデータでも、PyArrowを使えば一瞬で読み込むことができます。これは、PyArrowが「必要な列だけ」をピンポイントで読み込むのが得意だからです。
-
-2. **Pandasの処理を劇的にスピードアップ**
-   Pandasで巨大なデータを扱う際、バックエンド（裏側の処理エンジン）としてPyArrowを指定することができます。これにより、従来のPandas単体での処理よりもメモリ消費を抑え、計算速度を向上させることが可能です。「Pandasは便利だけど遅い」という常識を覆すための強力なサポーターとなります。
-
-3. **メモリを節約したデータ共有（ゼロコピー）**
-   通常、プログラム間でデータを受け渡すと「コピー」が発生し、メモリを2倍消費します。しかし、PyArrowは「ゼロコピー」という技術を持っており、データをコピーせずにそのまま参照させることができます。これにより、限られたメモリ資源でより巨大なデータを扱うことが可能になります。
-
-***
-
-### 2. 💻 インストール方法
-
-PyArrowのインストールは非常に簡単です。ターミナル（またはコマンドプロンプト）で以下のコマンドを実行するだけです。
+## インストール
 
 ```bash
-pip install pyarrow
+pip install pyarrow pandas
 ```
 
-もしPandasと一緒に使ってその速度を体感したい場合は、最新のPandasも併せてインストールしておくことをおすすめします。
+pandas 2.x では、PyArrow が入っていると `engine="pyarrow"` や Arrow 型を使えるようになります。
 
-***
+## 1. まずは pandas の読み込みを速くする
 
-### 3. 🛠️ 実際に動作するサンプルコード
+いちばん手軽な使い方は、pandas の CSV 読み込みに PyArrow を使わせることです。コードは 1 行変わるだけです。
 
-ここでは、PyArrowを使ってデータを作成し、それを高効率な「Parquet形式」で保存・読み込みする基本的な流れを紹介します。
+```python
+import pandas as pd
+
+# 通常の読み込み
+df = pd.read_csv("sales.csv")
+
+# PyArrow エンジンで読み込む（マルチスレッドで高速）
+df = pd.read_csv("sales.csv", engine="pyarrow")
+
+# 列の型も Arrow 型にする（文字列のメモリが減る）
+df = pd.read_csv("sales.csv", engine="pyarrow", dtype_backend="pyarrow")
+print(df.dtypes)
+# date     timestamp[s][pyarrow]
+# store          string[pyarrow]
+# sales           int64[pyarrow]
+```
+
+数百 MB 以上の CSV では、読み込み時間がはっきり短くなることが多いです。どのくらい速くなるかは、ファイルの中身（文字列の多さ、列数）と CPU のコア数で変わるので、自分のデータで一度測ってみるのが確実です。
+
+## 2. PyArrow で直接 CSV を読む
+
+pandas を通さずに、PyArrow の `Table` として読むこともできます。
+
+```python
+import pyarrow.csv as pacsv
+
+table = pacsv.read_csv("sales.csv")
+print(table.num_rows)
+print(table.schema)
+```
+
+`Table` は Arrow 形式の表です。pandas に変換したいときは `table.to_pandas()`、逆は `pa.Table.from_pandas(df)` です。
+
+## 3. Parquet で保存して、必要な分だけ読む
+
+PyArrow の本領は Parquet 形式です。Parquet は列ごとに圧縮して保存する形式で、CSV より**ファイルが小さく、読み込みが速く、型の情報も保存される**のが特長です。
 
 ```python
 import pyarrow as pa
 import pyarrow.parquet as pq
-import pandas as pd
-import os
 
-# 1. サンプルデータの作成 (Pandasを使用)
-data = {
-    'ID': [1, 2, 3, 4, 5],
-    '名前': ['Alice', 'Bob', 'Charlie', 'David', 'Eve'],
-    'スコア': [85.5, 92.0, 78.5, 88.0, 95.0],
-    '登録日': pd.to_datetime(['2023-01-01', '2023-01-02', '2023-01-03', '2023-01-04', '2023-01-05'])
-}
-df = pd.DataFrame(data)
-
-print("--- 元のPandas DataFrame ---")
-print(df)
-
-# 2. PandasからPyArrowの「Table」に変換
-# これが「標準コンテナ」に荷物を詰め込む作業です
-table = pa.Table.from_pandas(df)
-
-# 3. Parquetファイルとして保存
-file_name = 'sample_data.parquet'
-pq.write_table(table, file_name)
-print(f"\nファイルを保存しました: {file_name}")
-
-# 4. Parquetファイルを読み込む
-# 必要な列だけを指定して読み込むことも可能です（高速化の秘訣）
-read_table = pq.read_table(file_name, columns=['名前', 'スコア'])
-
-# 5. PyArrow TableをPandasに戻して表示
-result_df = read_table.to_pandas()
-
-print("\n--- PyArrow経由で読み込んだデータ (特定の列のみ) ---")
-print(result_df)
-
-# 後片付け (作成したファイルを削除)
-if os.path.exists(file_name):
-    os.remove(file_name)
+table = pa.Table.from_pandas(df, preserve_index=False)
+pq.write_table(table, "sales.parquet", compression="zstd")
 ```
 
-***
+読み込みでは、**必要な列だけ**、**条件に合う行だけ**を指定できます。ファイル全体を読んでから絞るのではないので、大きなファイルほど効果があります。
 
-### 4. 🔍 コードの詳細説明
+```python
+part = pq.read_table(
+    "sales.parquet",
+    columns=["store", "sales"],               # 必要な列だけ
+    filters=[("store", "=", "tokyo")],        # 条件に合う行だけ
+)
+df_tokyo = part.to_pandas()
+```
 
-上記のコードで行っている作業を、初心者の方向けに重要なポイントに絞って解説します。
+pandas からも同じように使えます。
 
-#### **データの「詰め替え」：`pa.Table.from_pandas()`**
-この部分は、私たちが使い慣れたPandasの形式を、PyArrow独自の「Table」という形式に変換しています。これが冒頭で説明した「コンテナへのパッキング」に相当します。PyArrowのTable形式にすることで、データをメモリ上で「列（カラム）」ごとに整理し直し、後の処理を高速化する準備を整えます。
+```python
+df = pd.read_parquet("sales.parquet", columns=["store", "sales"])
+```
 
-#### **効率的な保存：`pq.write_table()`**
-Parquet（パーケ）は、データ分析に特化したファイル保存形式です。CSVはテキストファイルなので人間にも読めますが、コンピュータにとっては読み込みに時間がかかります。一方、Parquetはバイナリ形式でデータを圧縮して保存するため、ファイルサイズが劇的に小さくなり、読み書きも驚くほど速くなります。
+| 形式 | ファイルサイズ | 読み込み | 型の保存 | 向いている用途 |
+| :--- | :--- | :--- | :--- | :--- |
+| CSV | 大きい | 遅め（全体を読む） | されない | 人が読む、他システムとの受け渡し |
+| Parquet | 小さい（列ごとに圧縮） | 速い（列・行を絞れる） | される | 分析用の保存、大きなデータ |
 
-#### **必要な分だけ取り出す：`pq.read_table(columns=[...])`**
-PyArrowの真の強みはここにあります。例えば100個の列がある巨大なデータから「名前」と「スコア」の2列だけが必要な場合、PyArrowはファイル全体を読み込むのではなく、その2列が保存されている場所だけを狙って読み込みます。これを「列指向読み込み」と呼び、大規模データ処理において劇的な時短を実現します。
+## 4. PyArrow で集計する
 
-#### **分析への復帰：`to_pandas()`**
-PyArrowで高速に読み込んだデータは、最後に `to_pandas()` を呼び出すだけで、使い慣れたPandasのDataFrameに戻せます。つまり、「重い処理（読み書き）はPyArrowに任せ、細かい分析はPandasで行う」といういいとこ取りができるのです。
+簡単な計算や集計なら、pandas に変換せずに PyArrow だけで済ませられます。
 
-***
+```python
+import pyarrow.compute as pc
 
-### 5. ⚠️ 注意点またはヒント
+print(pc.sum(table["sales"]).as_py())
+print(pc.mean(table["sales"]).as_py())
 
-#### **① データ型の「厳密さ」に注意！**
-Pandasはデータ型（整数、浮動小数点、文字列など）に対して比較的ルーズですが、PyArrowは非常に厳密です。例えば、一つの列に「数値」と「文字列」が混ざっているような不完全なデータを変換しようとすると、PyArrowはエラーを出すことがあります。
-**ヒント:** PyArrowを使う前に、Pandas側で `df.convert_dtypes()` を実行したり、欠損値（NaN）の処理を適切に行っておくと、スムーズに連携できます。
+summary = table.group_by("store").aggregate([("sales", "sum"), ("sales", "mean")])
+print(summary.to_pandas())
+```
 
-#### **② メモリマップドファイルの活用**
-PyArrowには、巨大なファイルをメモリにすべて載せずに、必要な部分だけをディスクから直接参照する「メモリマップ（Memory Mapping）」という機能があります。
-**ヒント:** `pa.memory_map()` を使うと、PCのメモリ容量を超えるような超巨大なファイルでも、PCがフリーズすることなくスラスラと処理できるようになります。これはプロの開発者もよく使うテクニックです。
+複雑な加工が多いなら、Arrow 形式のまま速く処理できる [Polars](/blog/pandas-vs-polars) や、SQL で書ける [DuckDB](/blog/pythonでduckdbを使いこなす-大規模csvをsqlで高速処理する方法とpandas連携を徹底解説) を組み合わせるのがおすすめです。どちらも Arrow の表をそのまま受け取れます。
 
-***
+## 5. 大きなデータは「データセット」として分けて保存する
 
-### 6. 🔗 一緒に見ておくと良いライブラリ
+1 つのファイルにしきれない大きなデータは、月や地域などの列でフォルダを分けて保存できます（Hive 形式のパーティション）。
 
-**Polars (ポラーズ)**
-PyArrowを学んだ次にぜひチェックしてほしいのが、現在急速に人気を集めているデータ処理ライブラリ **「Polars」** です。Polarsは、内部的にPyArrowと同じ「Apache Arrow」の仕組みをベースに構築されています。Pandasよりも遥かに高速で、メモリ効率も良く、PyArrowとの親和性が非常に高いのが特徴です。「PyArrowでデータの基礎を学び、Polarsで爆速な分析コードを書く」というのが、現代のPythonデータエンジニアの黄金ルートになりつつあります。
+```python
+# 月ごとのフォルダに分けて保存
+table = table.append_column("month", pc.strftime(table["date"], format="%Y-%m"))
+pq.write_to_dataset(table, root_path="sales_ds", partition_cols=["month"])
+# sales_ds/month=2026-01/xxxx.parquet のようなフォルダ構成になる
+```
 
-***
+読み込むときは、フォルダ全体を 1 つの表として扱い、条件に合うフォルダだけを読みます。
 
-### 7. 🎉 まとめ
+```python
+import pyarrow.dataset as ds
 
-今回は、Pythonでのデータ処理を劇的に変える強力なライブラリ、**PyArrow** について解説しました。
+dataset = ds.dataset("sales_ds", format="parquet", partitioning="hive")
+feb = dataset.to_table(
+    columns=["store", "sales"],
+    filter=ds.field("month") == "2026-02",   # 2026-02 のフォルダだけ読む
+)
+```
 
-PyArrowは一見すると地味な「裏方」のライブラリに見えるかもしれません。しかし、データが大きくなればなるほど、その存在感は増していきます。
-- **高速なParquet形式のサポート**
-- **異なるツール間でのデータ受け渡しの最適化**
-- **メモリ消費の劇的な削減**
+毎日・毎月データが増えていくログや売上データは、この形で保存しておくと、あとから必要な期間だけを速く読み出せます。
 
-これらは、あなたが「初心者」から「大量のデータを自在に操るプロフェッショナル」へとステップアップするために、避けては通れない、そして非常に強力な武器になります。
+## よくあるつまずき
 
-#### **🚀 今日の挑戦課題**
-お手元にある少し大きめのCSVファイル（数万行以上あれば理想的です）を、以下の手順で処理してみてください。
+| 症状 | 原因 | 対処 |
+| :--- | :--- | :--- |
+| `to_pandas()` でメモリが急に増える | Arrow から pandas への変換でデータがコピーされる | 必要な列・行に絞ってから変換する |
+| 日付が想定と違う型になる | CSV の日付の自動判定 | `pacsv.ConvertOptions(column_types=...)` で型を指定する |
+| `ArrowInvalid` で読み込みが止まる | 列の中に型の違う値が混ざっている | 問題の列を文字列として読み、あとで変換する |
+| pandas 2 で `engine="pyarrow"` が使えない | PyArrow が入っていない、古い | `pip install -U pyarrow` |
 
-1. PandasでCSVを読み込み、時間を計測する。
-2. そのデータをPyArrowでParquet形式に保存する。
-3. 保存したParquetファイルをPyArrowで読み込み、CSVの時とどれくらい速度が違うか体感してみる。
+## まとめ：PyArrow をいつ使うか
 
-きっと、その速さに驚くはずです。データ処理の「遅さ」から解放される快感を、ぜひ味わってみてください！
+- **CSV の読み込みが遅い** → `pd.read_csv(..., engine="pyarrow")` から試す
+- **同じデータを何度も読む** → 一度 Parquet で保存し、必要な列だけ読む
+- **データが大きくメモリに乗らない** → パーティション分けしたデータセット + DuckDB / Polars
+- **pandas そのものが遅い** → [pandas と Polars の比較](/blog/pandas-vs-polars)を参考に置き換えを検討
+
+表データを速く扱うためのライブラリの全体像は、[Python ライブラリの選び方](/python-libraries#dataframe)にまとめています。
