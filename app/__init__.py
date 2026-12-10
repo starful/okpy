@@ -109,6 +109,18 @@ def _clean_md(text):
     return text.strip()
 
 
+_LEAKED_META_RE = re.compile(r"\A\s*---\s*json\s*\n\{.*?\n\}\s*\n---\s*\n", re.S)
+
+
+def _strip_leaked_meta_block(text):
+    """Drop a '---json { ... } ---' metadata block left at the top of the body.
+
+    Career posts were generated with an extra JSON metadata block under the
+    YAML frontmatter, and it rendered as raw text at the top of the article.
+    """
+    return _LEAKED_META_RE.sub("", text or "", count=1)
+
+
 _LIST_ITEM_RE = re.compile(r"^(\s*)([-*+]|\d+\.)\s")
 _BLOCK_START_RE = re.compile(r"^(\s*)(#{1,6}\s|>|```|\|)")
 
@@ -586,7 +598,8 @@ def blog_post(slug):
         abort(404)
 
     post = _load_frontmatter_post(match["path"])
-    body = _normalize_markdown_lists(post.content.replace("```markdown", "").strip())
+    body = _strip_leaked_meta_block(post.content.replace("```markdown", "").strip())
+    body = _normalize_markdown_lists(body)
     body = _rewrite_local_post_images(body)
     title = str(post.get("title") or slug)
     body = _strip_duplicate_h1(body, title)
