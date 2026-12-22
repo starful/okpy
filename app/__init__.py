@@ -84,6 +84,13 @@ GONE_CSV = os.path.join(DATA_DIR, "gone.csv")
 CACHED_POSTS = []  # newest first
 REDIRECT_MAP = {}  # path -> full new_url
 
+# Average silent reading speed for Japanese text is roughly 400-600 CJK
+# characters per minute; 500 sits in the middle of that range.
+JA_CHARS_PER_MINUTE = 500
+_CJK_CHAR_RE = re.compile(
+    r"[぀-ヿ㐀-䶿一-鿿豈-﫿]"
+)
+
 # Hatena /archive/category/<name> → OKPy blog category
 ARCHIVE_CATEGORY_MAP = {
     "python": "python",
@@ -695,9 +702,10 @@ def blog_post(slug):
     toc_html = _simplify_toc(md.toc) if _toc_has_entries(md.toc) else ""
 
     plain_text = re.sub(r"<[^>]+>", "", body)
-    if str(post.get("lang") or "") == "ja":
-        char_count = len(re.sub(r"\s", "", plain_text))
-        read_minutes = max(1, round(char_count / 500))
+    char_count = len(re.sub(r"\s", "", plain_text))
+    cjk_count = len(_CJK_CHAR_RE.findall(plain_text))
+    if char_count and cjk_count / char_count > 0.3:
+        read_minutes = max(1, round(char_count / JA_CHARS_PER_MINUTE))
     else:
         word_count = len(plain_text.split())
         read_minutes = max(1, round(word_count / 400))
