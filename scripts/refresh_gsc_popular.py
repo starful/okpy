@@ -9,12 +9,12 @@ import urllib.parse
 from datetime import datetime, timezone
 
 OKPY_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OKADMIN_ROOT = "/opt/work/okadmin"
+ENGINE_ROOT = "/opt/work/starful-hq/engine"
 GSC_SITE_URL = os.getenv("GSC_SITE_URL", "sc-domain:okpy.net")
 LIMIT = 6
 DAYS = int(os.getenv("GSC_DAYS", "28"))
 
-sys.path.insert(0, OKADMIN_ROOT)
+sys.path.insert(0, ENGINE_ROOT)
 from analytics_api import fetch_gsc_pages  # noqa: E402
 
 REDIRECTS_CSV = os.path.join(OKPY_ROOT, "data", "redirects.csv")
