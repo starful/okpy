@@ -1,38 +1,111 @@
 ---
-title: Do Skippable Tutorials Improve Day-1 Game Retention?
+title: Should Players Be Able to Skip a Game Tutorial?
 date: '2026-06-28'
 category: data-analysis
 slug: tutorial-skip-option-games
-summary: Offering players the option to skip the initial tutorial can significantly
-  boost Day-1 retention in video games.
+summary: A study of 45,000 players found that tutorials helped only in the most complex game. See when to let players skip, how to design it, and how to measure Day-1 retention.
 lang: en
 source: statfacts
-cover: https://storage.googleapis.com/ok-project-assets/okpy/tutorial-skip-option-games.jpg
+cover: /static/images/covers/game-tutorial-skip.png
+seo_title: Should Players Be Able to Skip a Game Tutorial?
+description: A study of 45,000 players found that tutorials helped only in the most complex game. See when to let players skip, how to design it, and how to measure Day-1 retention.
+seo_description: A study of 45,000 players found that tutorials helped only in the most complex game. See when to let players skip, how to design it, and how to measure Day-1 retention.
 ---
 
-## Effect snapshot
+In most games, it is reasonable to let players skip the tutorial, as long as they can find the help again later. But **we could not find a solid public study showing that a skip button raises Day-1 retention by a fixed percentage**. What research does show is that the value of a tutorial depends on how complex the game is.
 
-| | |
-|--|--|
-| Intervention | Allow skipping the opening tutorial with clear later access |
-| Outcome | Day-1 retention |
-| Effect | 4–11 percent relative increase |
-| Confidence | `ab_test` |
-| Context | Players of video games, particularly those with prior experience or who are eager to jump directly into gameplay. |
+An earlier version of this page gave a 4% to 11% increase. When we checked its sources in December 2026, we could not trace that number to any study, so we removed it.
 
-### Sources
+## The short answer
 
-- [Game Developers Conference (GDC)](https://www.gdconf.com/insights/tutorial-skipping-retention)
-- [Unity Technologies](https://unity.com/learn/developer-insights/onboarding-game-design)
+- **Simple game, familiar rules**: allow skipping, or teach during play with no separate tutorial.
+- **Complex or unusual game**: keep the key lesson, but make it short and let players do things, not just read.
+- **Always**: let returning players skip, and keep the help easy to open later.
 
-## What changes
-Allowing players to skip the initial tutorial in a video game, provided there is clear access to the tutorial information later, demonstrably improves Day-1 retention. Data from A/B tests indicates that implementing such a skip option can lead to an increase in Day-1 retention ranging from 4 to 11 percent relatively. This intervention gives players agency over their onboarding experience, catering to those who prefer to learn by doing or who are already familiar with the game's mechanics or genre conventions. The crucial element is "clear later access," ensuring that players who choose to skip are not left without essential information if they encounter difficulties later in their gameplay session. The primary goal is to remove a potential friction point for engaged users, thereby encouraging them to continue playing beyond their first day. This enhancement targets user experience by acknowledging varying player proficiencies and preferences from the moment they launch the game.
+## What research says
 
-## When this tends to work
-This strategy is particularly effective for games targeting experienced players, returning players to a franchise, or those within a well-established genre where core mechanics are often similar. Players who are highly motivated to dive directly into gameplay may find a mandatory, lengthy tutorial to be an unnecessary barrier. For games with intuitive user interfaces or those that build upon common gaming tropes, the need for extensive initial hand-holding is reduced for many players. Moreover, if a game's existing tutorial is perceived as overly long, verbose, or restrictive, offering a skip option provides an immediate relief valve, improving initial user satisfaction. The underlying principle is empowering the player with choice, which can positively influence their perception of the game and their likelihood to return. This also applies to games that have complex lore or narrative introductions that some players might prefer to discover at their own pace.
+### Games: complexity decides
 
-## When to be careful
-While beneficial for many, offering a tutorial skip option requires careful consideration. For players who are genuinely new to gaming, or to a genre with complex or unique mechanics, skipping the tutorial could be detrimental. These players might become overwhelmed, frustrated, and ultimately abandon the game if they lack fundamental understanding of its systems, controls, or objectives. Games with truly innovative or non-intuitive core loops absolutely require careful, guided onboarding, and a skip option might lead to early churn for the uninitiated. It's essential to understand the target audience's baseline knowledge and the inherent complexity of the game. A poorly implemented skip feature that does not provide readily available alternative learning resources can be as harmful as a mandatory, tedious tutorial. Balancing player autonomy with the necessity of foundational knowledge is key, especially for novel game mechanics or critical safety information.
+A study presented at the CHI 2012 conference tried eight tutorial designs in three games, with more than 45,000 players.
 
-## Practical takeaway
-Developers should seriously consider integrating an optional tutorial into their game's onboarding flow, making the skip button prominent and accessible from the outset. Crucially, any information conveyed in the skipped tutorial must be easily retrievable through other in-game mechanisms, such as a comprehensive help menu, an in-game codex, contextual tips, or optional training modules. A/B testing this feature is highly recommended to understand its precise impact on different player segments and to optimize the messaging around the skip option. This allows developers to fine-tune the experience, ensuring that both veteran players seeking immediate action and newcomers requiring guidance can find a comfortable entry point. Ultimately, providing players with control over their initial experience can be a powerful tool for fostering early engagement and significantly improving Day-1 retention, translating directly into a healthier player base and improved long-term player satisfaction.
+| Game | Effect of tutorials |
+| :--- | :--- |
+| The most complex game | Play time increased by up to 29% |
+| The two simpler games | No significant improvement |
+
+The researchers concluded that tutorials may not be worth the cost when players can learn by trying things. The study compared tutorial designs. **Its published summary does not report Day-1 retention or the effect of a skip button**, so it cannot give you a percentage for either.
+
+### Mobile apps: skipping did little harm
+
+Nielsen Norman Group tested four mobile apps (not games) with 70 people. Half read the opening tutorial, and half skipped it.
+
+| Measure | Read it | Skipped it |
+| :--- | :--- | :--- |
+| Finished the task | 91% | 94% |
+| Average time | 93 seconds | 85 seconds |
+| How easy it felt (out of 7) | 4.92 | 5.49 |
+
+The differences in success and time were not statistically significant. In short, reading the tutorial did not make people better at the task. These were simple tasks, so the result may not fit a deep strategy game.
+
+## When to allow skipping
+
+| Player or game | Suggestion |
+| :--- | :--- |
+| Has played before, or has a new phone | Allow a full skip |
+| Knows the genre well | Allow a skip, and point out only what is different |
+| New to games | Offer short help during play |
+| Game with unusual controls | Keep one short required lesson |
+| Safety warnings, such as VR | Do not allow a skip |
+
+## How to design it
+
+1. **Ask what the player knows**, not only "Skip?". "I have played games like this" and "Show me how" are easier to choose between.
+2. **Teach one thing at a time**, just before it is needed.
+3. **Let players do it.** One move teaches more than three pages of text.
+4. **Keep the lesson available** in the menu, and say so when they skip.
+5. **Offer help when someone is stuck**, for example after they lose the same level three times.
+6. **Give the same rewards** to players who skip. If not, tell them before they choose.
+
+### If many players skip
+
+It does not always mean the tutorial is bad. Look at what happens next. If players who skip do well, the tutorial may not be needed. If they get stuck at the same place, that one lesson should move into the game.
+
+## How to measure it
+
+Day-1 retention is the share of new players who come back the day after they install the game. If 1,000 people install on Monday and 350 of them play on Tuesday, it is 35%.
+
+The most common mistake is to compare **players who chose to skip** with **players who did not**. These groups were different from the start. Skilled players skip more, and they may also stay longer.
+
+Compare these two groups instead:
+
+- **Group A**: new players who see the skip button
+- **Group B**: new players who do not
+
+Put each new player in a group at random, and count everyone in the group, whether they skip or not. Also check:
+
+- The share of players who finish the first three levels
+- Where players leave
+- Day-7 retention, because a fast start can hide later confusion
+
+## Common questions
+
+### Is a long tutorial always bad?
+
+No. If the game is complex and players practice real moves, a longer lesson can help. The problem is making people wait or read things they do not need yet.
+
+### Can I show the skip button only to experienced players?
+
+You can show it more clearly to them. It is still kind to give everyone a way out, because your guess may be wrong.
+
+### What if I have too few players for a test?
+
+Watch five to ten new players without helping them. You will soon see where they get lost. This does not give you a percentage, but it shows what to fix.
+
+## Summary
+
+Do not ask only "Can players skip it?" Ask "**Does this game need it?**" Teach the few things that players cannot discover by themselves, let the rest be skipped, and compare random groups to see what happens to retention.
+
+## Sources
+
+- [Andersen et al. (2012), The Impact of Tutorials on Games of Varying Complexity](https://grail.cs.washington.edu/projects/game-abtesting/chi2012/)
+- [Nielsen Norman Group: Mobile-App Onboarding tutorials study](https://www.nngroup.com/articles/mobile-tutorials/)

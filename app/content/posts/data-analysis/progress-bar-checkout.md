@@ -1,38 +1,113 @@
 ---
-title: How 3-Step Progress Bars Boost Checkout Completion
+title: Do Checkout Progress Bars Work? What the Evidence Shows
 date: '2026-06-29'
 category: data-analysis
 slug: progress-bar-checkout
-summary: Displaying a simple, visual 3-step progress bar during checkout can increase
-  completion rates by 4% to 10% relative.
+summary: A progress bar helps shoppers see where they are, but there is little solid proof that it raises sales. See what research says, how to design one, and what to fix first.
 lang: en
 source: statfacts
-cover: https://storage.googleapis.com/ok-project-assets/okpy/progress-bar-checkout.jpg
+cover: /static/images/covers/checkout-progress-bar.png
+seo_title: Do Checkout Progress Bars Work? What the Evidence Shows
+description: A progress bar helps shoppers see where they are, but there is little solid proof that it raises sales. See what research says, how to design one, and what to fix first.
+seo_description: A progress bar helps shoppers see where they are, but there is little solid proof that it raises sales. See what research says, how to design one, and what to fix first.
 ---
 
-## Effect snapshot
+A progress bar at the top of a checkout shows shoppers which step they are on and how many are left. It is a sensible thing to add to a checkout with several pages. But **we could not find a solid public study showing that it raises completed orders by a fixed percentage**.
 
-| | |
-|--|--|
-| Intervention | Show a 3-step progress bar during checkout |
-| Outcome | Checkout completion rate |
-| Effect | 4–10 percent relative increase |
-| Confidence | `ab_test` |
-| Context | E-commerce shoppers navigating multi-step checkout processes. |
+An earlier version of this page gave a 4% to 10% increase. When we checked its sources in December 2026, we could not trace that number to any study, so we removed it.
 
-### Sources
+## The short answer
 
-- [baymard institute](https://baymard.com/)
-- [conversionxl](https://conversionxl.com/)
+- **Add one** if your checkout has several pages. It helps people find their place.
+- **Do not expect it to fix abandonment** by itself.
+- **Fix bigger problems first**: surprise costs, forced accounts, and too many form fields.
+- If you want to know the effect on your sales, **test it on your own site**.
 
-## What changes
-This intervention involves displaying a visual indicator, specifically a 3-step progress bar, at the top of a multi-step checkout process. This bar typically shows users how many steps are involved in the checkout (e.g., "Shipping," "Payment," "Review") and highlights their current position within that sequence. The core change is providing transparency and setting expectations about the duration and structure of the checkout journey. Instead of users facing an unknown number of pages, they gain a clear roadmap from the beginning. This reduces perceived effort and uncertainty, both common friction points in online transactions. The visual cue helps users mentally prepare for the remaining steps, reducing the likelihood of abandonment due to feeling overwhelmed or lost in the process. By making the process transparent, users feel more in control and are more likely to commit to completing their purchase. This small addition transforms a potentially daunting process into a manageable series of steps.
+## What research says
 
-## When this tends to work
-Displaying a checkout progress bar is particularly effective in multi-step checkout flows where users might otherwise lose track of their progress or the total number of required steps. Studies, often validated by robust A/B tests, consistently show that this simple UX enhancement can lead to a significant increase in checkout completion rates, ranging from a **4% to 10% relative increase**. This positive effect is generally observed across various e-commerce platforms and user demographics. The principle behind its effectiveness lies in cognitive psychology: humans prefer clarity and dislike uncertainty. A progress bar provides a sense of control and accomplishment as users advance through each step. It also serves as a strong navigational aid, reinforcing the commitment users have already made by starting the checkout process. This tends to work well when the steps are clearly labelled and the visual progression is intuitive, assuring users they are moving closer to their goal.
+The closest strong evidence comes from online surveys, not from shops. A meta-analysis combined 32 randomized experiments on progress indicators in web surveys.
 
-## When to be careful
-While highly effective, there are nuances to consider. The number of steps shown on the progress bar is crucial. While the intervention specifically mentions a "3-step progress bar," an overly long or complex progress bar (e.g., 7+ steps) could paradoxically discourage users by highlighting the perceived effort and making the process seem longer than it needs to be. It's important that the steps genuinely represent distinct stages rather than artificially breaking down a single step into multiple parts. Avoid using vague or jargon-filled labels for the steps; clarity is paramount. Furthermore, ensure the progress bar is visually prominent but not distracting. Poor implementation, such as a bar that doesn't accurately reflect progress or one that takes up too much screen real estate, could negate its benefits. Rapidly changing or inconsistent progress indicators can also confuse and frustrate users. The effect might be less pronounced on extremely short, single-page checkouts where the utility of a progress bar is minimal.
+| Type of progress bar | Result |
+| :--- | :--- |
+| Moves at a steady speed | No significant help in reducing drop-offs overall |
+| Fast at first, then slower | Fewer people dropped out |
+| Slow at first, then faster | More people dropped out |
 
-## Practical takeaway
-For any e-commerce site with a multi-step checkout process, implementing a clear and concise progress bar is a low-effort, high-impact optimization. Based on robust A/B testing evidence, you can expect to see a **relative increase in checkout completion rates between 4% and 10%**. Focus on a streamlined design, with clear, descriptive labels for each step (e.g., "Shipping," "Payment," "Review"). The optimal number of steps is typically between 3 and 5, providing enough detail without overwhelming the user. Test different designs and wording to find what resonates best with your audience. This simple visual cue significantly improves user experience by managing expectations and providing a clear path to purchase, ultimately converting more browsers into buyers. It's a fundamental principle of good UX that directly impacts the bottom line by fostering trust and reducing friction.
+So a progress bar can even hurt if the start feels slow. A survey is not a checkout, though. Shoppers want the product at the end, so the result may be different.
+
+## What to fix first
+
+Baymard Institute asked US online shoppers why they left during checkout. Leaving out people who were only browsing, the main reasons were:
+
+| Reason | Share |
+| :--- | :--- |
+| Extra costs were too high | 40% |
+| Delivery was too slow | 20% |
+| Did not trust the site with card details | 19% |
+| Had to create an account | 18% |
+| Checkout was too long or complicated | 17% |
+
+A progress bar speaks only to the last one, and only partly. Baymard also says that **the number of form fields matters more than the number of steps**. Hiding 20 fields behind a neat three-step bar does not make the work smaller.
+
+A better order is:
+
+1. Show the full cost, including shipping, as early as you can
+2. Let people buy without an account
+3. Remove fields you do not need
+4. Then add a clear progress bar
+
+## How to design a good one
+
+- **Use names, not only numbers.** "Shipping, Payment, Review" says more than "1, 2, 3".
+- **Be honest.** Do not show three steps if "Payment" is really three pages.
+- **Let people go back** to a finished step without losing what they typed.
+- **Do not use color alone** to show the current step. Add bold text or a check mark.
+- **Keep it small on phones.** "Step 2 of 3: Payment" is enough.
+- **Say it in the page title and heading too.** W3C recommends this because screen reader users hear the title first.
+
+```html
+<title>Step 2 of 3: Payment – Example Shop</title>
+...
+<h1>Payment (Step 2 of 3)</h1>
+```
+
+## When you can skip it
+
+- The whole checkout fits on one short page
+- There are only two steps, and the button already says what comes next
+- The number of steps changes for each person, and you cannot show it correctly
+
+## How to test it
+
+1. Send half of the shoppers who start checkout to the version with the bar, and half to the version without it.
+2. Use **completed orders ÷ started checkouts** as the main metric.
+3. Work out how many shoppers you need before you start.
+4. Check phones and computers separately, but decide on the total.
+5. Also watch errors and the number of people who go back a step.
+
+Test only the bar. If you also remove two fields, you will not know which change made the difference.
+
+## Common questions
+
+### How many steps should a checkout have?
+
+There is no perfect number. Baymard found an average of 5.1 steps in 2024. Focus on the number of fields people must fill in.
+
+### Is a percentage bar better than step names?
+
+For a checkout, step names are usually clearer. People want to know what is coming, not that they are "60% done".
+
+### Should I remove a progress bar I already have?
+
+Not without a reason. If it is correct and easy to read, it still helps people find their place.
+
+## Summary
+
+A progress bar is good **orientation**, not a proven sales tool. Show clear step names, keep them honest, and spend your first effort on costs, accounts, and form fields.
+
+## Sources
+
+- [Villar, Callegaro, and Yang: meta-analysis of progress indicators in web surveys](https://research.google/pubs/where-am-i-a-meta-analysis-of-experiments-on-the-effects-of-progress-indicators-for-web-surveys/)
+- [Baymard Institute: cart abandonment reasons](https://baymard.com/blog/cart-abandonment-rate)
+- [Baymard Institute: checkout steps and form fields](https://baymard.com/research-articles/checkout-flow-average-form-fields)
+- [W3C: multi-page forms](https://www.w3.org/WAI/tutorials/forms/multi-page/)
