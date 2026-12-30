@@ -73,7 +73,7 @@ CLOUD_SECTIONS = [
         ("ストリーミング", "Amazon Kinesis Data Streams", "Pub/Sub", "Azure Event Hubs",
          ["ストリーミングデータ処理の選択"]),
         ("データカタログ・ガバナンス", "AWS Glue Data Catalog / Lake Formation", "Dataplex", "Microsoft Purview",
-         ["aws-glue-data-catalog", "2024最新-aws・gcp・azureデータガバナンス"]),
+         ["aws-glue-data-catalog"]),
     ]),
     ("network", "ネットワーク", [
         ("仮想ネットワーク", "Amazon VPC", "VPC", "Azure Virtual Network",
@@ -93,7 +93,7 @@ CLOUD_SECTIONS = [
     ]),
     ("security", "セキュリティ・ID", [
         ("ID・アクセス管理", "AWS IAM", "Cloud IAM", "Microsoft Entra ID / Azure RBAC",
-         ["2024年最新-aws・gcp・azureのiam", "アクセス管理の進化-aws-iam"]),
+         ["アクセス管理の進化-aws-iam"]),
         ("ゼロトラストアクセス", "AWS Verified Access", "BeyondCorp（Chrome Enterprise Premium）", "Microsoft Entra アプリケーション プロキシ",
          ["aws-verified-access"]),
         ("鍵管理", "AWS KMS", "Cloud KMS", "Azure Key Vault",
