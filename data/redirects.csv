@@ -4,11 +4,11 @@ old_path,new_url
 /entry/2026/03/06/090000_1,https://okpy.net/blog/2024最新-aws・gcp・azureデータガバナンス徹底比較-lake-formation-dataple
 /entry/2026/03/10/090000,https://okpy.net/blog/pythonpostgresql最速構成-asyncpgの使い方・導入メリット・高速化の秘訣を徹底解説
 /entry/2026/03/16/090000_1,https://okpy.net/blog/pythonでduckdbを使いこなす-大規模csvをsqlで高速処理する方法とpandas連携を徹底解説
-/entry/2026/03/16/090000,https://okpy.net/blog/2024最新比較-音声認識aiクラウド3選-aws・gcp・azureの精度・料金・選び方を徹底解説
+/entry/2026/03/16/090000,https://okpy.net/blog/音声認識サービス比較分析-aws-transcribe-vs-gcp-speech-to-text
 /entry/2026/03/18/090000,https://okpy.net/blog/python-datatable完全攻略ガイド-pandasを超える高速処理と大規模データ操作の極意
 /entry/2026/03/23/090000_1,https://okpy.net/blog/2024年最新-aws・gcp・azureのiamを徹底比較-セキュリティ設計の最適解と運用の急所
 /entry/2026/03/23/090000,https://okpy.net/blog/pandasのapplyが遅い-swifter-でデータ処理を1行で高速化・並列化する方法徹底解説
-/entry/2026/03/24/090000,https://okpy.net/blog/2024年最新比較-aws・gcp・azureのkms-鍵管理サービス-をプロが徹底解説-選び方・料金・セキュ
+/entry/2026/03/24/090000,https://okpy.net/blog/セキュリティ強化への道-aws-kms-vs-gcp-cloud-kms
 /entry/2026/03/25/090000,https://okpy.net/blog/pythonでデータ品質管理を自動化-great-expectationsの使い方と導入メリットを徹底解説
 /entry/2026/03/26/090000_1,https://okpy.net/blog/決定版-pyspark入門-pandasのメモリ不足を解消しビッグデータを高速処理する手法を徹底解説
 /entry/2026/03/26/090000,https://okpy.net/blog/徹底比較-aws・gcp・azureの脅威検知サービスをプロが解説-guardduty-scc-defende
@@ -36,7 +36,7 @@ old_path,new_url
 /entry/2026/01/27/090000_1,https://okpy.net/blog/aws-redshift-serverless-vs-bigquery-on-demand-vs-azure
 /entry/2026/01/26/090000_1,https://okpy.net/blog/python-fabric-サーバー作業-まだ手動でポチポチやっていますか
 /entry/2026/01/23/090000_1,https://okpy.net/blog/python-ansible-サーバー設定-まだ手作業で消耗していますか
-/entry/2026/01/23/090000,https://okpy.net/blog/aws-neptune-vs-gcp-cloud-bigtable-vs-azure-cosmos-db-fo
+/entry/2026/01/23/090000,https://okpy.net/blog/neptune-vs-cloud-spanner-クラウドデータベース比較分析
 /entry/2026/01/21/090000_1,https://okpy.net/blog/python-dagster-複雑なデータ処理-手動-でまだ消耗していますか
 /entry/2026/01/20/090000,https://okpy.net/blog/ネットワーク接続の革新-aws-direct-connect-vs-gcp-cloud-interconnec
 /entry/2026/01/19/090000,https://okpy.net/blog/aws-site-to-site-vpn-vs-gcp-cloud-vpn-vs-azure-vpn-gate
@@ -82,7 +82,7 @@ old_path,new_url
 /entry/2025/12/02/090000_2,https://okpy.net/blog/python-sumy-長い文章の要約-まだ手作業で消耗していませんか
 /entry/2025/12/02/090000_1,https://okpy.net/blog/aws-ebs-vs-gcp-persistent-disk-vs-azure-disk-storage-あな
 /entry/2025/12/01/090000_1,https://okpy.net/blog/pythonで-似ている文章-探し-もう迷わない-sentencetransformers入門
-/entry/2025/11/28/090000_1,https://okpy.net/blog/aws-efs-vs-gcp-filestore-vs-azure-files-あなたのワークロードに最適な
+/entry/2025/11/28/090000_1,https://okpy.net/blog/aws-efsとgcp-filestoreの選択肢
 /entry/2025/11/27/090000_1,https://okpy.net/blog/python-flair-テキスト分析-まだ正規表現で消耗してる
 /entry/2025/11/27/090000_2,https://okpy.net/blog/aws-fsx-vs-gcp-filestore-enterprise-vs-azure-netapp-fil
 /entry/2025/11/26/090000_2,https://okpy.net/blog/python-textblob-テキストの感情分析-まだ難しく考えていませんか
@@ -254,7 +254,7 @@ old_path,new_url
 /entry/2025/02/10/180645,https://okpy.net/blog/比較分析-aws-elastic-beanstalk-vs-gcp-app-engine
 /entry/2025/02/08/135805,https://okpy.net/blog/クラウドコンピューティングの進化-aws-lambda-vs-gcp-cloud-functions
 /entry/2025/02/07/185924,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
-/entry/2025/02/07/105011,https://okpy.net/blog/クラウド環境の監視と運用管理の重要性
+/entry/2025/02/07/105011,https://okpy.net/blog/aws-cloudwatch-vs-gcp-cloud-monitoring
 /entry/2025/02/06/151008,https://okpy.net/blog/コンテナ管理の革新-aws-ecsとgcp-cloud-run
 /entry/2025/02/04/165238,https://okpy.net/blog/クラウド比較-aws-ec2-vs-gcp-compute-engine
 /entry/2025/02/04/143906,https://okpy.net/blog/クラウドコストの効果的管理方法
@@ -306,3 +306,8 @@ old_path,new_url
 /blog/aws-eks-gcp-gke-azure-aks-3,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
 /blog/aws-eks-vs-gcp-gke-vs-azure-aks-2024年版マネージドkubernetes頂上,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
 /blog/aws-direct-connect-vs-gcp-cloud-interconnect-vs-azure-e,https://okpy.net/blog/ネットワーク接続の革新-aws-direct-connect-vs-gcp-cloud-interconnec
+/blog/2024年最新比較-aws・gcp・azureのkms-鍵管理サービス-をプロが徹底解説-選び方・料金・セキュ,https://okpy.net/blog/セキュリティ強化への道-aws-kms-vs-gcp-cloud-kms
+/blog/aws-efs-vs-gcp-filestore-vs-azure-files-あなたのワークロードに最適な,https://okpy.net/blog/aws-efsとgcp-filestoreの選択肢
+/blog/クラウド環境の監視と運用管理の重要性,https://okpy.net/blog/aws-cloudwatch-vs-gcp-cloud-monitoring
+/blog/2024最新比較-音声認識aiクラウド3選-aws・gcp・azureの精度・料金・選び方を徹底解説,https://okpy.net/blog/音声認識サービス比較分析-aws-transcribe-vs-gcp-speech-to-text
+/blog/aws-neptune-vs-gcp-cloud-bigtable-vs-azure-cosmos-db-fo,https://okpy.net/blog/neptune-vs-cloud-spanner-クラウドデータベース比較分析
