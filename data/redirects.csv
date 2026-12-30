@@ -38,7 +38,7 @@ old_path,new_url
 /entry/2026/01/23/090000_1,https://okpy.net/blog/python-ansible-サーバー設定-まだ手作業で消耗していますか
 /entry/2026/01/23/090000,https://okpy.net/blog/aws-neptune-vs-gcp-cloud-bigtable-vs-azure-cosmos-db-fo
 /entry/2026/01/21/090000_1,https://okpy.net/blog/python-dagster-複雑なデータ処理-手動-でまだ消耗していますか
-/entry/2026/01/20/090000,https://okpy.net/blog/aws-direct-connect-vs-gcp-cloud-interconnect-vs-azure-e
+/entry/2026/01/20/090000,https://okpy.net/blog/ネットワーク接続の革新-aws-direct-connect-vs-gcp-cloud-interconnec
 /entry/2026/01/19/090000,https://okpy.net/blog/aws-site-to-site-vpn-vs-gcp-cloud-vpn-vs-azure-vpn-gate
 /entry/2026/01/16/090000_1,https://okpy.net/blog/python-django-orm-データベース操作-まだ-生のsql-で消耗していませんか
 /entry/2026/01/14/090000,https://okpy.net/blog/python-lxml-webスクレイピング-もっと楽にできますよ
@@ -51,7 +51,7 @@ old_path,new_url
 /entry/2026/01/01/090000_1,https://okpy.net/blog/python-imageio-画像と動画の読み書き-もっとシンプルにしませんか
 /entry/2025/12/31/090000_1,https://okpy.net/blog/pythonで画像認識-まだゼロからコードを書いて消耗してる-pytorch-visionで世界が変わる話
 /entry/2025/12/30/090000_1,https://okpy.net/blog/python-kornia-aiのための画像処理-まだnumpyとopencvで消耗してる
-/entry/2025/12/29/093000,https://okpy.net/blog/aws-ec2-vs-gcp-compute-engine-vs-azure-cpu性能戦争を制するのは誰だ
+/entry/2025/12/29/093000,https://okpy.net/blog/クラウド比較-aws-ec2-vs-gcp-compute-engine
 /entry/2025/12/29/090000_1,https://okpy.net/blog/python-easyocr-画像の文字起こし-まだ手作業で消耗してる
 /entry/2025/12/26/093000,https://okpy.net/blog/aws-ec2-vs-gcp-compute-engine-vs-azure-メモリ集約型ワークロードの王者は
 /entry/2025/12/26/090000,https://okpy.net/blog/python-tesseract-ocr-画像の中の文字-まだ手で打ち込んでいませんか
@@ -62,9 +62,9 @@ old_path,new_url
 /entry/2025/12/23/093000,https://okpy.net/blog/aws-lambda-vs-gcp-cloud-functions-vs-azure-functions-サー
 /entry/2025/12/19/093000,https://okpy.net/blog/aws-lambda-layers-vs-gcp-cloud-functions-vs-azure-funct
 /entry/2025/12/19/090000,https://okpy.net/blog/python-tornado-大量のアクセス-まだ1つずつ順番にさばいていますか
-/entry/2025/12/18/093000,https://okpy.net/blog/aws-ecs-vs-gcp-cloud-run-vs-azure-container-instances-サ
+/entry/2025/12/18/093000,https://okpy.net/blog/コンテナ管理の革新-aws-ecsとgcp-cloud-run
 /entry/2025/12/17/093000,https://okpy.net/blog/python-bottle-webアプリ開発-まだ重厚長大なフレームワークで消耗していませんか
-/entry/2025/12/17/093000_1,https://okpy.net/blog/aws-eks-vs-gcp-gke-vs-azure-aks-2024年版マネージドkubernetes頂上
+/entry/2025/12/17/093000_1,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
 /entry/2025/12/16/093000_1,https://okpy.net/blog/pythonで光速web-api開発-まだ重厚なフレームワークだけで消耗していませんか
 /entry/2025/12/15/093000,https://okpy.net/blog/python-pyramid-web開発-とりあえずのフレームワーク選びで後悔していませんか
 /entry/2025/12/12/Python%E3%81%A7%E4%BD%9C%E3%81%A3%E3%81%9F%E5%88%86%E6%9E%90%E7%B5%90%E6%9E%9C%E3%80%81%E3%81%BE%E3%81%95%E3%81%8BJupyter_Notebook%E3%81%AE%E3%82%B9%E3%82%AF%E3%82%B7%E3%83%A7%E3%81%A7%E5%85%B1%E6%9C%89%E3%81%97,https://okpy.net/blog/pythonで作った分析結果-まさかjupyter-notebookのスクショで共有してませんか
@@ -75,7 +75,7 @@ old_path,new_url
 /entry/2025/12/09/Python%E3%81%AEBeautifulSoup%3A_Web%E3%82%B5%E3%82%A4%E3%83%88%E3%81%AE%E6%83%85%E5%A0%B1%E3%80%81%E3%81%BE%E3%81%A0%E6%89%8B%E4%BD%9C%E6%A5%AD%E3%81%A7%E3%82%B3%E3%83%94%E3%83%9A%E3%81%97%E3%81%A6%E3%81%84%E3%81%BE,https://okpy.net/blog/pythonのbeautifulsoup-webサイトの情報-まだ手作業でコピペしていませんか
 /entry/2025/12/09/_AWS_EBS_io2_Block_Express_vs_GCP_Hyperdisk_vs_Azure_Premium_SSD_v2%3A_%E6%AC%A1%E4%B8%96%E4%BB%A3%E3%82%B9%E3%83%88%E3%83%AC%E3%83%BC%E3%82%B8%E3%81%AE%E7%8E%8B%E8%80%85%E3%82%92%E6%B1%BA%E3%82%81%E3%82%8B%EF%BC%81,https://okpy.net/blog/aws-ebs-io2-block-express-vs-gcp-hyperdisk-vs-azure-pre
 /entry/2025/12/08/Python%E3%81%A7%E7%94%BB%E5%83%8F%E3%81%AE%E4%B8%AD%E3%81%AE%E3%80%8C%E4%BD%95%E3%81%8B%E3%80%8D%E3%82%92%E8%A6%8B%E3%81%A4%E3%81%91%E3%82%8B%E9%AD%94%E6%B3%95%E3%80%81%E7%9F%A5%E3%82%8A%E3%81%9F%E3%81%8F%E3%81%AA,https://okpy.net/blog/pythonで画像の中の-何か-を見つける魔法-知りたくないですか-opencv入門
-/entry/2025/12/08/_AWS_S3_Standard_vs_GCP_Cloud_Storage_Standard_vs_Azure_Blob_Storage_Hot_Tier%3A_%E3%81%82%E3%81%AA%E3%81%9F%E3%81%AE%E3%83%87%E3%83%BC%E3%82%BF%E3%82%92%E9%A0%90%E3%81%91%E3%82%8B%E3%81%B9%E3%81%8D%E7%9C%9F,https://okpy.net/blog/aws-s3-standard-vs-gcp-cloud-storage-standard-vs-azure
+/entry/2025/12/08/_AWS_S3_Standard_vs_GCP_Cloud_Storage_Standard_vs_Azure_Blob_Storage_Hot_Tier:_あなたのデータを預けるべき真,https://okpy.net/blog/aws-s3-vs-gcp-cloud-storage-機能比較
 /entry/2025/12/05/090000_2,https://okpy.net/blog/aws-s3-glacier-vs-gcp-cloud-storage-archive-vs-azure-bl
 /entry/2025/12/05/090000,https://okpy.net/blog/python-openai-api入門-あなたのコードに-賢い脳-を埋め込む方法-知りたくないですか
 /entry/2025/12/04/090000_2,https://okpy.net/blog/aws-s3-intelligent-tiering-vs-gcp-storage-autoclass-vs
@@ -300,3 +300,9 @@ old_path,new_url
 /blog/マイクロサービスアーキテクチャの進化-柔軟性とスケーラビリティ,https://okpy.net/blog/software-development-methods
 /blog/ユーザー中心の開発手法-プロトタイピングモデル,https://okpy.net/blog/software-development-methods
 /blog/blockchain-driven-development-building-transparent-and,https://okpy.net/blog/software-development-methods
+/blog/aws-s3-standard-vs-gcp-cloud-storage-standard-vs-azure,https://okpy.net/blog/aws-s3-vs-gcp-cloud-storage-機能比較
+/blog/aws-ec2-vs-gcp-compute-engine-vs-azure-cpu性能戦争を制するのは誰だ,https://okpy.net/blog/クラウド比較-aws-ec2-vs-gcp-compute-engine
+/blog/aws-ecs-vs-gcp-cloud-run-vs-azure-container-instances-サ,https://okpy.net/blog/コンテナ管理の革新-aws-ecsとgcp-cloud-run
+/blog/aws-eks-gcp-gke-azure-aks-3,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
+/blog/aws-eks-vs-gcp-gke-vs-azure-aks-2024年版マネージドkubernetes頂上,https://okpy.net/blog/マルチクラウド対応と総合スコア-aws-eks-vs-gcp-gke
+/blog/aws-direct-connect-vs-gcp-cloud-interconnect-vs-azure-e,https://okpy.net/blog/ネットワーク接続の革新-aws-direct-connect-vs-gcp-cloud-interconnec
