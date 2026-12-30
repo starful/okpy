@@ -3,239 +3,256 @@ title: 'Terraform デバッグ実践ガイド：ログと依存関係グラフ�
 date: 2026-10-12
 category: terraform
 slug: terraform-debugging-with-logs-and-resource-graph-visualization
-summary: 'Terraform でインフラを構築していると、`apply` が途中で失敗したり、意図しないリソースが作成・削除されたりするトラブルに必ず遭遇します。こうした問題を効率的に解決するためには、Terraform が提供するログ機能とリソースグラフの可視化機能を正しく使いこなすことが重要です。本記事では、Terra…'
+summary: Terraformのエラーを、init・plan・applyのどこで起きたかから切り分ける方法を紹介します。よくあるエラーの直し方、TF_LOGのログ、依存関係のグラフ、stateのロックの扱いを説明します。
 lang: ja
+description: Terraformのエラーを、init・plan・applyのどこで起きたかから切り分ける方法を紹介します。よくあるエラーの直し方、TF_LOGのログ、依存関係のグラフ、stateのロックの扱いを説明します。
+seo_description: Terraformのエラーを、init・plan・applyのどこで起きたかから切り分ける方法を紹介します。よくあるエラーの直し方、TF_LOGのログ、依存関係のグラフ、stateのロックの扱いを説明します。
+cover: /static/images/covers/terraform-debugging.png
 ---
 
-# Terraform デバッグ実践ガイド：ログと依存関係グラフで問題を可視化する
+Terraform でエラーが出たときは、いきなり細かいログを見るより、**どの段階で止まったか**を先に確かめるほうが早く直せます。この記事では、よくあるエラーの直し方と、ログ、依存関係のグラフ、state を使った調べ方を順番に説明します。
 
-Terraform でインフラを構築していると、`apply` が途中で失敗したり、意図しないリソースが作成・削除されたりするトラブルに必ず遭遇します。こうした問題を効率的に解決するためには、Terraform が提供するログ機能とリソースグラフの可視化機能を正しく使いこなすことが重要です。本記事では、Terraform のデバッグに使える主要な仕組みを、概念・HCL例・state の扱い・モジュール設計・注意点・FAQ の順に実践的に解説します。
+コマンドと設定は、2026 年 12 月に公式ドキュメントで確認しました。
 
-## 1. Terraform デバッグの基本概念
+## 最初に見るところ
 
-Terraform は内部的に以下のステップで動作しています。
+| 止まった段階 | よくある原因 | 最初にすること |
+| :--- | :--- | :--- |
+| `init` | プロバイダーのバージョン、保存先の設定 | エラーに出たバージョンの条件を見る |
+| `validate`、`plan` | 書き間違い、型の違い、循環する参照 | エラーに出たファイルと行を見る |
+| `apply` | 権限不足、クラウド側の制限、名前の重複 | クラウドが返したメッセージを読む |
 
-1. HCL（HashiCorp Configuration Language）の構文解析
-2. リソース間の依存関係からの実行計画（DAG：有向非巡回グラフ）の構築
-3. プロバイダー経由での API 呼び出し（CRUD操作）
-4. state ファイルへの結果の反映
-
-デバッグが必要になるのは、主にこの4つのどこかで想定外の挙動が起きたときです。たとえば「なぜこのリソースが先に作成されたのか」「なぜ値が期待通りに解決されないのか」「なぜ apply が特定のリソースでハングするのか」といった疑問は、それぞれログ出力とグラフ可視化で原因を特定できます。
-
-### 1.1 ログレベルと `TF_LOG`
-
-Terraform はログレベルを環境変数 `TF_LOG` で制御します。
+エラーの文章には、ファイル名、行番号、リソースの名前が出ます。まずそこを読み、次の順番で確かめます。
 
 ```bash
-export TF_LOG=TRACE
-export TF_LOG_PATH="./terraform-debug.log"
-terraform apply
+terraform fmt -check
+terraform validate
+terraform plan
 ```
 
-主なログレベルは以下の通りです。
+`fmt` は書き方、`validate` は設定の中身の矛盾、`plan` は実際に何が変わるかを確認します。`validate` はクラウドの状態までは見ないので、通っても `apply` で失敗することがあります。
 
-| レベル | 用途 |
-|---|---|
-| `TRACE` | 最も詳細。プロバイダーとのAPI通信内容まで出力 |
-| `DEBUG` | 内部処理のステップを出力 |
-| `INFO` | 通常の進行状況 |
-| `WARN` | 警告のみ |
-| `ERROR` | エラーのみ |
+## よくあるエラーと直し方
 
-プロバイダー個別のログを分けたい場合は `TF_LOG_PROVIDER` や `TF_LOG_CORE` を使うことで、Terraform 本体とプロバイダープラグインのログを分離できます。大規模な構成では全体を `TRACE` にすると出力量が膨大になるため、まず `DEBUG` で問題範囲を絞り、必要な箇所だけ `TRACE` に上げるのが実践的です。
+### プロバイダーのバージョンが合わない
+
+使っているモジュールと自分の設定で、バージョンの条件が合わないときに起きます。どこがどのプロバイダーを求めているかは、次のコマンドで見られます。
 
 ```bash
-export TF_LOG_CORE=DEBUG
-export TF_LOG_PROVIDER=TRACE
+terraform providers
 ```
 
-## 2. HCL 例で見るデバッグポイント
+条件を直したら、`terraform init -upgrade` を実行します。`.terraform.lock.hcl` が変わるので、**変更を確認してから Git に入れて**ください。メジャーバージョンが上がるときは、先にプロバイダーの移行ガイドを読みます。
 
-### 2.1 依存関係が不明瞭なケース
+### 型が合わない
 
-暗黙の依存関係（implicit dependency）はリソース参照から自動的に推測されますが、参照が存在しない場合は `depends_on` で明示する必要があります。
-
-```hcl
-resource "aws_s3_bucket" "logs" {
-  bucket = "okpy-app-logs"
-}
-
-resource "aws_iam_role_policy" "allow_logging" {
-  name   = "allow-s3-logging"
-  role   = aws_iam_role.app.id
-  policy = data.aws_iam_policy_document.logging.json
-
-  depends_on = [aws_s3_bucket.logs]
-}
-```
-
-このような明示的依存は、グラフ上では通常の参照エッジと同様に表示されますが、`terraform graph` の出力を見ないと見落としやすいポイントです。
-
-### 2.2 `for_each` によるリソース展開のデバッグ
-
-`for_each` を使った動的なリソース生成では、キーの不整合がエラーの原因になりやすいです。
+数字を求める変数に、文字を渡したときなどに起きます。変数に条件を付けておくと、早い段階で気づけます。
 
 ```hcl
-variable "environments" {
-  type    = set(string)
-  default = ["dev", "staging", "prod"]
-}
+variable "environment" {
+  type = string
 
-resource "aws_vpc" "main" {
-  for_each   = var.environments
-  cidr_block = "10.${index(tolist(var.environments), each.key)}.0.0/16"
-
-  tags = {
-    Name = "vpc-${each.key}"
+  validation {
+    condition     = contains(["dev", "stg", "prod"], var.environment)
+    error_message = "environment は dev、stg、prod のどれかにしてください。"
   }
 }
 ```
 
-`terraform plan` の差分が意図と異なる場合は、まず `terraform console` でその場で式を評価して確認するのが有効です。
+### 循環している（Error: Cycle）
+
+A が B を、B が A を参照していると、どちらを先に作るか決められません。セキュリティグループどうしの参照でよく起きます。AWS なら、グループを先に 2 つ作り、ルールを別のリソースに分けると解決できます。
+
+```hcl
+resource "aws_security_group" "app" {
+  name   = "app"
+  vpc_id = var.vpc_id
+}
+
+resource "aws_security_group" "db" {
+  name   = "db"
+  vpc_id = var.vpc_id
+}
+
+resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
+  security_group_id            = aws_security_group.db.id
+  referenced_security_group_id = aws_security_group.app.id
+  from_port                    = 5432
+  to_port                      = 5432
+  ip_protocol                  = "tcp"
+}
+```
+
+### 権限が足りない
+
+`AccessDenied` や `403` は、多くの場合、Terraform ではなくクラウドの権限の問題です。エラーに出た操作の名前を、実行しているロールに許可します。急いで管理者の権限を付けないでください。Google Cloud では、API が有効になっていないときにも `403` が出ます。
+
+### 作り直しになってしまう
+
+`plan` に `-/+` や `forces replacement` と出たら、**いまのリソースを消して作り直す**という意味です。データベースやストレージなら、データが消えるおそれがあります。`apply` の前に、どの項目が原因かを確認してください。名前を変えただけなら、`moved` ブロックで作り直しを避けられます。
+
+```hcl
+moved {
+  from = aws_instance.web
+  to   = aws_instance.app
+}
+```
+
+## TF_LOG でくわしいログを見る
+
+メッセージだけで原因が分からないときに使います。
+
+```bash
+export TF_LOG=DEBUG
+export TF_LOG_PATH=./terraform-debug.log
+terraform plan
+```
+
+ログの細かさは、`TRACE`、`DEBUG`、`INFO`、`WARN`、`ERROR` の順に少なくなります。`TF_LOG_PATH` だけを設定しても、`TF_LOG` がなければログは出ません。
+
+本体とプロバイダーのログは、分けて出せます。
+
+| 変数 | 出るログ | 使う場面 |
+| :--- | :--- | :--- |
+| `TF_LOG` | 全部 | どちらの問題か分からない |
+| `TF_LOG_CORE` | Terraform 本体 | 依存関係や計画の作り方を調べる |
+| `TF_LOG_PROVIDER` | プロバイダー | クラウドとのやり取りを調べる |
+
+調べ終わったら、元に戻します。
+
+```bash
+unset TF_LOG TF_LOG_PATH TF_LOG_CORE TF_LOG_PROVIDER
+```
+
+**ログには、パスワードやトークンなどの秘密の情報が入ることがあります**。Git に入れず、人に渡す前に中身を確認し、使い終わったら消してください。
+
+## 依存関係をグラフで見る
+
+リソースの順番やつながりが分からないときは、`terraform graph` を使います。画像にするには、Graphviz の `dot` コマンドが必要です。
+
+```bash
+terraform graph | dot -Tsvg > graph.svg
+```
+
+何も付けないと、リソースの依存関係だけを簡単にしたグラフが出ます。実際の操作に近いグラフが必要なら、`-type` を付けます。
+
+```bash
+terraform graph -type=plan | dot -Tsvg > plan.svg
+```
+
+循環を探すときは、`-type` と一緒に `-draw-cycles` を使います。循環している線に色が付きます。
+
+```bash
+terraform graph -type=plan -draw-cycles | dot -Tsvg > cycle.svg
+```
+
+グラフで分かるのは、**設定の中のつながり**です。権限不足や通信の失敗は、グラフには出ません。
+
+## 式の結果を確かめる
+
+`for_each` や関数の結果が思ったものと違うときは、`terraform console` で試せます。
 
 ```bash
 terraform console
-> var.environments
-> index(tolist(var.environments), "staging")
 ```
 
-## 3. リソースグラフの可視化
-
-Terraform には、構成全体の依存関係を DOT 形式で出力する `terraform graph` コマンドがあります。これを Graphviz などでレンダリングすることで、リソース間の依存関係を視覚的に把握できます。
-
-```bash
-terraform graph > graph.dot
-dot -Tsvg graph.dot -o graph.svg
+```text
+> toset(["dev", "stg", "prod"])
+> cidrsubnet("10.0.0.0/16", 8, 1)
 ```
 
-plan フェーズのグラフだけでなく、apply フェーズのグラフも別途出力できます。
+ここで式を試すだけなら、クラウドのリソースは変わりません。
 
-```bash
-terraform graph -type=plan > plan-graph.dot
-terraform graph -type=apply > apply-graph.dot
-```
+## state の問題を調べる
 
-大規模な構成ではノード数が多すぎて可読性が落ちるため、特定モジュールだけを対象に絞り込みたい場合は `-module-depth` オプションや、`grep` でDOTファイルをフィルタしてから描画する方法が実用的です。
-
-```bash
-grep -E "module.network" graph.dot > network-graph.dot
-```
-
-グラフを見ることで、以下のような問題が発見できます。
-
-- 想定していないリソース間の暗黙依存（循環参照の予兆）
-- モジュール境界をまたぐ過剰な結合
-- 並列実行されるはずのリソースが直列化されている原因
-
-循環依存が発生すると `Error: Cycle: ...` というエラーが出ますが、エラーメッセージだけでは全体像が掴みにくいため、グラフを描いて該当ノード周辺を確認するのが最も早い解決方法です。
-
-## 4. state のデバッグ
-
-### 4.1 state の中身を調べる
-
-`terraform state` サブコマンド群は、実際にどのリソースが state に記録されているかを確認する基本手段です。
+state は、設定と実際のリソースを結びつける記録です。次のコマンドは、見るだけなので安全に使えます。
 
 ```bash
 terraform state list
-terraform state show aws_vpc.main["staging"]
+terraform state show 'aws_instance.web'
 ```
 
-plan の差分が「リソースが存在するのに新規作成扱いになる」といった場合、state に該当リソースが記録されていない可能性が高く、`terraform state list` で真っ先に確認すべきです。
+### 実際の状態とずれている
 
-### 4.2 import と state の不整合解消
+クラウドの画面で直接変更すると、記録とずれます。次のコマンドで、ずれだけを確認できます。
 
-手動で作成されたリソースや、他のツールで管理されているリソースを取り込む場合は `import` ブロックまたは `terraform import` コマンドを使います。
+```bash
+terraform plan -refresh-only
+```
+
+残したい変更なら、設定ファイルにも書きます。残したくない変更なら、ふつうの `plan` で元に戻る内容を確認してから `apply` します。
+
+### すでにあるリソースを管理に入れる
+
+`import` ブロックを使うと、`plan` で内容を確認してから取り込めます。
 
 ```hcl
 import {
-  to = aws_instance.bastion
-  id = "i-0123456789abcdef0"
-}
-
-resource "aws_instance" "bastion" {
-  ami           = "ami-0abcdef1234567890"
-  instance_type = "t3.micro"
+  to = aws_s3_bucket.logs
+  id = "my-existing-log-bucket"
 }
 ```
 
-import 後に `terraform plan` で差分がゼロにならない場合、HCL の設定値が実際のリソース属性と一致していないことを示します。この差分自体が、実インフラと設定のズレを発見するための重要なデバッグ情報になります。
+取り込んだあとに `plan` で差が出るなら、設定ファイルが実際の状態と合っていません。
 
-### 4.3 state ロックとリモートバックエンド
+### ロックが外れない
 
-チームで作業する場合、state の競合はよくあるトラブルです。S3 + DynamoDB のようなリモートバックエンドを使っていれば、ロック情報を確認できます。
+`Error acquiring the state lock` は、ほかの人や CI が同じ state を使っているときに出ます。まず、エラーに出た実行者と時刻を見て、**本当に終わっているか**を確認します。止まったままだと分かったときだけ、ロックを外します。
 
 ```bash
-terraform force-unlock <LOCK_ID>
+terraform force-unlock LOCK_ID
 ```
 
-`force-unlock` は強制操作のため、本当に他の `apply` が実行中でないことを確認してから使う必要があります。
+動いている途中で外すと、2 つの作業が同時に state を書き換え、記録が壊れるおそれがあります。
 
-## 5. モジュールのデバッグ
-
-モジュールを多用する構成では、問題がどのモジュール内で起きているかを特定することが最初のステップになります。
+S3 に state を置いている場合、**DynamoDB を使うロックは非推奨**になりました。今は、S3 だけでロックできます。
 
 ```hcl
-module "network" {
-  source = "./modules/network"
-
-  vpc_cidr = "10.0.0.0/16"
-}
-
-module "app" {
-  source = "./modules/app"
-
-  vpc_id  = module.network.vpc_id
-  subnets = module.network.private_subnet_ids
+terraform {
+  backend "s3" {
+    bucket       = "example-terraform-state"
+    key          = "prod/terraform.tfstate"
+    region       = "ap-northeast-1"
+    use_lockfile = true
+  }
 }
 ```
 
-モジュール単体でのデバッグには `-target` オプションが有効です。
+設定を変えたら、`terraform init -reconfigure` が必要です。保存先そのものを移すときは `terraform init -migrate-state` を使います。どちらも、先に state のバックアップを取ってください。
+
+## -target は一時的にだけ使う
+
+`-target` を付けると、一部のリソースだけを計画できます。
 
 ```bash
 terraform plan -target=module.network
-terraform apply -target=module.network
 ```
 
-ただし `-target` は本来一時的な調査・復旧用の機能であり、常用すると依存関係の整合性が崩れるリスクがあります。恒常的にモジュール単位で分けて適用したい場合は、Terraform Workspace やルートモジュールの分割を検討すべきです。
+大きな構成で原因をしぼるときに便利ですが、**ふだんの作業には使いません**。一部だけを変えると、残りとのずれに気づきにくくなります。使ったあとは、必ず何も付けない `plan` で全体を確認します。毎回必要になるなら、構成を分けることを考えてください。
 
-モジュール内部で出力されるログを明確にしたい場合、`output` ブロックに `description` を付けておくと、`terraform output` やグラフ上でも意味が追いやすくなります。
+## よくある質問
 
-```hcl
-output "vpc_id" {
-  value       = aws_vpc.main.id
-  description = "Network module が作成した VPC の ID"
-}
-```
+### 前は動いていたのに、急にエラーになりました
 
-## 6. クラウドプロバイダーごとの関連ポイント
+`.terraform.lock.hcl` の変更、クラウドの権限、画面での直接の変更を順番に確認します。ロックファイルを Git に入れておくと、プロバイダーが変わったかどうかがすぐに分かります。
 
-- **AWS**: `TF_LOG_PROVIDER=TRACE` にすると、AWS SDK が発行する実際の API リクエスト（`CreateVpc` や `RunInstances` など）が確認でき、IAM権限不足やスロットリングの原因特定に役立ちます。CloudTrail と組み合わせて突き合わせるとさらに精度が上がります。
-- **GCP**: Google プロバイダーは API 有効化忘れ（`googleapi: Error 403`）がエラーの大半を占めます。TRACE ログで実際に呼ばれている Google Cloud API エンドポイントを確認し、Cloud Console の「APIとサービス」で有効化状況を照合します。
-- **Azure**: AzureRM プロバイダーは ARM テンプレートへの変換処理を内部で行うため、エラーメッセージが抽象的になりがちです。TRACE ログで実際の ARM リクエストボディを確認すると、どのプロパティが拒否されているかが明確になります。
+### apply が途中で失敗しました。元に戻りますか
 
-いずれのクラウドでも共通するのは、「Terraform自体のロジックの問題」と「プロバイダーAPI側の問題」を切り分けるために、`TF_LOG_CORE` と `TF_LOG_PROVIDER` を分けて確認する習慣が有効だという点です。
+自動では戻りません。成功した分は作られたまま、state にも記録されます。原因を直してから、もう一度 `plan` で残りの内容を確認し、`apply` します。
 
-## 7. 実践上の注意点
+### HCP Terraform で動かしている場合、ログはどこですか
 
-- **ログファイルに機密情報が出力される**：TRACE レベルでは認証情報やリクエストボディがそのままログに残ることがあります。ログファイルを共有・保存する際はマスキングや破棄のルールを決めておきましょう。
-- **グラフは「計画」の静的な表現**：`terraform graph` は現在の設定から計算される依存関係を表示するものであり、実行中の動的なエラー（タイムアウトやAPI制限）はグラフには現れません。ログと併用することが前提です。
-- **`-target` の多用は技術的負債になる**：一時的なデバッグ手段として便利ですが、CI/CDパイプラインに組み込むと依存関係の不整合を隠蔽したまま運用され続けるリスクがあります。
-- **state 操作は必ずバックアップを取る**：`state rm`、`state mv`、`force-unlock` などの操作を行う前に、リモートバックエンドのバージョニングや `terraform state pull > backup.tfstate` でのバックアップを必ず取得してください。
+手元の環境変数は、HCP Terraform 側の実行には効きません。ワークスペースの環境変数に `TF_LOG` を設定し、実行画面のログで確認します。
 
-## FAQ
+## まとめ
 
-**Q1. `TF_LOG=TRACE` にしてもログが出力されない場合は？**
+**どの段階で止まったかを見る、エラーの文章を読む、必要ならログとグラフを見る**。この順番で調べます。state を変える操作と `force-unlock` は、最後の手段にしてください。
 
-`TF_LOG_PATH` を設定していない場合、ログは標準エラー出力にしか出ません。ターミナルの出力をリダイレクトしていないか、あるいは別のシェルセッションで環境変数が引き継がれていないかを確認してください。また、Terraform Cloud/Enterprise 上で実行している場合は、ログの取得方法がローカル実行と異なり、実行ログのUIから確認する必要があります。
+## 参考にした公式資料
 
-**Q2. `terraform graph` の出力が複雑すぎて読めないときはどうすればよいですか？**
-
-ノード数が多い場合は、まず問題の起きているリソースタイプやモジュール名で `grep` して部分グラフを抽出するのが実用的です。加えて、Graphviz の `-Gsplines=true` や `-Granksep` オプションでレイアウトを調整すると可読性が上がります。恒常的に複雑すぎる場合は、モジュール分割自体を見直すサインでもあります。
-
-**Q3. state に記録されているリソースと実際のクラウド上のリソースが一致しないのはなぜですか？**
-
-多くの場合、手動変更（コンソールからの直接編集）や他のIaCツールとの併用が原因です。`terraform plan -refresh-only` を実行すると、実際のインフラ状態と state の差分だけを確認でき、意図しない drift（ドリフト）を把握できます。恒常的なdrift検知が必要な場合は、CI上で定期的に `plan -refresh-only` を走らせる運用がおすすめです。
-
----
-
-Terraform のデバッグは、ログで「何が実行されたか」を追い、グラフで「なぜその順序・依存関係になったか」を理解し、state で「現在何が記録されているか」を確認するという3つの視点を組み合わせることで、ほとんどの問題を体系的に解決できます。特に大規模なモジュール構成やマルチクラウド環境では、この3点をセットで確認する習慣が、トラブルシューティングの時間を大きく短縮します。
+- [Terraform のデバッグ（ログ）](https://developer.hashicorp.com/terraform/internals/debugging)
+- [terraform graph](https://developer.hashicorp.com/terraform/cli/commands/graph)
+- [terraform plan](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- [S3 バックエンドとロック](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [terraform force-unlock](https://developer.hashicorp.com/terraform/cli/commands/force-unlock)
+- [トラブルシューティングの手順](https://developer.hashicorp.com/terraform/tutorials/configuration-language/troubleshooting-workflow)

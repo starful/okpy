@@ -118,13 +118,13 @@ old_path,new_url
 /entry/2025/10/21/101134,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
 /entry/2025/10/20/104658,https://okpy.net/blog/python-excel-automation-with-openpyxl
 /entry/2025/10/20/104619,https://okpy.net/blog/アジャイルプロジェクトマネジメントとpmbokの対立と補完
-/entry/2025/10/18/104244,https://okpy.net/blog/スクラムのエンジン-3つの役割
+/entry/2025/10/18/104244,https://okpy.net/blog/スクラム-アジャイル開発の完全ガイド
 /entry/2025/10/18/104208,https://okpy.net/blog/python-plotly-visualizing-complex-data-with-ease
 /entry/2025/10/18/104140,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
 /entry/2025/10/07/093829,https://okpy.net/blog/アジャイルとスクラムの違い
 /entry/2025/10/07/093737,https://okpy.net/blog/wbsの設計原則と手順
 /entry/2025/09/24/120132,https://okpy.net/blog/petlライブラリを使ったデータ処理効率化
-/entry/2025/09/20/163847,https://okpy.net/blog/スプリント専門家からのアジャイルジャーニー
+/entry/2025/09/20/163847,https://okpy.net/blog/アジャイルとスクラムの違い
 /entry/2025/09/17/121421,https://okpy.net/blog/python-modin-データ処理を爆速化
 /entry/2025/09/12/091633,https://okpy.net/blog/python開発者必見-vaexでデータ分析の壁を突破
 /entry/2025/09/12/091542,https://okpy.net/blog/調達管理とは
@@ -135,7 +135,7 @@ old_path,new_url
 /entry/2025/08/18/100020,https://okpy.net/blog/python-numpy-大量の数値計算を効率化する
 /entry/2025/08/15/105016,https://okpy.net/blog/flaskライブラリの完全ガイド
 /entry/2025/08/14/073455,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
-/entry/2025/08/08/121409,https://okpy.net/blog/柔軟性と対応力-pmbokとアジャイルのマネジメント
+/entry/2025/08/08/121409,https://okpy.net/blog/アジャイルプロジェクトマネジメントとpmbokの対立と補完
 /entry/2025/08/07/120151,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
 /entry/2025/08/06/100603,https://okpy.net/blog/python-transformers-harness-the-power-of-nlp-models
 /entry/2025/07/31/183835,https://okpy.net/blog/文章解析のスタート-python-nltk-ライブラリの魅力
@@ -328,3 +328,8 @@ old_path,new_url
 /blog/gpt-vs-claude-vs-gemini-for-coding,https://okpy.net/blog/gpt-mini-vs-claude-haiku-vs-gemini-flash-cost
 /blog/gpt-vs-claude-vs-gemini-japanese-quality,https://okpy.net/blog/gpt-mini-vs-claude-haiku-vs-gemini-flash-cost
 /blog/claude-sonnet-5-vs-gpt-4-1-vs-gemini-2-5-pro-for-mcp-server-implementation-and-t,https://okpy.net/blog/mcp-model-context-protocol
+/blog/スクラムのエンジン-3つの役割,https://okpy.net/blog/スクラム-アジャイル開発の完全ガイド
+/blog/スプリント専門家からのアジャイルジャーニー,https://okpy.net/blog/アジャイルとスクラムの違い
+/blog/柔軟性と対応力-pmbokとアジャイルのマネジメント,https://okpy.net/blog/アジャイルプロジェクトマネジメントとpmbokの対立と補完
+/blog/multi-cloud-vs-single-bank,https://okpy.net/blog/マルチクラウドにしたいと言われたときの話し方
+/blog/terraform-troubleshooting-common-errors-and-debugging-techniques,https://okpy.net/blog/terraform-debugging-with-logs-and-resource-graph-visualization
