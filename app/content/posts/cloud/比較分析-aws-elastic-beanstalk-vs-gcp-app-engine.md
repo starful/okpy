@@ -1,6 +1,6 @@
 ---
 category: cloud
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250210180554.png
+cover: /static/images/covers/beanstalk-app-engine.png
 date: 2025-02-10
 hatena_path: /entry/2025/02/10/180645
 slug: 比較分析-aws-elastic-beanstalk-vs-gcp-app-engine
@@ -8,130 +8,125 @@ summary: AWS Elastic Beanstalkは、Amazonが提供するPaaS（Platform as a Se
 title: 比較分析：AWS Elastic Beanstalk vs GCP App Engine
 ---
 
-# 比較分析：AWS Elastic Beanstalk vs GCP App Engine
+Elastic BeanstalkとApp Engineは、コードを渡すと、**サーバーの準備と公開をまとめてしてくれる**サービスです。
 
-### **AWS Elastic Beanstalk vs GCP App Engine: PaaS（Platform as a Service）の比較分析**
+**Google Cloudで新しく作るなら、App EngineよりCloud Runを先に考えましょう。** Google自身が、新しい利用者にはCloud Runをすすめています。AWSで、普通のWebアプリをEC2で動かしたいなら、Elastic Beanstalkを選べます。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250210180554.png)
----
+## 違いの一覧
 
-## **1. サービス概要**
+| 項目 | Elastic Beanstalk | App Engine（スタンダード） |
+| :--- | :--- | :--- |
+| 動く場所 | 自分のEC2か、EKS | Googleが管理する場所 |
+| 使わないとき0台 | 標準の使い方ではならない | できる |
+| サーバーの設定 | 細かく変えられる | あまり変えられない |
+| サービスの料金 | 無料。使ったEC2などにかかる | 動いた時間にかかる |
+| 新しく作るなら | 選べる | Cloud Runがおすすめ |
 
-### **AWS Elastic Beanstalk**  
-AWS Elastic Beanstalkは、**Amazonが提供するPaaS（Platform as a Service）** であり、Webアプリケーションやバックエンドサービスを迅速かつ簡単にデプロイ、管理できるマネージドサービスです。  
-開発者はインフラの構築や管理に煩わされることなく、コードのデプロイに集中できます。
+## どれを選ぶ？
 
-#### **Elastic Beanstalkの主な特徴**  
-- **自動化されたインフラ管理**  
-  - サーバーのプロビジョニング、ロードバランシング、オートスケーリング、アプリケーションの監視を自動化  
-- **多様なプログラミング言語とフレームワークに対応**  
-  - Java、.NET、PHP、Node.js、Python、Ruby、Go、Dockerなどをサポート  
-- **フルカスタマイズ可能**  
-  - EC2インスタンスやRDSデータベースなど、AWSリソースの詳細なカスタマイズが可能  
-- **簡単なデプロイ方法**  
-  - コードをアップロードするだけで、必要なインフラが自動で構成される  
+- **AWSで、サーバーの中も見たい**：Elastic Beanstalk
+- **Googleで新しく作る**：Cloud Run
+- **もうApp Engineで動いている**：すぐに移る必要はない。次に大きく直すときに考える
+- **AWSで、使わないとき0にしたい**：Lambdaなどを考える
 
----
+## Elastic Beanstalkの2つの使い方
 
-### **GCP App Engine**  
-Google Cloud App Engineは、**Googleが提供するサーバーレスPaaSプラットフォーム** で、スケーラブルなWebアプリケーションやAPIを迅速に開発・デプロイできます。  
-インフラ管理が不要で、Googleのグローバルインフラを活用して自動的にスケールします。
+| 使い方 | 動く場所 | 合う場面 |
+| :--- | :--- | :--- |
+| Standard | EC2 | 小さなアプリ。Windowsも使える |
+| Cluster | EKS（Kubernetes） | 多くのアプリをまとめる |
 
-#### **App Engineの主な特徴**  
-- **サーバーレスアーキテクチャ**  
-  - インフラの管理不要で、アプリケーションコードに集中可能  
-- **自動スケーリング機能**  
-  - トラフィックに応じて自動でスケールアップおよびスケールダウン  
-- **2つの環境を提供**  
-  - **Standard環境:** 高速起動と自動スケーリングに最適化  
-  - **Flexible環境:** カスタムランタイムと高度な構成が可能  
-- **Google Cloudサービスとの統合**  
-  - Cloud SQL、Firestore、Pub/Subなどとのシームレスな連携  
+最初の1つなら、Standardが分かりやすいです。ClusterはEKSの料金もかかるので、アプリが少ないと高くなることがあります。
 
----
+Go、Java、.NET、Node.js、PHP、Python、Ruby、Dockerに対応しています。
 
-## **2. 実際の導入事例と活用サービス**
+### 料金で気を付けること
 
-### **(1) AWS Elastic Beanstalkの導入事例**
+Beanstalkは無料ですが、作られるものに料金がかかります。
 
-#### **Samsung（グローバルテクノロジー企業）**  
-- **利用目的:**  
-  - 世界中のデバイス向けに提供するWebアプリケーションの迅速なデプロイとスケーリング  
-- **連携サービス:**  
-  - **Amazon EC2:** アプリケーションホスティング  
-  - **RDS (Relational Database Service):** データベース管理  
-  - **CloudWatch:** パフォーマンスモニタリングとログ分析  
+- EC2
+- ロードバランサー
+- 外向きのIPv4
+- データベース
+- ログ
 
-#### **Expedia（オンライン旅行予約プラットフォーム）**  
-- **利用目的:**  
-  - 旅行検索エンジンと予約システムのマイクロサービスを効率的に管理  
-- **連携サービス:**  
-  - **Elastic Load Balancer:** トラフィックの自動分散  
-  - **DynamoDB:** 高速なデータアクセス  
-  - **S3:** 静的ファイルのストレージ  
+試すだけなら、ロードバランサーのない「単一インスタンス」を選びます。使い終わったら環境を消してください。
 
----
+**データベースは、Beanstalkの環境の中に作らない**ほうが安全です。環境を消すときに、一緒に消してしまうことがあります。RDSを別に作り、住所を環境変数で渡しましょう。
 
-### **(2) GCP App Engineの導入事例**
+## App Engineの2つの使い方
 
-#### **Snapchat（ソーシャルメディアアプリ）**  
-- **利用目的:**  
-  - メッセージングサービスとリアルタイム通知APIの構築  
-- **連携サービス:**  
-  - **Cloud Firestore:** データベース管理  
-  - **Cloud Pub/Sub:** イベント駆動型のメッセージングシステム  
-  - **Cloud Storage:** ユーザー生成コンテンツの保存  
+| 項目 | スタンダード | フレキシブル |
+| :--- | :--- | :--- |
+| 起動 | 数秒 | 数分 |
+| 使わないとき0台 | できる | できない（1台は必要） |
+| 自分のコンテナ | 使えない | 使える |
+| WebSocket | 使えない | 使える |
 
-#### **The New York Times（メディア企業）**  
-- **利用目的:**  
-  - ニュース配信プラットフォームの可用性向上とグローバルスケーリング  
-- **連携サービス:**  
-  - **BigQuery:** データ分析とリアルタイムレポート生成  
-  - **Cloud Logging:** ログの収集とモニタリング  
-  - **Cloud Functions:** イベント駆動型ワークフローの自動化  
+スタンダードの一番小さいF1は、1日に28時間分まで無料です。その後は1時間0.05ドルからです。地域で変わり、データベースや通信は別です。
 
----
+フレキシブルは、使う人がいなくても1台分の料金がかかります。この使い方をしたいなら、Cloud Runと比べてください。
 
-## **3. AWS Elastic Beanstalk vs GCP App Engine 総合比較**
+## Cloud Runがすすめられる理由
 
-### **📝 機能別比較**
+- 自分のコンテナを使える
+- 使わないとき0にできる
+- WebSocketやGPUも使える
+- App Engineのスタンダードと、中の仕組みの多くが同じ
 
-| **比較項目**              | **AWS Elastic Beanstalk**                   | **GCP App Engine**                         |
-|---------------------------|--------------------------------------------|--------------------------------------------|
-| **アーキテクチャ**          | 仮想マシン（EC2）ベースでカスタマイズ可能      | サーバーレス、完全マネージド環境               |
-| **スケーラビリティ**         | オートスケーリング機能あり                    | 自動スケーリング（トラフィックに応じて自動調整） |
-| **デプロイの容易さ**         | CLI、Git、AWS Consoleで簡単にデプロイ可能       | Cloud ConsoleまたはCLIでワンクリックデプロイ    |
-| **対応言語**               | Java、Python、Node.js、Go、Ruby、.NETなど       | Java、Python、Go、PHP、Node.js、.NETなど         |
-| **カスタマイズ性**           | インフラの細かい設定が可能（EC2、RDSなど）       | 標準環境は制限あり、Flexible環境はカスタム可能    |
-| **モニタリング**            | CloudWatchとの統合で詳細なモニタリングが可能     | Cloud Monitoringでパフォーマンスの可視化が可能   |
-| **コストモデル**             | 使用したリソースに基づく従量課金制               | 秒単位の課金で、アイドル時のコスト削減が可能       |
-| **セキュリティ管理**          | IAMポリシーとVPC統合による強力なセキュリティ       | Cloud IAMとVPC Service Controlsで管理可能        |
+簡単なアプリなら、コードのあるフォルダから公開できます。
 
----
+```sh
+gcloud run deploy my-app --source . --region asia-northeast1
+```
 
-### **📊 数値による評価（10点満点）**
+このコマンドは実際に公開し、料金がかかることがあります。だれが見られるかの質問が出たら、よく読んで答えてください。
 
-| **評価項目**               | **AWS Elastic Beanstalk** | **GCP App Engine** |
-|----------------------------|---------------------------|--------------------|
-| **デプロイの容易さ**          | 8                         | 9                  |
-| **スケーラビリティ**            | 9                         | 10                 |
-| **パフォーマンス**             | 9                         | 9                  |
-| **コスト効率**                 | 8                         | 9                  |
-| **カスタマイズ性**              | 10                        | 8                  |
-| **モニタリング機能**            | 9                         | 9                  |
-| **セキュリティ管理**             | 9                         | 9                  |
-| **開発者エクスペリエンス**        | 8                         | 9                  |
-| **総合スコア（100点満点）**        | **80**                    | **88**             |
+## App Engineから移るとき
 
----
+1. 使っているApp Engineだけの機能を書き出す（Cron、タスク、古いメモリーの保存など）
+2. 環境変数と権限をまとめる
+3. Cloud Runに、もう1つ同じアプリを出す
+4. テストし、少しだけ通信を送る
+5. 問題がなければ、住所を切り替える
+6. しばらくしてから、古いバージョンを止める
 
-## **🔎 最終まとめ**
+App EngineのアプリはURLも変わります。自分のドメインを使っていると、切り替えが楽です。
 
-- **AWS Elastic Beanstalk** は、インフラのカスタマイズが必要な企業や**既存のAWSサービスと連携したい場合**に最適です。  
-- **GCP App Engine** は、サーバーレス環境で迅速な開発とデプロイを重視するプロジェクトに向いており、**スケーラビリティとコスト効率に優れています**。  
-- **高度な制御と柔軟性を求める場合はElastic Beanstalk**、**開発スピードと自動化を重視する場合はApp Engine**が推奨されます。  
+## 言語のバージョンも確かめる
 
----
+古い言語は、安全のための更新が止まります。App Engineの予定では、**Python 3.10のサポートは2026年10月4日に終わりました**。Python 3.11は2027年10月24日までです。
 
-これで **AWS Elastic Beanstalk vs GCP App Engine の比較（日本語版）** が完成しました！ 🚀  
-さらに追加したい情報があればお知らせください 😊
+Beanstalkも、古いプラットフォームは使えなくなります。年に1回は、使っているバージョンを見ましょう。
+
+## よくある質問
+
+### App Engineはなくなりますか？
+
+公式の移行の説明に、サービス全体の終わりの日は書かれていません。ただし、新しく作る人にはCloud Runがすすめられています。
+
+### Beanstalkは古いですか？
+
+今も更新されています。EKSを使うClusterも加わりました。ただし、アプリごとに小さく動かすなら、ECSやLambdaとも比べましょう。
+
+### 初心者はどれがよいですか？
+
+小さなWebアプリなら、Cloud Runが始めやすいです。サーバーの仕組みも学びたいなら、BeanstalkでEC2の動きを見られます。
+
+## まとめ
+
+- Googleで新しく作るならCloud Run
+- AWSでEC2を細かく見たいならElastic Beanstalk
+- 今のApp Engineは、急がず計画して移る
+- 使わない環境は消し、言語のバージョンを確かめる
+
+## 参考にした資料
+
+- [AWS公式：Elastic Beanstalkとは](https://docs.aws.amazon.com/elasticbeanstalk/latest/dg/Welcome.html)
+- [AWS公式：Elastic Beanstalkの料金](https://aws.amazon.com/elasticbeanstalk/pricing/)
+- [Google Cloud公式：App EngineとCloud Runの比較](https://docs.cloud.google.com/appengine/migration-center/run/compare-gae-with-run)
+- [Google Cloud公式：App Engineの2つの環境](https://docs.cloud.google.com/appengine/docs/the-appengine-environments)
+- [Google Cloud公式：App Engineの料金](https://cloud.google.com/appengine/pricing)
+- [Google Cloud公式：サポートの予定](https://docs.cloud.google.com/appengine/docs/standard/lifecycle/support-schedule)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。

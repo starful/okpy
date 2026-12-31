@@ -1,134 +1,129 @@
 ---
 category: cloud
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250228163040.png
+cover: /static/images/covers/aws-gcp-load-balancer.png
 date: 2025-02-28
 hatena_path: /entry/2025/02/28/163054
 slug: クラウド負荷分散の選択肢-aws-elb-vs-gcp-cloud-load-balancing
-summary: AWS ELBとGCP Cloud Load Balancingの機能・仕組みの違いを比較し、用途別の選び方を導入事例とともに解説します。
-title: 【徹底比較】AWS ELB vs GCP Cloud Load Balancing｜違いと選び方ガイド
-description: AWS ELBとGCP Cloud Load Balancingを機能・仕組み・導入事例で比較。プロトコル対応やグローバル分散の違いから自社に合う選び方まで解説します。
-seo_title: AWS ELB vs GCP Cloud Load Balancing比較｜違いと選び方
-seo_description: AWS ELBとGCP Cloud Load Balancingの違いを徹底比較。ロードバランサーの種類・グローバル分散・Netflix/Snapchatの導入事例まで解説します。
----
-AWS ELBとGCP Cloud Load Balancingは、どちらも高可用性を支える負荷分散サービスですが、対応プロトコルやグローバル分散の仕組み、既存クラウド環境との統合性に違いがあります。本記事ではサービス概要から実際の導入事例まで、選定時に押さえておきたいポイントを比較しながら解説します。
-
-# クラウド負荷分散の選択肢：AWS ELB vs GCP Cloud Load Balancing
-
-### **AWS ELB vs GCP Cloud Load Balancing: クラウド負荷分散サービスの比較分析**
-
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250228163040.png)
-
+summary: AWSとGoogle Cloudのロードバランサーを比べます。種類の選び方、1つのIPで世界に出す方法、料金の計算例、設定の注意を説明します。
+title: AWS ELB vs GCP Cloud Load Balancing｜違い・種類・料金と選び方
+description: AWS ELBとGoogle Cloud Load Balancingの違いを公式資料で比較。ALBとNLBの選び方、世界で1つのIPを使う方法、同じ条件の料金計算、ヘルスチェックやHTTPSの注意まで説明します。
+seo_title: AWS ELB vs GCP Cloud Load Balancing｜違い・種類・料金と選び方
+seo_description: AWS ELBとGoogle Cloud Load Balancingの違いを公式資料で比較。ALBとNLBの選び方、世界で1つのIPを使う方法、同じ条件の料金計算、ヘルスチェックやHTTPSの注意まで説明します。
 ---
 
-## **1. サービス概要**
+ロードバランサーは、来た通信を**何台かのサーバーに分ける**ものです。1台が止まっても、ほかのサーバーで続けられます。
 
-### **AWS Elastic Load Balancing (ELB)**
-AWSのElastic Load Balancing（ELB）は、**クラウド環境でアプリケーションの可用性と拡張性を向上させる負荷分散サービス**です。トラフィックの種類に応じて複数のロードバランサーを提供し、柔軟な負荷分散戦略を構築できます。
+AWSとGoogle Cloud（GCP）の大きな違いは、**1つのIPで世界中のリージョンに分けられるか**です。Googleは1つのサービスでできます。AWSのELBはリージョンごとなので、別のサービスを足します。
 
-#### **AWS ELBの主な特徴**
-- **複数のロードバランサータイプ**
-  - **Application Load Balancer (ALB):** レイヤー7（HTTP/HTTPS）トラフィック向け。
-  - **Network Load Balancer (NLB):** レイヤー4（TCP/UDP）向けの超低レイテンシ負荷分散。
-  - **Gateway Load Balancer (GLB):** サードパーティの仮想アプライアンス向け。
-- **オートスケーリング対応**
-  - EC2 Auto Scalingとの統合により、トラフィック量に応じた動的スケーリング。
-- **セキュリティと統合機能**
-  - AWS ShieldやAWS WAFとの連携によるDDoS攻撃対策。
-- **コンテナ対応**
-  - Amazon ECSおよびEKSと連携し、コンテナ化されたアプリケーションの負荷分散が可能。
+## 違いの一覧
 
----
+| 項目 | AWS | Google Cloud |
+| :--- | :--- | :--- |
+| Webサイト用 | ALB | Application Load Balancer |
+| TCP・UDP用 | NLB | Network Load Balancer |
+| 使える広さ | 1つのリージョン | 世界全体か、1つのリージョン |
+| 世界で1つのIP | Global Acceleratorを足す | 世界全体用で使える |
+| 攻撃を防ぐ | AWS WAF | Cloud Armor |
 
-### **GCP Cloud Load Balancing**
-GCP Cloud Load Balancingは、Google Cloudが提供する**フルマネージドのグローバル負荷分散サービス**で、単一のIPアドレスで複数リージョン間のトラフィックを最適化できます。
+## どれを選ぶ？
 
-#### **GCP Cloud Load Balancingの主な特徴**
-- **グローバル負荷分散**
-  - 複数のリージョンに分散したリソースを単一のロードバランサーで管理可能。
-- **Anycast IPによる最適化**
-  - 最寄りのエッジロケーションを自動選択し、低遅延のトラフィック処理を実現。
-- **マルチプロトコル対応**
-  - HTTP(S)、TCP/SSL、UDP負荷分散をサポート。
-- **スケーラビリティと高速性**
-  - Googleのバックボーンネットワークを活用し、膨大なトラフィックの高速処理が可能。
-- **Google Cloudサービスとの統合**
-  - Cloud Armor、Cloud CDN、Cloud Loggingなどと連携。
+- **普通のWebサイトやAPI**：Application Load Balancer
+- **ゲームなどのUDP**：Network Load Balancer
+- **日本の人だけが使う**：1つのリージョン用で十分
+- **世界中の人が使う**：Googleの世界全体用か、AWSのELBとCloudFront・Global Accelerator
 
----
+もうAWSを使っているなら、ロードバランサーのためだけにGoogleへ移る必要はありません。
 
-## **2. 実際の導入事例と活用サービス**
+## AWSの4つの種類
 
-### **(1) AWS ELBの導入事例**
+| 種類 | 使う場面 |
+| :--- | :--- |
+| ALB | Web、API。住所や名前で行き先を分ける |
+| NLB | TCP、UDP、TLS、QUIC。決まったIPが必要 |
+| Gateway Load Balancer | 会社のセキュリティ機器を通す |
+| Classic Load Balancer | 古い種類。新しく作らない |
 
-#### **Expedia（旅行予約プラットフォーム）**
-- **利用目的:**
-  - 世界中のユーザーへ高速なWebサイト体験を提供。
-- **連携サービス:**
-  - **AWS Auto Scaling:** サーバーの動的スケール調整。
-  - **AWS Shield:** DDoS攻撃防御。
+Classicは前の世代です。AWSも、今の種類へ移るようにすすめています。
 
-#### **Netflix（動画ストリーミングサービス）**
-- **利用目的:**
-  - ユーザーの視聴リクエストを最適なサーバーへルーティング。
-- **連携サービス:**
-  - **Amazon CloudFront:** キャッシュ最適化。
-  - **Amazon RDS:** データベース負荷分散。
+## Googleは2つに分けて考える
 
----
+最初に、**Web用のApplication**か、**TCP・UDP用のNetwork**かを選びます。次に、使う広さを選びます。
 
-### **(2) GCP Cloud Load Balancingの導入事例**
+- **世界全体用**：近い場所で受け取り、動いているリージョンへ送る
+- **リージョン用**：1つのリージョンの中だけで動く
+- **内部用**：外から見えない、社内のサービスで使う
 
-#### **Snapchat（SNSプラットフォーム）**
-- **利用目的:**
-  - 世界中のユーザー向けに安定したリアルタイムコンテンツ配信。
-- **連携サービス:**
-  - **Cloud Armor:** セキュリティ強化。
-  - **BigQuery:** データ解析。
+名前に「classic」と付くものは古い種類です。新しく作るときは、付いていないほうを選びます。
 
-#### **Spotify（音楽ストリーミングサービス）**
-- **利用目的:**
-  - ユーザーの音楽リクエストを適切なリージョンサーバーへルーティング。
-- **連携サービス:**
-  - **Cloud CDN:** キャッシュ最適化。
-  - **Cloud Logging:** パフォーマンス監視。
+## 料金の計算例
 
----
+アメリカのリージョンで、Web用を1つ、1か月（730時間）使う計算です。通した返事のデータは730GBとします。
 
-## **3. AWS ELB vs GCP Cloud Load Balancing 総合比較**
+| 項目 | AWS ALB | Google 世界全体用 |
+| :--- | :--- | :--- |
+| 置いておく料金 | 0.0225ドル × 730 = 16.43ドル | 0.025ドル × 730 = 18.25ドル |
+| 使った量 | 0.008ドル × 730 = 5.84ドル | 0.008ドル × 730 = 5.84ドル |
+| 合計 | 約22.27ドル | 約24.09ドル |
 
-### **📝 機能別比較**
+AWSの使った量は「LCU」で数えます。新しい接続、同時の接続、データ、ルールの4つのうち、一番多いもので決まります。この例は、データが一番多く、1時間に1LCUを使う場合です。
 
-| **比較項目**               | **AWS ELB**                          | **GCP Cloud Load Balancing**       |
-|----------------------------|----------------------------------|----------------------------------|
-| **負荷分散タイプ**         | ALB, NLB, GLB                    | HTTP(S), TCP/SSL, UDP            |
-| **スケーラビリティ**       | オートスケーリング対応           | グローバル負荷分散              |
-| **ネットワーク最適化**     | AWSリージョン内                   | Googleバックボーン利用           |
-| **セキュリティ機能**       | AWS Shield, WAF                  | Cloud Armor, IAM                 |
-| **価格モデル**            | 転送データ量に基づく従量課金       | 使用量ベースの従量課金           |
+**外に出るデータの料金は入っていません。** 実際には、こちらのほうが高くなることがあります。外向きのIPv4、WAF、サーバーも別です。東京では、ALBは1時間0.0243ドルです。
 
----
+## Googleで料金を見るときの注意
 
-### **📊 数値による評価（10点満点）**
+転送ルールは、5つまで同じ料金です。1つでも5つでも、1時間0.025ドルです。小さなサービスを1つだけ動かすなら、Cloud Runの住所をそのまま使い、ロードバランサーを置かない方法もあります。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250228162933.png)
+## 失敗しやすい設定
 
-| **評価項目**               | **AWS ELB** | **GCP Cloud Load Balancing** |
-|----------------------------|------------|------------------|
-| **スケーラビリティ**        | 9          | 10               |
-| **パフォーマンス**          | 9          | 10               |
-| **ネットワーク最適化**     | 8          | 10               |
-| **セキュリティ機能**       | 9          | 9                |
-| **統合のしやすさ**         | 9          | 9                |
-| **総合スコア（100点満点）** | **88**    | **94**            |
+### ヘルスチェック
 
----
+ヘルスチェックは、サーバーが動いているかを調べる機能です。
 
-## **🔎 最終まとめ**
+- `/health` のような軽いページを作る
+- ログインが必要なページを使わない
+- データベースが少し遅いだけで、全部のサーバーが「故障」にならないようにする
+- ファイアウォールで、ヘルスチェックの通信を許す
 
-- **AWS ELB** は、**アプリケーションの種類に応じた柔軟なロードバランシングが可能**。
-- **GCP Cloud Load Balancing** は、**グローバル負荷分散に優れ、Googleのバックボーンネットワークを活用**。
-- **リージョンごとに詳細な負荷分散制御をしたいならAWS ELB**、**グローバルな大規模分散システムを最適化したいならGCP Cloud Load Balancing** がおすすめ。
+### サーバーを1台だけにしない
 
----
+別々のゾーンに2台以上置きます。1台だけでは、ロードバランサーがあっても、止まったときに行き先がありません。
 
-これで **AWS ELB vs GCP Cloud Load Balancing の比較（日本語版）** が完成しました！ 🚀 さらに詳しい情報やご質問があればお知らせください 😊
+### 止める前に待つ
+
+サーバーを入れかえるときは、動いている通信が終わるまで待つ設定を使います。AWSでは「登録解除の遅延」、Googleでは「コネクションドレイン」です。
+
+### HTTPSにする
+
+証明書はロードバランサーに付けられます。AWSはACM、GoogleはGoogle管理の証明書を使うと、更新を自動にできます。HTTPで来た人は、HTTPSに送ります。
+
+## よくある質問
+
+### ALBのIPは決まっていますか？
+
+いいえ、変わることがあります。DNSの名前を使ってください。決まったIPが必要なら、NLBかGlobal Acceleratorを使います。
+
+### CDNとの違いは？
+
+CDNは、画像などを近い場所に保存して早く返します。ロードバランサーは、サーバーへ通信を分けます。一緒に使えます。
+
+### オートスケーリングも付いていますか？
+
+ロードバランサーは通信を分けるだけです。サーバーを増やすには、AWSではAuto Scaling、Googleではマネージドインスタンスグループを別に設定します。
+
+## まとめ
+
+- WebならApplication、UDPならNetwork
+- 1つのIPで世界に出すなら、Googleは設定が少ない
+- 置いておく料金に、使った量と外に出るデータを足す
+- ヘルスチェックと2台以上のサーバーを忘れない
+
+## 参考にした資料
+
+- [AWS公式：ELBの機能](https://aws.amazon.com/elasticloadbalancing/features/)
+- [AWS公式：ELBの料金](https://aws.amazon.com/elasticloadbalancing/pricing/)
+- [AWS公式：Classic Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/classic/introduction.html)
+- [Google Cloud公式：ロードバランサーの概要](https://docs.cloud.google.com/load-balancing/docs/load-balancing-overview)
+- [Google Cloud公式：選び方](https://docs.cloud.google.com/load-balancing/docs/choosing-load-balancer)
+- [Google Cloud公式：料金](https://cloud.google.com/load-balancing/pricing)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。

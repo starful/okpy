@@ -1,129 +1,128 @@
 ---
 category: cloud
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250320151915.png
+cover: /static/images/covers/cloud-data-transfer.png
 date: 2025-04-03
 hatena_path: /entry/2025/04/03/104942
 slug: クラウドデータ移行ソリューションの選択-gcp-transfer-appliance-vs-aws-snowb
-summary: AWS Snowballは、大容量データをクラウドへ迅速かつ安全に移行するための物理デバイスを提供するデータ転送ソリューションです。
-title: 'クラウドデータ移行ソリューションの選択: GCP Transfer Appliance vs AWS Snowball'
+summary: AWS Snowball Edgeは、新しい利用者は使えなくなりました。今使えるAWSの方法とGoogleのTransfer Applianceを、日数と料金で比べます。
+title: 大容量データの移行｜AWS Snowballの今とGoogle Transfer Appliance
+seo_title: 大容量データの移行｜AWS Snowballの今とGoogle Transfer Appliance
+description: 大容量データをクラウドへ移す方法を比較。新規受付が終わったAWS Snowball Edgeの代わり、Google Transfer Applianceの料金と日本での利用、ネットで送る日数の計算、失敗しない手順まで説明します。
+seo_description: 大容量データをクラウドへ移す方法を比較。新規受付が終わったAWS Snowball Edgeの代わり、Google Transfer Applianceの料金と日本での利用、ネットで送る日数の計算、失敗しない手順まで説明します。
 ---
 
-# クラウドデータ移行ソリューションの選択: GCP Transfer Appliance vs AWS Snowball
+**AWS Snowball Edgeは、新しい利用者は使えなくなりました。** 前から使っている人は続けられますが、これから始める人は別の方法を選びます。
 
-### **AWS Snowball vs GCP Transfer Appliance: 大容量データ転送の比較**
+GoogleのTransfer Applianceは、今も使えます。日本も利用できる場所に入っています。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250320151915.png)
+## 今選べる方法
 
----
+| 方法 | AWS | Google Cloud |
+| :--- | :--- | :--- |
+| ネットで送る | DataSync | Storage Transfer Service |
+| 機械を送ってもらう | 新しい人はSnowball Edgeを使えない | Transfer Appliance |
+| 自分の機械を持っていく | Data Transfer Terminal | なし |
+| 専用の線を使う | Direct Connect | Cloud Interconnect |
 
-## **1. サービス概要**
+AWSは、パートナーの会社が機械を送るサービスも案内しています。
 
-### **AWS Snowball**
-AWS Snowballは、**大容量データをクラウドへ迅速かつ安全に移行するための物理デバイスを提供するデータ転送ソリューション**です。
+## まずネットで送る日数を計算する
 
-#### **AWS Snowballの主な特徴**
-- **大容量データ転送**
-  - 80TBまたは100TBのストレージオプション。
-- **エッジコンピューティング対応**
-  - Snowball Edgeを使用すれば、ローカルでデータ処理可能。
-- **データの暗号化**
-  - 256-bit AES暗号化で安全性を確保。
-- **オフライン転送**
-  - ネットワークを使用せず物理デバイス経由でクラウドへデータ移行。
-- **耐久性の高い設計**
-  - 過酷な環境でもデータ移行が可能。
+回線の8割を使えた場合の計算です。
 
----
+| データ | 100Mbps | 1Gbps |
+| :--- | :--- | :--- |
+| 1TB | 約1.2日 | 約0.1日 |
+| 10TB | 約11.6日 | 約1.2日 |
+| 50TB | 約58日 | 約5.8日 |
+| 100TB | 約116日 | 約11.6日 |
 
-### **GCP Transfer Appliance**
-GCP Transfer Applianceは、**ペタバイト級のデータをGoogle Cloudへ効率的に移行するための専用ハードウェアを提供するサービス**です。
+計算は「データの量 × 8 ÷ 使える速さ」です。小さなファイルが多いと、もっと長くなります。
 
-#### **GCP Transfer Applianceの主な特徴**
-- **大容量データ移行**
-  - 100TBおよび480TBのストレージオプション。
-- **高速データ転送**
-  - ネットワーク転送よりも最大10倍高速。
-- **データのセキュリティ**
-  - 転送データは暗号化され、クラウドにアップロード後は自動削除。
-- **オフライン転送対応**
-  - 物理デバイス経由でGoogle Cloudへデータ移行。
-- **データ統合性の保証**
-  - チェックサム検証でデータの完全性を維持。
+**1週間くらいで終わるなら、ネットで送るほうが簡単です。** Googleも、1週間より長くかかることを、Transfer Applianceが合う条件の1つにしています。
 
----
+## AWSで使える方法
 
-## **2. 実際の導入事例と活用サービス**
+### DataSync：ネットで送る
 
-### **(1) AWS Snowballの導入事例**
+社内のファイルサーバーや、ほかのクラウドからS3などに送ります。変わったものだけを送り、正しく届いたかも確かめられます。
 
-#### **研究機関（例: NASA）**
-- **利用目的:**
-  - 衛星データをクラウドへ移行し、大規模分析を実施。
-- **連携サービス:**
-  - **Amazon S3:** クラウドストレージ管理。
-  - **AWS Lambda:** データ処理の自動化。
+公式の計算例では、データ1GBごとに0.015ドルと、1回の実行に0.55ドルがかかっています。使い方と地域で変わり、S3の料金も別です。
 
-#### **メディア企業（例: Netflix）**
-- **利用目的:**
-  - 4K映像の大規模アーカイブとAI分析。
-- **連携サービス:**
-  - **Amazon Glacier:** 長期データ保存。
-  - **AWS SageMaker:** 映像解析の機械学習適用。
+### Data Transfer Terminal：自分で持っていく
 
----
+予約した場所に自分のディスクを持っていき、とても速い線で送ります。
 
-### **(2) GCP Transfer Applianceの導入事例**
+料金はデータの量ではなく、使った時間で決まります。公式ページの例は、北米の中で1ポート1時間300ドルです。**行ける場所は、AWSの管理画面で予約するときに確かめてください。** 日本から使えるかを先に見ましょう。
 
-#### **ヘルスケア企業（例: Mayo Clinic）**
-- **利用目的:**
-  - 大量の医療データをGoogle Cloudに移行。
-- **連携サービス:**
-  - **BigQuery:** 医療データの解析。
-  - **Vertex AI:** AIを活用した診断支援。
+## Google Transfer Appliance
 
-#### **金融機関（例: Goldman Sachs）**
-- **利用目的:**
-  - 数十年分の金融取引データをクラウドへ移行。
-- **連携サービス:**
-  - **Cloud Storage:** データ保存とアーカイブ。
-  - **Dataflow:** データ処理と分析の自動化。
+機械を送ってもらい、データを入れて送り返します。Googleが中身をCloud Storageに入れます。
 
----
+| 項目 | 40TB | 300TB |
+| :--- | :--- | :--- |
+| 基本の料金 | 300ドル | 1,800ドル |
+| 追加料金なしの日数 | 10日 | 25日 |
+| 過ぎた後の1日 | 30ドル | 90ドル |
 
-## **3. AWS Snowball vs GCP Transfer Appliance 総合比較**
+送料は別で、場所によって変わります。日本への送料と届く日は、注文する前に確かめます。ネットを使って送る「オンライン」の使い方では、別の料金もかかります。
 
-### **📝 機能別比較**
+注文してから、届く、入れる、送り返す、クラウドに入るまでの時間が必要です。機械にコピーする時間だけで計画しないでください。
 
-| **比較項目**               | **AWS Snowball**             | **GCP Transfer Appliance**    |
-|----------------------------|------------------------------|------------------------------|
-| **最大ストレージ容量**      | 100TB                        | 480TB                        |
-| **エッジコンピューティング** | Snowball Edge対応            | なし                          |
-| **転送速度**               | 高速                          | 非常に高速                   |
-| **セキュリティ**           | 256-bit AES暗号化            | 暗号化＆クラウドアップロード後自動削除 |
-| **統合性チェック**         | なし                          | チェックサム検証あり          |
+## ほかのクラウドから移すとき
 
----
+AWSのS3からGoogle Cloud Storageへは、Storage Transfer Serviceで直接送れます。**元のクラウドから外に出るデータの料金**がかかることがあるので、先に計算しましょう。
 
-### **📊 数値による評価（10点満点）**
+自分のパソコンにいったん全部を入れる必要はありません。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250320151830.png)
+## 失敗しない手順
 
-| **評価項目**               | **AWS Snowball** | **GCP Transfer Appliance** |
-|----------------------------|----------------|----------------|
-| **ストレージ容量**        | 8              | 10             |
-| **エッジコンピューティング** | 10             | 5              |
-| **転送速度**              | 9              | 10             |
-| **セキュリティ**          | 9              | 10             |
-| **総合スコア（100点満点）** | **88**        | **92**         |
+1. いらないファイルを消し、量を調べる
+2. 名前、更新日、権限のうち、残すものを決める
+3. 1%くらいを送り、時間と料金を測る
+4. 全部を送る
+5. ファイルの数、大きさ、チェックサムを比べる
+6. 送っている間に変わったものを、もう一度送る
+7. アプリの読む場所を切り替える
+8. しばらく問題がなければ、元のデータを消す
 
----
+**確かめる前に、元のデータを消さないでください。**
 
-## **🔎 最終まとめ**
+## 安全のために
 
-- **AWS Snowball** は、**エッジコンピューティングと大容量データ転送を両立させたい企業に最適**。
-- **GCP Transfer Appliance** は、**ペタバイト級のデータを安全かつ迅速にクラウドへ移行したい企業向け**。
-- **エッジ処理を伴うIoTやメディア企業はAWS Snowball、純粋な大容量データ移行ならGCP Transfer Applianceが最適**。
+- 送る前から暗号化し、鍵は別に管理する
+- 個人の情報があるなら、会社の決まりと、置く国を確かめる
+- だれが機械やディスクを持っているか記録する
+- 作業が終わったら、使った権限を消す
 
----
+## よくある質問
 
-これで **AWS Snowball vs GCP Transfer Appliance の比較（日本語版）** が完成しました！ 🚀 さらに詳しい情報やご質問があればお知らせください 😊
+### Snowballを今使っています。止まりますか？
+
+AWSは、今の利用者には影響がないと説明しています。ただし、ほかの方法も調べるようにすすめているので、次の移行では比べておきましょう。
+
+### Snowmobileは使えますか？
+
+トラックで運ぶSnowmobileに頼る計画は立てないでください。今のAWSの案内は、DataSync、Data Transfer Terminal、パートナーのサービスです。
+
+### データを入れる料金は無料ですか？
+
+S3やCloud Storageに入れる通信は無料のことが多いです。でも、移すための道具、書き込みの回数、保存の料金はかかります。
+
+## まとめ
+
+- 新しい人は、AWS Snowball Edgeを使えない
+- まずネットで送る日数を計算する
+- 1週間より長いなら、機械や持ち込みも比べる
+- 届いたデータを確かめてから、元を消す
+
+## 参考にした資料
+
+- [AWS公式：Snowball Edgeの利用の変更](https://docs.aws.amazon.com/snowball/latest/developer-guide/snowball-edge-availability-change.html)
+- [AWS公式：DataSyncの料金](https://aws.amazon.com/datasync/pricing/)
+- [AWS公式：Data Transfer Terminalの料金](https://aws.amazon.com/data-transfer-terminal/pricing/)
+- [Google Cloud公式：Transfer Appliance](https://docs.cloud.google.com/transfer-appliance/docs/4.0/overview)
+- [Google Cloud公式：Transfer Applianceの料金](https://cloud.google.com/transfer-appliance/pricing)
+- [Google Cloud公式：Storage Transfer Service](https://docs.cloud.google.com/storage-transfer/docs/overview)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。
