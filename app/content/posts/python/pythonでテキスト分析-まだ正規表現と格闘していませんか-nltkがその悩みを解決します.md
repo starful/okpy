@@ -1,250 +1,210 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20251111155125.png
+cover: /static/images/covers/python-nltk.png
 date: 2025-11-25
 hatena_path: /entry/2025/11/25/090000_1
 slug: pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
-summary: このドキュメントは、Pythonで自然言語処理（NLP）を行うための強力なツールであるNLTK（Natural Language Toolkit）について紹介します。
+summary: NLTKは、英語の文章を分けたり数えたりするPythonライブラリです。必要なデータの入れ方、よく出る言葉、品詞、日本語で使うときの方法を、動かしたコードで説明します。
 title: Pythonでテキスト分析、まだ正規表現と格闘していませんか？NLTKがその悩みを解決します！
+description: NLTKの使い方を、実際に動かしたPythonコードで解説。必要なデータのダウンロード、単語の分割、出現回数、品詞、語の形をそろえる方法、LookupErrorの直し方、日本語の扱いまで説明します。
+seo_description: NLTKの使い方を、実際に動かしたPythonコードで解説。必要なデータのダウンロード、単語の分割、出現回数、品詞、語の形をそろえる方法、LookupErrorの直し方、日本語の扱いまで説明します。
 ---
 
-# Pythonでテキスト分析、まだ正規表現と格闘していませんか？NLTKがその悩みを解決します！
+NLTKは、**文章を単語に分け、数えたり調べたりする**ためのPythonライブラリです。言葉の分析を学ぶ人に向いています。
 
-## Pythonでテキスト分析、まだ正規表現と格闘していませんか？NLTKがその悩みを解決します！
+中心は英語です。**日本語はそのままではうまく単語に分けられない**ので、Janomeなど日本語用の道具を一緒に使いましょう。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251111155125.png)
+## NLTKでできること
 
-このドキュメントは、Pythonで自然言語処理（NLP）を行うための強力なツールであるNLTK（Natural Language Toolkit）について紹介します。
+- 文や単語に分ける
+- `the` や `is` など、分析で外したい言葉を除く
+- よく出る言葉を数える
+- 名詞や動詞などの種類を調べる
+- `studies` を `study` のような元の形にする
 
-### 📝 TL;DR (3行要約)
+メールアドレスのように、形が決まったものを探すなら、正規表現のほうが簡単です。NLTKは、正規表現の代わりではなく、**単語の意味や種類を見る**ときに使います。
 
-*   NLTKは、Pythonで自然言語処理（NLP）を行うための、学術界で生まれた強力なツールキットです。
-*   文章の単語分割、品詞判定、構文解析など、テキストデータの「構造」や「意味」を理解するのに使われます。
-*   豊富な機能と教材が揃っており、人間が使う「ことば」をプログラムで扱う世界への第一歩として最適です。
+## インストール
 
-### 1. 🤔 一体NLTKとは何？（核心的な役割と主な使用例）
-
-NLTKは、私たちが普段使っている文章を、コンピューターが分析できる形に加工するためのツールです。NLTKを「言語学者の万能ナイフ」に例え、以下のツールを提供します。
-
-*   **カッターナイフ (トークナイザ)**: びっしりと繋がった文字の列を、「単語」や「文」という扱いやすい単位に切り分けてくれます。
-*   **虫眼鏡 (品詞タガー)**: 切り分けた単語の一つ一つをじっくり観察し、「これは名詞だ」「これは動詞だな」といった役割（品詞）のラベルを貼り付けてくれます。
-*   **ピンセット (ストップワード除去)**: 「あー」「えーっと」のような間投詞や、「は」「が」「の」といった、文法的には必要でも、文章の核心的な意味にはあまり寄与しない単語を丁寧に取り除いてくれます。
-*   **設計図 (構文解析器)**: 単語の並び順や関係性から、文全体の構造、つまり「誰が」「何を」「どうした」のかという骨格を明らかにしてくれます。
-
-このように、NLTKは単なる文字の羅列だったテキストデータに「構造」と「意味」を与え、コンピュータが分析できる形に加工するための、ありとあらゆるツールが詰まったライブラリなのです。
-
-**主な使用例:**
-
-1.  **感情分析 (Sentiment Analysis) 📈**: 商品レビューやSNS投稿から、ポジティブ、ネガティブ、ニュートラルな感情を自動的に判別し、企業が自社製品の評判をリアルタイムで把握し、対応できるようにします。
-2.  **チャットボットの頭脳 🤖**: ユーザーの質問意図を理解し、適切な回答を生成するチャットボットの核心技術として使用されます。
-3.  **スパムメールフィルター 📧**: 「緊急」「当選」「無料」といった単語パターンを分析し、受信トレイを迷惑メールから保護します。
-
-### 2. 💻 インストール方法
-
-NLTKのインストールは`pip`コマンドで簡単に行えます。
-
-```bash
+```sh
 pip install nltk
 ```
 
-ただし、NLTK本体とは別に、分析に使うための辞書やコーパス（大規模なテキストデータ群）が必要です。これらは、後述のサンプルコード内でダウンロードする方法を紹介します。
-
-### 3. 🛠️ 実際に動作するサンプルコード
-
-ここでは、NLPの最も基本的な処理フローである「**トークン化 → ストップワード除去 → 品詞タグ付け**」を体験できるPythonコードを提供します。
+この記事では、NLTK 3.10.4で確認しました。本体のほかに、辞書などのデータも必要です。最初に1回だけ、次のコードを動かします。
 
 ```python
 import nltk
 
-# --------------------------------------------------------------------------
-# 準備: NLTKのデータセットをダウンロード（初回実行時のみ）
-# --------------------------------------------------------------------------
-# NLTKは、ライブラリ本体とは別に、分析用のデータ（辞書やモデル）が必要です。
-# ここでは、必要なデータを個別にダウンロードしています。
-try:
-    # 'punkt'は文章を文や単語に分割（トークン化）するために使います。
-    nltk.data.find('tokenizers/punkt')
-    # 'stopwords'は「a」「the」「is」などの機能語（ストップワード）のリストです。
-    nltk.data.find('corpora/stopwords')
-    # 'averaged_perceptron_tagger'は単語の品詞を判定するために使います。
-    nltk.data.find('taggers/averaged_perceptron_tagger')
-except LookupError:
-    print("初回実行のため、NLTKの必須データをダウンロードします...")
-    nltk.download('punkt')
-    nltk.download('stopwords')
-    nltk.download('averaged_perceptron_tagger')
-    print("ダウンロードが完了しました。")
-
-from nltk.tokenize import sent_tokenize, word_tokenize
-from nltk.corpus import stopwords
-# --------------------------------------------------------------------------
-
-# --- ここからが分析のメイン処理 ---
-
-# 1. 分析対象のテキスト
-# 自然言語処理の分野でよく使われる例文です。
-sample_text = "NLTK is a leading platform for building Python programs to work with human language data. It provides easy-to-use interfaces to over 50 corpora and lexical resources."
-
-print("--- 📝 元のテキスト ---")
-print(sample_text)
-print("\n" + "="*60 + "\n")
-
-# 2. 文章のトークン化（文単位に分割）
-# テキスト全体を、文の区切り（ピリオドなど）で分割します。
-sentences = sent_tokenize(sample_text)
-print("--- 1. 文章のトークン化（文単位） ---")
-print(f"テキスト全体が {len(sentences)} つの文に分割されました。")
-for i, sentence in enumerate(sentences):
-    print(f"  文 {i+1}: {sentence}")
-print("\n" + "="*60 + "\n")
-
-# 3. 単語のトークン化（単語・句読点単位に分割）
-# 最初の文をさらに単語単位で分割してみましょう。
-target_sentence = sentences[0]
-words = word_tokenize(target_sentence)
-print("--- 2. 単語のトークン化（単語・句読点単位） ---")
-print(f"最初の文「{target_sentence}」を単語に分割します。")
-print(words)
-print("\n" + "="*60 + "\n")
-
-# 4. ストップワードと句読点の除去
-# 英語のストップワードリストを取得します。
-stop_words = set(stopwords.words('english'))
-
-# 単語リストから、ストップワードと句読点（アルファベット以外の文字）を除去します。
-filtered_words = []
-for w in words:
-    # 単語を小文字に変換してストップワードリストに含まれていないかチェック
-    # かつ、その単語がアルファベットのみで構成されているかチェック
-    if w.lower() not in stop_words and w.isalpha():
-        filtered_words.append(w)
-
-print("--- 3. ストップワードと句読点の除去 ---")
-print("意味的に重要でない単語（is, a, forなど）と句読点を取り除きます。")
-print(f"元の単語リスト (長さ: {len(words)}): {words}")
-print(f"除去後の単語リスト (長さ: {len(filtered_words)}): {filtered_words}")
-print("\n" + "="*60 + "\n")
-
-# 5. 品詞 (Part-of-Speech) タグ付け
-# ストップワード除去後の単語リストに対して、各単語の品詞を判定します。
-pos_tags = nltk.pos_tag(filtered_words)
-print("--- 4. 品詞 (POS) タグ付け ---")
-print("残った各単語がどのような品詞（名詞、動詞など）か判定します。")
-# 見やすいように整形して出力
-for word, tag in pos_tags:
-    print(f"  - {word:<15} : {tag}")
-
-print("\n--- 品詞タグの主な意味 ---")
-print("  - NNP: 固有名詞 (例: Python, NLTK)")
-print("  - NN: 普通名詞 (例: platform, language)")
-print("  - JJ: 形容詞 (例: leading)")
-print("  - VBG: 動詞 (動名詞または現在分詞, 例: building)")
-print("\n" + "="*60 + "\n")
-
-print("🎉 分析完了！テキストが意味のあるパーツに分解されました！")
-
+for name in [
+    "punkt_tab",
+    "stopwords",
+    "averaged_perceptron_tagger_eng",
+    "wordnet",
+]:
+    nltk.download(name, quiet=True)
 ```
 
-### 4. 🔍 コードの詳細説明
-
-サンプルコードが何をしているのか、各ブロックに分けて詳しく解説します。
-
-#### 準備: ライブラリのインポートとデータダウンロード 📚
-`import nltk`でNLTKライブラリを読み込み、`try...except`ブロックで分析に必要なデータ（`punkt`, `stopwords`など）を初回実行時にダウンロードします。これにより、必要なデータだけを効率的に利用できます。
-
-#### ステップ1&2: トークン化 (Tokenization) ✂️
-**トークン化**とは、テキストを分析しやすい最小単位（**トークン**）に分割する処理です。
-*   `sent_tokenize()`: テキストを「文」単位に分割します。
-*   `word_tokenize()`: 文をさらに「単語」単位に分割します。
-
-これにより、長い文字列データがプログラムで扱いやすい「文のリスト」や「単語のリスト」に変換されます。
-
-#### ステップ3: ストップワードと句読点の除去 🗑️
-文章の「核心的な意味」を捉えるため、"a", "the", "is" のような意味の中心にはならない単語（**ストップワード**）を削除します。
-*   `stopwords.words('english')`: 英語のストップワードリストを取得します。
-*   `if w.lower() not in stop_words and w.isalpha()`: ストップワードではないアルファベットのみの単語をフィルタリングします。
-
-この処理により、分析対象が文章の「本質的な意味を持つ単語」に絞り込まれます。
-
-#### ステップ4: 品詞タグ付け (Part-of-Speech Tagging) 🏷️
-**品詞タグ付け**は、残った単語一つ一つが「名詞」なのか、「動詞」なのかといった品詞を判定し、タグを付ける処理です。
-`nltk.pos_tag()`関数は、自動的に各単語の品詞を推測します。これにより、コンピュータはその単語が文中でどのような役割を果たしているのかをより正確に理解し、文章の構造解析や高度な意味理解へと繋がります。
-
-### 5. ⚠️ 注意点またはヒント
-
-NLTKを扱う上で知っておくと便利な情報です。
-
-#### 罠: 初回実行時の`LookupError`とデータダウンロード 😵
-`pip install nltk`後に`LookupError`が発生するのは、NLTK本体と分析用データが分離しているためです。
-**解決策**:
-*   **個別にダウンロード**: サンプルコードのように`nltk.download('punkt')`などで必要なものを指定してダウンロードします。
-*   **対話的にダウンロード**: `import nltk; nltk.download()`を実行するとGUIダウンローダーが起動し、視覚的にデータを選んでダウンロードできます。
-
-#### ヒント: 日本語を扱う場合の注意点 🗣️🇯🇵
-NLTKは英語を中心に開発されたため、日本語のテキストを直接`word_tokenize()`に入れると、うまく機能しません。日本語は単語間にスペースがないからです。
-**解決策**:
-日本語を単語に分割するには、**形態素解析**という処理が必要です。これには、NLTKとは別のライブラリ（例: `Janome`や`MeCab`）を組み合わせて使用します。
+## 文と単語に分ける
 
 ```python
-# 例: Janomeを使った日本語のトークン化
+from nltk.tokenize import sent_tokenize, word_tokenize
+
+text = "The students are reading books. They enjoy reading new stories, and books help them learn."
+
+print(sent_tokenize(text))
+words = word_tokenize(text.lower())
+print(words[:8])
+```
+
+```text
+['The students are reading books.', 'They enjoy reading new stories, and books help them learn.']
+['the', 'students', 'are', 'reading', 'books', '.', 'they', 'enjoy']
+```
+
+`lower()` で小文字にすると、`The` と `the` を同じ言葉として数えられます。
+
+## 分析に使わない言葉を外す
+
+```python
+from nltk.corpus import stopwords
+
+stop_words = set(stopwords.words("english"))
+content = [w for w in words if w.isalpha() and w not in stop_words]
+print(content)
+```
+
+```text
+['students', 'reading', 'books', 'enjoy', 'reading', 'new', 'stories', 'books', 'help', 'learn']
+```
+
+この一覧には `not` も入っています。「良い」と「良くない」を分けたいときは、`not` を外さないようにしましょう。
+
+## よく出る言葉を数える
+
+```python
+from nltk import FreqDist
+
+freq = FreqDist(content)
+print(freq.most_common(3))
+```
+
+```text
+[('reading', 2), ('books', 2), ('students', 1)]
+```
+
+## 単語の種類を調べる
+
+```python
+print(nltk.pos_tag(word_tokenize("The students are reading books.")))
+```
+
+```text
+[('The', 'DT'), ('students', 'NNS'), ('are', 'VBP'), ('reading', 'VBG'), ('books', 'NNS'), ('.', '.')]
+```
+
+`NNS` は複数の名詞、`VBG` は `-ing` の形の動詞です。前後の言葉も見て決めるので、**いらない言葉を外す前の文**を入れましょう。
+
+## 単語の形をそろえる
+
+```python
+from nltk.stem import PorterStemmer, WordNetLemmatizer
+
+stemmer = PorterStemmer()
+lemmatizer = WordNetLemmatizer()
+for w, pos in [("studies", "n"), ("reading", "v"), ("better", "a")]:
+    print(w, "|", stemmer.stem(w), "|", lemmatizer.lemmatize(w, pos=pos))
+```
+
+```text
+studies | studi | study
+reading | read | read
+better | better | good
+```
+
+| 方法 | 特徴 |
+| :--- | :--- |
+| `PorterStemmer` | 決まりで後ろを切る。辞書にない形になることがある |
+| `WordNetLemmatizer` | 辞書の形にする。単語の種類を教えると正しくなりやすい |
+
+`pos="v"` は動詞、`"n"` は名詞、`"a"` は形容詞です。
+
+## となり合う言葉を取り出す
+
+```python
+from nltk.util import ngrams
+
+print(list(ngrams(["python", "text", "analysis", "guide"], 2)))
+```
+
+```text
+[('python', 'text'), ('text', 'analysis'), ('analysis', 'guide')]
+```
+
+「text analysis」のように、2つで意味がある言葉を探すときに使います。
+
+## 日本語の文章を調べる
+
+日本語は単語の間に空白がないので、Janomeで分けます。
+
+```sh
+pip install janome
+```
+
+```python
+from collections import Counter
 from janome.tokenizer import Tokenizer
 
+text = "東京でおいしいラーメンを食べた。ラーメンの店は駅の近くにある。"
 t = Tokenizer()
-text_jp = "日本語の形態素解析は難しい。"
-tokens_jp = [token.surface for token in t.tokenize(text_jp)]
-print(tokens_jp)
-# 出力: ['日本語', 'の', '形態素', '解析', 'は', '難しい', '。']
-```
-このように、日本語を扱う際は形態素解析ライブラリで単語に分割し、その結果をNLTKで分析する手順が必要です。
-
-### 6. 🔗 一緒に見ておくと良いライブラリ
-
-NLTKで基礎を学んだら、次のステップとして`spaCy`に触れてみることをお勧めします。
-
-**spaCy (スペイシー)**
-*   **NLTK**: **教育・研究向け**。「**学習用の道具箱**」として、様々なアルゴリズムの仕組みを学びながら柔軟に組み合わせられます。
-*   **spaCy**: **実用・本番環境向け**。「**プロ向けの完成されたツール**」として、高速かつ高精度な最新モデルが組み込まれています。
-
-NLTKで基礎を固めた後、spaCyで実践的なアプリケーション開発に挑戦する学習ロードマップは非常にお勧めです。
-
-### 7. 🎉 まとめ
-
-今回は、Pythonで自然言語処理を行うための強力なライブラリ「NLTK」の基本を学びました。
-
-*   NLTKは、コンピュータに「ことば」を理解させるための**「言語学者の万能ナイフ」**であること。
-*   テキストを**トークン化**し、**ストップワードを除去**し、**品詞タグ付け**を行うという一連の流れが、NLPの基本的な分析フローであること。
-*   `pip install`だけでは不十分で、`nltk.download()`による**データセットの準備**が必要であること。
-*   日本語を扱うには、`Janome`などの**形態素解析ライブラリ**との連携が必要であること。
-
-これらの知識は、テキストデータを扱うあらゆる場面で役立つでしょう。
-
-最後に、学んだことを定着させるための「**挑戦課題**」を提案します。
-
-**【挑戦課題】好きな英語の歌の歌詞で、最も頻繁に使われる単語トップ5を調べてみよう！**
-
-1.  サンプルコードの`sample_text`を、好きな英語の歌の歌詞やニュース記事の一節などに書き換えてみましょう。
-2.  `filtered_words`（ストップワード除去後の単語リスト）が手に入ったら、以下のコードを追加して、単語の出現頻度を調べてみてください。
-
-```python
-from nltk.probability import FreqDist
-
-# filtered_words が既にあるとして...
-
-# FreqDistを使って単語の出現頻度を計算
-fdist = FreqDist(filtered_words)
-
-print("\n--- 5. 単語の出現頻度（トップ5） ---")
-print("最も頻繁に使われる単語を調べてみましょう。")
-# 最も出現頻度の高い単語トップ5を表示
-for word, frequency in fdist.most_common(5):
-    print(f"  - {word}: {frequency} 回")
-
-print("\n" + "="*60 + "\n")
+nouns = [
+    token.surface
+    for token in t.tokenize(text)
+    if token.part_of_speech.startswith("名詞,一般")
+]
+print(nouns)
+print(Counter(nouns).most_common(1))
 ```
 
-この課題を通して、NLTKが実際のテキストデータに対してどのように機能するのか、より深く理解できるでしょう。
+```text
+['ラーメン', 'ラーメン', '店', '駅']
+[('ラーメン', 2)]
+```
 
-自然言語処理の世界は奥深く、NLTKはその入り口に過ぎません。しかし、この一歩が、AIによる文章生成、感情分析、機械翻訳といった、未来の技術へと繋がる大きな一歩となるはずです。
+「東京」は場所の名前として別の種類になるので、この例には入りません。`startswith("名詞")` に変えると、名詞を広く取れます。
 
-さあ、NLTKという強力なツールを手に、言葉の海を冒険しに出かけましょう！
-頑張ってください！
+## よくあるエラー
+
+### `LookupError: Resource ... not found`
+
+必要なデータが入っていません。エラーの中に出ている名前を使い、`nltk.download("名前")` を動かします。
+
+昔の記事では `punkt` や `averaged_perceptron_tagger` と書かれていますが、今のバージョンでは **`punkt_tab`** と **`averaged_perceptron_tagger_eng`** を使います。
+
+### 会社のネットワークでダウンロードできない
+
+公式ページに、手でデータを置く方法があります。会社のルールも確認してください。
+
+## よくある質問
+
+### spaCyとどちらが良いですか？
+
+基本を学び、いろいろな方法を試すならNLTKが向いています。たくさんの文章から人名や地名を見つける仕事なら、[spaCy](/blog/python-spacy-大量のテキストデータ-まだ手作業で読んでいませんか)も試しましょう。
+
+### 文章の気持ちも調べられますか？
+
+英語なら、VADERという方法が入っています。日本語の感情分析なら、[Transformers](/blog/python-transformers-harness-the-power-of-nlp-models)で日本語に対応したモデルを使えます。
+
+### 仕事で使えますか？
+
+ライブラリ本体は使えますが、辞書や文章のデータは、それぞれ使う条件が違います。仕事で使うデータの条件を確かめてください。
+
+## まとめ
+
+**分ける、いらない言葉を外す、数える**が文章の分析の基本です。まず英語の短い文で試し、日本語ではJanomeなどと組み合わせましょう。
+
+## 参考にした資料
+
+- [NLTK公式：トップページ（英語）](https://www.nltk.org/)
+- [NLTK公式：データの入れ方（英語）](https://www.nltk.org/data.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

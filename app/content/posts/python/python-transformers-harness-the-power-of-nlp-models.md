@@ -4,168 +4,195 @@ cover: https://storage.googleapis.com/ok-project-assets/okpy/20250725153049.png
 date: 2025-08-06
 hatena_path: /entry/2025/08/06/100603
 slug: python-transformers-harness-the-power-of-nlp-models
-summary: Python の transformers は、自然言語処理 (NLP) モデルを簡単に使用できるようにする Hugging Face 社の強力なライブラリです。
-title: 'Python Transformers: Harness the Power of NLP Models'
+summary: Transformersは、公開されているAIモデルをPythonで使うためのライブラリです。日本語の感情分析、文章の要約、保存を、バージョン5で動かしたコードで説明します。
+title: Hugging Face Transformersの使い方｜日本語の感情分析と文章作成を試す
+description: Hugging Face Transformersの使い方を、バージョン5で動かしたコードで解説。日本語の感情分析、文章の要約、モデルの保存、古いコードが動かない理由、モデルの選び方まで説明します。
+seo_description: Hugging Face Transformersの使い方を、バージョン5で動かしたコードで解説。日本語の感情分析、文章の要約、モデルの保存、古いコードが動かない理由、モデルの選び方まで説明します。
+seo_title: Hugging Face Transformersの使い方｜日本語の感情分析と文章作成を試す
 ---
 
-# Python Transformers: Harness the Power of NLP Models
+Transformersは、**公開されているAIモデルを、自分のパソコンで使う**ためのPythonライブラリです。Hugging Faceという会社が中心になって作っています。
 
-# Python `transformers` ライブラリ完全ガイド
+まず `pipeline()` を使えば、数行で試せます。ただし、**バージョン5では、昔の記事にある要約や翻訳の書き方が動きません**。この記事は新しい書き方で説明します。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250725153049.png)
+## できること
 
-Python の `transformers` は、自然言語処理 (NLP) モデルを簡単に使用できるようにする Hugging Face 社の強力なライブラリです。
-事前学習済みの BERT、GPT、T5、RoBERTa などのモデルを簡単に利用できます。
+| やりたいこと | `pipeline` の名前 |
+| :--- | :--- |
+| 文章が良い内容か悪い内容かを分ける | `text-classification` |
+| 文章を作る、短くする、訳す | `text-generation` |
+| 人や場所の名前を見つける | `token-classification` |
+| 写真に何があるかを分ける | `image-classification` |
+| 声を文字にする | `automatic-speech-recognition` |
 
-## 1. `transformers` ライブラリの概要
-
-* BERT や GPT などの事前学習済みモデルを即利用可能
-* テキスト分類、要約、翻訳、質問応答など幅広い NLP タスクに対応
-* PyTorch および TensorFlow の両方に対応
-
-### **インストール方法**
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## インストール
 
 ```sh
-pip install transformers
+pip install transformers torch
 ```
 
-</div>
+公式の案内では、Python 3.11以上とPyTorch 2.6以上で確認されています。この記事では、Transformers 5.27.1とPyTorch 2.16.0を使いました。
 
----
+初めて動かすときは、モデルをダウンロードします。下の2つのモデルで、**合わせて約1.4GB**使いました。2回目からは、保存したものを使います。
 
-## 2. 主な機能と使用例（10選）
-
-### (1) テキスト分類モデルの読み込み
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 日本語の感情分析
 
 ```python
 from transformers import pipeline
-classifier = pipeline("sentiment-analysis")
-print(classifier("I love using transformers!"))
+
+classifier = pipeline(
+    "text-classification",
+    model="lxyuan/distilbert-base-multilingual-cased-sentiments-student",
+)
+
+texts = [
+    "このカフェはとても居心地がよくて、また行きたいです。",
+    "注文した商品が壊れていて、がっかりしました。",
+]
+for text, result in zip(texts, classifier(texts)):
+    print(result["label"], round(result["score"], 3), text)
 ```
 
-</div>
+```text
+positive 0.704 このカフェはとても居心地がよくて、また行きたいです。
+negative 0.771 注文した商品が壊れていて、がっかりしました。
+```
 
-### (2) テキスト要約
+`positive` は良い、`negative` は悪いという意味です。数字は、モデルがその答えに付けた点数です。**0.704は「70%正しい」という保証ではありません。**
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`model=` には、使う言葉に合うモデルを必ず書きましょう。何も書かないと、英語用のモデルが選ばれることがあります。
+
+### 間違えることもある
+
+同じモデルに「この本はとても面白いです。」と入れると、次の結果でした。
+
+```text
+positive 0.121
+neutral 0.465
+negative 0.414
+```
+
+人が読めば良い内容ですが、モデルは「どちらでもない」に一番高い点を付けました。大切な仕事で使う前に、**自分の文章を50から100件ほど試し、人の答えと比べて**ください。
+
+## 文章を短くする
+
+バージョン5では、文章を作るモデルに「短くして」と頼みます。
 
 ```python
-summarizer = pipeline("summarization")
-print(summarizer("Transformers is a library by Hugging Face..."))
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="Qwen/Qwen2.5-0.5B-Instruct",
+)
+
+messages = [
+    {"role": "user", "content": "次の文章を日本語で1文に短くしてください。\n\n図書館は来月から、平日の閉館時間を19時から21時に延ばします。仕事の後にも本を借りられるようにするためです。土日の閉館時間は変わりません。"},
+]
+output = generator(messages, max_new_tokens=100, do_sample=False)
+print(output[0]["generated_text"][-1]["content"])
 ```
 
-</div>
+```text
+図書館は来月から、平日の閉館時間を19時から21時に延ばします。土日の閉館時間は変わりません。
+```
 
-### (3) 翻訳
+短くなりましたが、「1文で」という頼みは守れていません。これは練習用の小さなモデルだからです。事実を間違えることもあるので、**元の文章と必ず比べましょう**。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`max_new_tokens` は、作る文章の長さの上限です。`do_sample=False` にすると、毎回ほぼ同じ答えになります。
+
+## 中で何をしているかを見る
+
+`pipeline()` は、次の3つをまとめて行います。
+
+1. 文章を小さな単位（トークン）に分ける
+2. モデルで計算する
+3. 点数を分かりやすい答えに変える
+
+自分で書くと、次のようになります。
 
 ```python
-translator = pipeline("translation_en_to_fr")
-print(translator("I love natural language processing."))
+import torch
+from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+name = "lxyuan/distilbert-base-multilingual-cased-sentiments-student"
+tokenizer = AutoTokenizer.from_pretrained(name)
+model = AutoModelForSequenceClassification.from_pretrained(name)
+
+inputs = tokenizer("この本はとても面白いです。", return_tensors="pt")
+with torch.no_grad():
+    logits = model(**inputs).logits
+
+probs = logits.softmax(dim=-1)[0]
+for i, p in enumerate(probs):
+    print(model.config.id2label[i], round(p.item(), 3))
 ```
 
-</div>
+モデルに長い文章を入れると、上限を超えてエラーになることがあります。そのときは、文章を分けるか、`truncation=True` で後ろを切ります。切った部分は読まれません。
 
-### (4) 質問応答
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## モデルを保存して使う
 
 ```python
-qa = pipeline("question-answering")
-result = qa(question="What is Transformers?", context="Transformers is a library from Hugging Face.")
-print(result)
+model.save_pretrained("my_model")
+tokenizer.save_pretrained("my_model")
+
+local = pipeline("text-classification", model="./my_model")
+print(local("駅から近くて便利です。")[0]["label"])
 ```
 
-</div>
+これは、上のコードの `model` と `tokenizer` を続けて使う例です。保存した後は、フォルダの名前で開けます。
 
-### (5) テキスト生成 (GPT)
+## 昔のコードが動かないとき
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+バージョン5では、次の名前が `pipeline()` からなくなりました。
 
-```python
-generator = pipeline("text-generation", model="gpt2")
-print(generator("The future of AI is", max_length=30))
-```
+- `summarization`（要約）
+- `translation`（翻訳）
+- `question-answering`（質問に答える）
+- `text2text-generation`
 
-</div>
+使うと、`has been removed from transformers` というエラーが出ます。新しいコードでは、`text-generation` と、頼みごとに答えるモデル（名前に `Instruct` と付くことが多いもの）を使いましょう。
 
-### (6) 固有表現抽出 (NER)
+## モデルの選び方
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+[Hugging Face Hub](https://huggingface.co/models)でモデルを探し、次のことを確かめます。
 
-```python
-ner = pipeline("ner", grouped_entities=True)
-print(ner("Hugging Face Inc. is a company based in New York City."))
-```
+- **言葉**：日本語に対応しているか
+- **仕事**：分類用か、文章を作る用か
+- **大きさ**：自分のパソコンのメモリに入るか
+- **使う条件**：仕事で使ってよいライセンスか
+- **弱い所**：説明ページに注意が書かれているか
 
-</div>
+`trust_remote_code=True` が必要なモデルは、作った人のコードを自分のパソコンで動かします。信頼できるものだけにしましょう。
 
-### (7) モデルの保存と読み込み
+## よくある質問
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### GPUは必要ですか？
 
-```python
-from transformers import AutoModel
-model = AutoModel.from_pretrained("bert-base-uncased")
-model.save_pretrained("./bert")
-```
+この記事の小さなモデルは、GPUなしでも使えます。大きな文章作成モデルには、GPUか多くのメモリが必要です。
 
-</div>
+### 入力した文章は外に送られますか？
 
-### (8) トークナイザーの利用
+この記事の方法では、モデルをダウンロードした後、計算は自分のパソコンで行います。Hugging Faceのオンラインの計算サービスを使う場合は別です。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### 無料ですか？
 
-```python
-from transformers import AutoTokenizer
-tokenizer = AutoTokenizer.from_pretrained("bert-base-uncased")
-tokens = tokenizer("Hello, world!", return_tensors="pt")
-print(tokens)
-```
+ライブラリは無料です。モデルごとに使う条件が違うので、仕事で使う前に確かめてください。
 
-</div>
+### 似ている文章を探したいです
 
-### (9) モデルのパイプラインを自作
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from transformers import AutoModelForSequenceClassification
-model = AutoModelForSequenceClassification.from_pretrained("distilbert-base-uncased")
-```
-
-</div>
-
-### (10) トークナイズ結果のデコード
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-input_ids = tokenizer("Transformers are amazing!", return_tensors="pt")["input_ids"]
-print(tokenizer.decode(input_ids[0]))
-```
-
-</div>
-
----
-
-## 3. `transformers` の主な機能
-
-| 機能              | 説明              |
-| --------------- | --------------- |
-| `pipeline`      | 主要タスクの一括呼び出しが可能 |
-| `AutoModel`     | モデルの自動ダウンロード・利用 |
-| `AutoTokenizer` | トークナイザーの読み込み    |
-| `Trainer`       | 学習用ツール          |
-
----
+文章を数字に変えて比べるなら、SentenceTransformersが使いやすいです。日本語の単語や名前を調べるなら、[spaCy](/blog/python-spacy-大量のテキストデータ-まだ手作業で読んでいませんか)もあります。
 
 ## まとめ
 
-`transformers` は、最新の自然言語処理技術を手軽に扱うための強力なライブラリです。
-モデルの呼び出し、テキスト処理、トレーニングが簡単にできるため、初心者から上級者まで幅広く活用できます 🚀
+**言葉に合うモデルを自分で選び、`pipeline()` で試し、人の答えと比べる**。この順番で始めましょう。昔の要約や翻訳のコードが動かないときは、`text-generation` に変えてください。
+
+## 参考にした資料
+
+- [Transformers公式：インストール（英語）](https://huggingface.co/docs/transformers/installation)
+- [Transformers公式：pipelineの使い方（英語）](https://huggingface.co/docs/transformers/pipeline_tutorial)
+- [Transformers公式：pipelineの一覧（英語）](https://huggingface.co/docs/transformers/main_classes/pipelines)
+- [感情分析モデルの説明（英語）](https://huggingface.co/lxyuan/distilbert-base-multilingual-cased-sentiments-student)
+- [Qwen2.5-0.5B-Instructの説明（英語）](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

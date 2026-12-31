@@ -90,12 +90,12 @@ old_path,new_url
 /entry/2025/11/25/090000,https://okpy.net/blog/失敗から学ぶ-アジャイルと心理的安全性
 /entry/2025/11/25/090000_1,https://okpy.net/blog/pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
 /entry/2025/11/21/090000_1,https://okpy.net/blog/python-spacy-大量のテキストデータ-まだ手作業で読んでいませんか
-/entry/2025/11/20/090000,https://okpy.net/blog/pythonでaiがこんなに簡単-huggingface-transformers入門-もうモデル作りに悩まな
+/entry/2025/11/20/090000,https://okpy.net/blog/python-transformers-harness-the-power-of-nlp-models
 /entry/2025/11/19/113000,https://okpy.net/blog/オンラインでのアジャイル・スクラム
 /entry/2025/11/19/090000,https://okpy.net/blog/python-catboost-面倒なデータの前処理-まだ手作業でやっていますか
 /entry/2025/11/18/113000,https://okpy.net/blog/スケールドアジャイルフレームワークの活用
 /entry/2025/11/18/090000,https://okpy.net/blog/python-lightgbm-機械学習の予測モデル-まだ実行に時間がかかっていますか
-/entry/2025/11/17/090000,https://okpy.net/blog/python-xgboost-機械学習の精度-もう一歩先へ進みたくありませんか
+/entry/2025/11/17/090000,https://okpy.net/blog/mastering-xgboost-boost-your-machine-learning-skills
 /entry/2025/11/14/110000,https://okpy.net/blog/アジャイル開発の舞台裏に潜むスクラムマスター
 /entry/2025/11/12/123000_1,https://okpy.net/blog/アジャイルスプリントの進捗を見る-バーンダウンチャートの力
 /entry/2025/11/11/123000,https://okpy.net/blog/プランニングポーカーとは
@@ -138,7 +138,7 @@ old_path,new_url
 /entry/2025/08/08/121409,https://okpy.net/blog/アジャイルプロジェクトマネジメントとpmbokの対立と補完
 /entry/2025/08/07/120151,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
 /entry/2025/08/06/100603,https://okpy.net/blog/python-transformers-harness-the-power-of-nlp-models
-/entry/2025/07/31/183835,https://okpy.net/blog/文章解析のスタート-python-nltk-ライブラリの魅力
+/entry/2025/07/31/183835,https://okpy.net/blog/pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
 /entry/2025/07/30/124357,https://okpy.net/blog/画像処理特化モジュール-pytorch-torchvisionの機能と使い方
 /entry/2025/07/30/124319,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
 /entry/2025/07/25/144037,https://okpy.net/blog/プロジェクトマネジメントの成功のための標準ガイド-pmbok
@@ -164,7 +164,7 @@ old_path,new_url
 /entry/2025/04/21/054504,https://okpy.net/blog/データモデリングプロセスとは
 /entry/2025/04/20/161008,https://okpy.net/blog/mastering-xgboost-boost-your-machine-learning-skills
 /entry/2025/04/20/160953,https://okpy.net/blog/ソフトウェア開発における形式的手法-クリーンルーム開発手法
-/entry/2025/04/15/185304,https://okpy.net/blog/catboost-the-ultimate-guide-to-python-library
+/entry/2025/04/15/185304,https://okpy.net/blog/python-catboost-面倒なデータの前処理-まだ手作業でやっていますか
 /entry/2025/04/08/062047,https://okpy.net/blog/ディープラーニングライブラリpytorchの基本的な使い方
 /entry/2025/04/08/062024,https://okpy.net/blog/ファイル転送の選択-aws-transfer-family-vs-gcp-transfer-service
 /entry/2025/04/03/104942,https://okpy.net/blog/クラウドデータ移行ソリューションの選択-gcp-transfer-appliance-vs-aws-snowb
@@ -178,7 +178,7 @@ old_path,new_url
 /entry/2025/03/26/060454,https://okpy.net/blog/python-xlrdライブラリの基本的な使い方
 /entry/2025/03/26/060440,https://okpy.net/blog/挑戦-遺伝的アルゴリズムの革新的手法
 /entry/2025/03/26/060428,https://okpy.net/blog/data-protection-solutions-aws-backup-vs-gcp-backup-and
-/entry/2025/03/25/104509,https://okpy.net/blog/python-excel-automation-mastering-openpyxl-library
+/entry/2025/03/25/104509,https://okpy.net/blog/python-excel-automation-with-openpyxl
 /entry/2025/03/25/104450,https://okpy.net/blog/software-development-methods
 /entry/2025/03/25/104434,https://okpy.net/blog/データ統合の選択-aws-glue-vs-gcp-data-fusion
 /entry/2025/03/24/091947,https://okpy.net/blog/イベント駆動開発の重要性と課題
@@ -358,3 +358,8 @@ old_path,new_url
 /blog/ui_ux_designer,https://okpy.net/blog/ui_ux_researcher
 /blog/ux_designer,https://okpy.net/blog/ui_ux_researcher
 /blog/service_planner,https://okpy.net/blog/business_planner
+/blog/python-xgboost-機械学習の精度-もう一歩先へ進みたくありませんか,https://okpy.net/blog/mastering-xgboost-boost-your-machine-learning-skills
+/blog/catboost-the-ultimate-guide-to-python-library,https://okpy.net/blog/python-catboost-面倒なデータの前処理-まだ手作業でやっていますか
+/blog/python-excel-automation-mastering-openpyxl-library,https://okpy.net/blog/python-excel-automation-with-openpyxl
+/blog/pythonでaiがこんなに簡単-huggingface-transformers入門-もうモデル作りに悩まな,https://okpy.net/blog/python-transformers-harness-the-power-of-nlp-models
+/blog/文章解析のスタート-python-nltk-ライブラリの魅力,https://okpy.net/blog/pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
