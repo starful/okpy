@@ -4,205 +4,251 @@ cover: https://storage.googleapis.com/ok-project-assets/okpy/20250814113826.png
 date: 2025-08-15
 hatena_path: /entry/2025/08/15/105016
 slug: flaskライブラリの完全ガイド
-summary: Python の flask は、軽量でシンプルな Web アプリケーションを作成するためのミニマリブラウザーです。
-title: Flaskライブラリの完全ガイド
+summary: Flaskは、小さなWebアプリを少ないコードで作れるPythonの道具です。やることリストを作り、テストし、公開する前の注意まで説明します。
+title: Flaskの使い方｜PythonでWebアプリとAPIを作る入門
+seo_title: Flaskの使い方｜PythonでWebアプリとAPIを作る入門
+description: Flaskの使い方を、やることリストのWebアプリを作りながら解説。画面の表示、フォーム、JSONのAPI、テスト、秘密の鍵、ファイルを受け取るときの注意、公開の方法まで動かしたコードで説明します。
+seo_description: Flaskの使い方を、やることリストのWebアプリを作りながら解説。画面の表示、フォーム、JSONのAPI、テスト、秘密の鍵、ファイルを受け取るときの注意、公開の方法まで動かしたコードで説明します。
 ---
 
-# Flaskライブラリの完全ガイド
+Flask（フラスク）は、**小さなWebアプリやAPIを少ないコードで作れる**Pythonの道具です。
 
-# Python `flask` ライブラリ完全ガイド
+この記事では、「やることリスト」を作ります。画面、フォーム、API、テストまで、1つの例で進めます。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250814113826.png)
+## Flask・FastAPI・Djangoの違い
 
-Python の `flask` は、軽量でシンプルな Web アプリケーションを作成するためのミニマリブラウザーです。
+| 作りたいもの | おすすめ |
+| :--- | :--- |
+| 小さなWebアプリ | Flask |
+| APIが中心のサービス | FastAPI |
+| ログインや管理画面もあるサイト | Django |
 
-## 1. `flask` ライブラリの概要
+Flaskは、必要なものを後から足す作りです。自由ですが、データベースやログインは自分で選びます。
 
-* Web API やサービスを手軽に開発可能
-* 簡単なルーティング、URL マッピング
-* Jinja2 テンプレートエンジンによる HTML レンダリング
-
-### **インストール方法**
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## インストール
 
 ```sh
+python3 -m venv .venv
+source .venv/bin/activate
 pip install flask
 ```
 
-</div>
+Windowsでは、2行目を `.venv\Scripts\activate` に変えます。この記事ではFlask 3.1.3を使いました。
 
----
+## まず1ページ出す
 
-## 2. 主な機能と使用例
-
-### (1) 基本的なルート操作
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`hello.py` を作ります。
 
 ```python
 from flask import Flask
+
 app = Flask(__name__)
 
-@app.route("/")
+
+@app.get("/")
 def hello():
-    return "Hello, Flask!"
-
-if __name__ == "__main__":
-    app.run()
+    return "こんにちは"
 ```
 
-</div>
+```sh
+flask --app hello run --debug
+```
 
-### (2) URL パラメータの受け取り
+ブラウザで `http://127.0.0.1:5000` を開きます。Macで「使われている」と出たら、最後に `--port 5001` を足し、5001を開きましょう。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`--debug` は、コードを変えるとすぐ新しくなる設定です。**公開するサーバーでは絶対に使わないでください。** ほかの人が、画面から命令を動かせることがあります。
+
+## やることリストを作る
+
+ファイルは次の形に置きます。
+
+```text
+todo/
+├── app.py
+├── test_app.py
+└── templates/
+    └── index.html
+```
+
+### app.py
 
 ```python
-@app.route("/user/<username>")
-def show_user(username):
-    return f"User: {username}"
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
+
+app = Flask(__name__)
+tasks = [{"id": 1, "title": "牛乳を買う"}]
+
+
+@app.get("/")
+def index():
+    return render_template("index.html", tasks=tasks)
+
+
+@app.post("/tasks")
+def add_task():
+    title = request.form.get("title", "").strip()
+    if not title:
+        abort(400, "内容を入れてください")
+    tasks.append({"id": len(tasks) + 1, "title": title})
+    return redirect(url_for("index"))
+
+
+@app.get("/api/tasks/<int:task_id>")
+def show_task(task_id):
+    for task in tasks:
+        if task["id"] == task_id:
+            return jsonify(task)
+    return jsonify(error="見つかりません"), 404
 ```
 
-</div>
+- `@app.get`：ページを見るとき
+- `@app.post`：データを送るとき
+- `<int:task_id>`：住所の中の数字を受け取る
+- `redirect`：保存した後、一覧に戻す
 
-### (3) GET と POST の対応
+### templates/index.html
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import request
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        return "POST でログイン"
-    return "ログインページ"
+```html
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>やること</title>
+<h1>やること</h1>
+<ul>
+  {% for task in tasks %}
+    <li>{{ task.title }}</li>
+  {% endfor %}
+</ul>
+<form method="post" action="{{ url_for('add_task') }}">
+  <input name="title" required>
+  <button>追加</button>
+</form>
+</html>
 ```
 
-</div>
+`{{ }}` は値を出し、`{% %}` はくり返しや条件を書きます。
 
-### (4) HTML レンダリング (Jinja2)
+`.html` のファイルでは、入力された `<b>` などはただの文字として出ます。危ないプログラムを入れられるのを防ぐためです。`|safe` を付けるとこの守りが消えるので、入力された文字には使いません。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import render_template
-
-@app.route("/welcome")
-def welcome():
-    return render_template("welcome.html", name="Flask")
-```
-
-</div>
-
-### (5) リダイレクト
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import redirect, url_for
-
-@app.route("/admin")
-def admin():
-    return redirect(url_for("hello"))
-```
-
-</div>
-
-### (6) JSON の返信
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import jsonify
-
-@app.route("/api")
-def api():
-    return jsonify({"status": "ok", "message": "Flask API"})
-```
-
-</div>
-
-### (7) セッション利用
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import session
-
-app.secret_key = "secret"
-
-@app.route("/set")
-def set_session():
-    session["user"] = "admin"
-    return "session set"
-```
-
-</div>
-
-### (8) ファイルアップロード
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from flask import request
-
-@app.route("/upload", methods=["POST"])
-def upload():
-    file = request.files["file"]
-    file.save(f"./uploads/{file.filename}")
-    return "uploaded"
-```
-
-</div>
-
-### (9) フラスコマンド 実行
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### 動かす
 
 ```sh
 flask --app app run --debug
 ```
 
-</div>
+このリストは練習用です。アプリを止めると消えます。残したいときは、SQLiteなどのデータベースに保存します。
 
-### (10) プロダクション環境の構築
+## テストする
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+サーバーを動かさなくても、テストできます。
 
 ```python
-from flask import Flask
+from app import app
 
-def create_app():
-    app = Flask(__name__)
 
-    @app.route("/")
-    def index():
-        return "Hello from factory"
+def test_add_task():
+    client = app.test_client()
+    client.post("/tasks", data={"title": "<b>本を返す</b>"})
 
-    return app
+    page = client.get("/").text
+    assert "&lt;b&gt;本を返す&lt;/b&gt;" in page
+
+
+def test_not_found():
+    client = app.test_client()
+    assert client.get("/api/tasks/999").status_code == 404
 ```
 
-</div>
+```sh
+pip install pytest
+python -m pytest
+```
 
----
+2つのテストが通りました。1つ目は、入力した `<b>` がそのままHTMLとして動かないことも確かめています。
 
-## 3. Flask の主要機能
+## ログインなどで使うsession
 
-| 機能             | 説明                   |
-| -------------- | -------------------- |
-| ルーティング         | URL によって処理を分岐        |
-| テンプレート         | Jinja2 を用いて HTML を編集 |
-| API 開発         | RESTful API の構築が容易   |
-| session/リダイレクト | ユーザー状態の管理            |
-| ファイルアップロード     | POST によるデータ送信        |
+`session` は、同じ人の情報を次のページでも使う仕組みです。秘密の鍵が必要です。
 
----
+```python
+import os
+
+app.secret_key = os.environ["SECRET_KEY"]
+```
+
+鍵は、次のように作れます。
+
+```sh
+python -c 'import secrets; print(secrets.token_hex())'
+```
+
+- 鍵をコードやGitに書かない
+- `session` の中身は変えられないが、**本人には読める**。パスワードなどを入れない
+
+## ファイルを受け取るとき
+
+送られたファイルの名前を、そのまま使うのは危険です。別の場所のファイルを書き換えられることがあります。
+
+```python
+from uuid import uuid4
+
+app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024  # 5MBまで
+ALLOWED = {"png", "jpg", "jpeg"}
+
+
+@app.post("/upload")
+def upload():
+    file = request.files["file"]
+    ext = file.filename.rsplit(".", 1)[-1].lower()
+    if ext not in ALLOWED:
+        abort(400, "PNGかJPEGを選んでください")
+    file.save(f"uploads/{uuid4().hex}.{ext}")
+    return "保存しました"
+```
+
+名前を自分で付け、大きさと種類を決めます。`uploads` のフォルダは先に作ってください。名前の最後だけでは本物の画像か分からないので、公開するサービスでは中身も調べます。
+
+## 公開する前に
+
+`flask run` は、作るときだけのサーバーです。公開には、Gunicorn（Linux・Mac）やWaitress（Windowsでも可）を使います。
+
+```sh
+pip install waitress
+waitress-serve --host 127.0.0.1 app:app
+```
+
+- `--debug` を外す
+- HTTPSを使う
+- 秘密の鍵を環境変数から読む
+- フォームに、別のサイトから送られるのを防ぐCSRF対策を入れる（Flask-WTFなど）
+- データはデータベースに保存する
+
+## よくある質問
+
+### 「Address already in use」と出ます
+
+5000番をほかのアプリが使っています。`--port 5001` で変えます。Macでは、AirPlayレシーバーが使っていることもあります。
+
+### TemplateNotFoundと出ます
+
+フォルダの名前が `templates` か、`app.py` と同じ場所にあるかを確かめます。
+
+### ページが増えて、app.pyが長くなりました
+
+`Blueprint` で、機能ごとにファイルを分けられます。最初から分けず、読みにくくなってからで十分です。
 
 ## まとめ
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250814113621.png)
+- 小さなWebアプリならFlaskが始めやすい
+- 画面は `templates`、処理は `app.py` に書く
+- 入力をそのまま信じない
+- `--debug` と `flask run` は公開に使わない
 
-Flask は、シンプルで高機能な Web アプリを Python で開発したい方に最適です。
-開発スピード、簡単なコード構成、API/ページの一括管理を実現し、個人ブログから端末向けサービスまで対応できます 🚀
+## 参考にした資料
+
+- [Flask公式：クイックスタート](https://flask.palletsprojects.com/en/stable/quickstart/)
+- [Flask公式：テスト](https://flask.palletsprojects.com/en/stable/testing/)
+- [Flask公式：ファイルを受け取る](https://flask.palletsprojects.com/en/stable/patterns/fileuploads/)
+- [Flask公式：公開の方法](https://flask.palletsprojects.com/en/stable/deploying/)
+
+※Python 3.14で確認しました（2026年12月）。

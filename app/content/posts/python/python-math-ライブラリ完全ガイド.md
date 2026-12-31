@@ -1,204 +1,251 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250303154126.png
+cover: /static/images/covers/python-math.png
 date: 2025-03-03
 hatena_path: /entry/2025/03/03/154158
 slug: python-math-ライブラリ完全ガイド
-summary: Python 標準ライブラリの math は、数学計算を簡単に行うための便利なツールです。本記事では、math ライブラリの基本概念から実践的な使用例までを詳しく解説します。
-title: Python math ライブラリ完全ガイド
+summary: Pythonのmathは、平方根、切り上げ、三角関数、logなどを計算する標準の道具です。よく使う命令を、動かした結果と一緒に説明します。
+title: Python mathの使い方｜切り上げ・平方根・三角関数・logの一覧と例
+seo_title: Python mathの使い方｜切り上げ・平方根・三角関数・logの一覧と例
+description: Pythonのmathモジュールの使い方を一覧と例で解説。切り上げと切り捨て、平方根、小数の比べ方、角度の計算、log、階乗と最大公約数、2地点の距離、エラーの直し方まで動かした結果で説明します。
+seo_description: Pythonのmathモジュールの使い方を一覧と例で解説。切り上げと切り捨て、平方根、小数の比べ方、角度の計算、log、階乗と最大公約数、2地点の距離、エラーの直し方まで動かした結果で説明します。
 ---
-# Python math ライブラリ完全ガイド
 
-# Python `math` ライブラリ完全ガイド
-
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250303154126.png)
-
-Python 標準ライブラリの `math` は、数学計算を手軽に行うための便利なツールです。本記事では、`math` ライブラリの基本概念から実践的な使用例までを詳しく解説します。
-
-## 1. `math` ライブラリの概要
-
-- `math` は、数学関連の基本的な関数を提供する標準ライブラリです。
-- 三角関数、指数関数、対数関数、数値の丸め、特殊関数などを含みます。
-- 浮動小数点演算を効率的に行うために使用されます。
-
-### **インストール方法**
-`math` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`math` は、平方根や三角関数を計算するPythonの標準の道具です。インストールはいりません。
 
 ```python
 import math
 ```
 
----
+## よく使う命令
 
-## 2. 主な機能と使用例
+| やりたいこと | 命令 | 例の答え |
+| :--- | :--- | :--- |
+| 切り上げ | `math.ceil(3.2)` | 4 |
+| 切り捨て | `math.floor(3.8)` | 3 |
+| 平方根 | `math.sqrt(16)` | 4.0 |
+| 円周率 | `math.pi` | 3.14159… |
+| 度をラジアンに | `math.radians(180)` | 3.14159… |
+| 最大公約数 | `math.gcd(36, 60)` | 12 |
+| 小数を比べる | `math.isclose(a, b)` | TrueかFalse |
 
-### (1) 基本的な数学関数
+足し算の `sum`、絶対値の `abs`、`round` は、`math` がなくても使えます。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import math
-
-# 絶対値
-print("絶対値:", math.fabs(-10.5))
-
-# 階乗
-print("5の階乗:", math.factorial(5))
-
-# 最大公約数
-print("GCD(36, 60):", math.gcd(36, 60))
-```
-
-**使用例:**
-統計計算やデータ処理でよく使用されます。
-
----
-
-### (2) 三角関数
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 切り上げと切り捨て
 
 ```python
 import math
 
-# 角度をラジアンに変換
-angle = 45
-rad = math.radians(angle)
-print(f"{angle}度 -> {rad}ラジアン")
-
-# 三角関数の計算
-print("sin(45°):", math.sin(rad))
-print("cos(45°):", math.cos(rad))
-print("tan(45°):", math.tan(rad))
+print(math.ceil(3.2), math.floor(3.8), math.trunc(3.8))
+print(math.ceil(-3.2), math.floor(-3.8), math.trunc(-3.8))
+print(round(2.5), round(3.5))
 ```
 
-**使用例:**
-物理計算や3Dグラフィックスで使用されます。
+```text
+4 3 3
+-3 -4 -3
+2 4
+```
 
----
+マイナスの数では、`floor` と `trunc` の答えが違います。`floor` は小さいほうへ、`trunc` は0のほうへ動きます。
 
-### (3) 指数関数と対数関数
+**`round(2.5)` は3ではなく2です。** ちょうど真ん中のときは、偶数になります。お金などで普通の四捨五入が必要なら、次のように書きます。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+```python
+from decimal import ROUND_HALF_UP, Decimal
+
+print(Decimal("2.5").quantize(Decimal("1"), rounding=ROUND_HALF_UP))  # 3
+```
+
+## 平方根と距離
 
 ```python
 import math
 
-# 指数関数
-print("e^2:", math.exp(2))
-
-# 対数関数
-print("log(8) (自然対数):", math.log(8))
-print("log10(100):", math.log10(100))
+print(math.sqrt(16))
+print(math.isqrt(17))
+print(math.hypot(3, 4))
+print(math.dist((0, 0), (3, 4)))
 ```
 
-**使用例:**
-機械学習や統計モデルの計算で頻繁に使用されます。
+```text
+4.0
+4
+5.0
+5.0
+```
 
----
+- `sqrt`：答えは小数になる
+- `isqrt`：整数の平方根。小数の部分は捨てる
+- `hypot`：直角三角形の一番長い辺
+- `dist`：2つの点の距離
 
-### (4) 数値の丸めと近似
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 小数を比べる
 
 ```python
 import math
 
-# 切り上げと切り捨て
-print("ceil(3.4):", math.ceil(3.4))  # 4
-print("floor(3.4):", math.floor(3.4))  # 3
-
-# 四捨五入
-print("round(3.567, 2):", round(3.567, 2))
+print(0.1 + 0.2 == 0.3)
+print(math.isclose(0.1 + 0.2, 0.3))
+print(math.isclose(0.0, 1e-12))
+print(math.isclose(0.0, 1e-12, abs_tol=1e-9))
 ```
 
-**使用例:**
-データのフォーマット整形や数値計算で活用されます。
+```text
+False
+True
+False
+True
+```
 
----
+コンピューターの小数には、とても小さなずれがあります。`==` ではなく `isclose` を使いましょう。
 
-### (5) 円周率と自然対数の底
+**0と比べるときは `abs_tol` が必要**です。最初の設定では、0にとても近い数でも `False` になります。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 三角関数
+
+`sin` や `cos` には、度ではなくラジアンを渡します。
 
 ```python
 import math
 
-print("円周率(π):", math.pi)
-print("自然対数の底(e):", math.e)
+angle = math.radians(30)
+print(round(math.sin(angle), 3))
+print(round(math.cos(angle), 3))
+print(math.degrees(math.pi))
+print(round(math.degrees(math.atan2(1, 1)), 1))
 ```
 
-**使用例:**
-円の面積計算や指数関数の計算に使用されます。
+```text
+0.5
+0.866
+180.0
+45.0
+```
 
----
+`math.sin(30)` と書くと、30度ではなく30ラジアンの答えになります。よくある間違いです。
 
-### (6) 双曲線関数
+`atan2` は `(y, x)` の順番です。`x` が先ではありません。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## logと指数
 
 ```python
 import math
 
-# 双曲線関数の計算
-print("sinh(1):", math.sinh(1))
-print("cosh(1):", math.cosh(1))
-print("tanh(1):", math.tanh(1))
+print(round(math.log(math.e), 3))
+print(math.log10(1000))
+print(math.log2(8))
+print(round(math.exp(1), 5))
 ```
 
-**使用例:**
-統計解析や信号処理で使用されます。
+```text
+1.0
+3.0
+3.0
+2.71828
+```
 
----
+`math.log(x)` は、10ではなく `e` を使うlogです。10なら `log10`、2なら `log2` を使います。
 
-### (7) 座標変換（直交座標から極座標へ）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 整数の計算
 
 ```python
 import math
 
-x, y = 3, 4
-r = math.hypot(x, y)
-theta = math.atan2(y, x)
-print("極座標 (r, θ):", r, theta)
+print(math.factorial(5))
+print(math.gcd(36, 60), math.lcm(4, 6))
+print(math.comb(5, 2), math.perm(5, 2))
+print(math.prod([2, 3, 4]))
 ```
 
-**使用例:**
-物理学やロボット工学の計算に利用されます。
+```text
+120
+12 12
+10 20
+24
+```
 
----
+- `factorial`：階乗。5なら 5×4×3×2×1
+- `gcd` と `lcm`：最大公約数と最小公倍数
+- `comb`：5人から2人を選ぶ方法の数
+- `perm`：5人から2人を選んで並べる方法の数
+- `prod`：全部をかける
 
-### (8) 数値の分解
+Python 3.15では、`factorial`、`gcd`、`lcm`、`comb`、`perm`、`isqrt` のために `math.integer` ができました。今までの `math.gcd` なども使えますが、3.15以降だけで動くコードなら、新しいほうがすすめられています。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 例：2つの駅の距離
+
+緯度と経度から、だいたいの距離を出します。
 
 ```python
 import math
 
-num = 123.456
-frac, whole = math.modf(num)
-print("整数部:", whole, "小数部:", frac)
+
+def distance_km(lat1, lon1, lat2, lon2):
+    """地球を丸い球と考えて、2地点の距離を出す"""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = p2 - p1
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * 6371 * math.asin(math.sqrt(a))
+
+
+# 東京駅から大阪駅
+print(round(distance_km(35.681, 139.767, 34.702, 135.496)), "km")
 ```
 
-**使用例:**
-数値データの分離や分析に使用されます。
+```text
+403 km
+```
 
----
+道の長さではなく、まっすぐ進んだときの距離です。
 
-## 3. `math` vs `numpy` の比較
+## エラーになるとき
 
-| 機能                      | `math` ライブラリ | `numpy` ライブラリ |
-|-------------------------|---------------|-----------------|
-| 基本的な数学関数         | ✅ | ✅ |
-| 三角関数・対数関数       | ✅ | ✅ |
-| 配列の計算              | ❌ | ✅ |
-| ベクトル演算            | ❌ | ✅ |
-| 高速な数値計算          | ❌ | ✅ |
+```python
+import math
 
----
+try:
+    math.sqrt(-1)
+except ValueError as e:
+    print("ValueError:", e)
+
+import cmath
+print(cmath.sqrt(-1))
+```
+
+```text
+ValueError: expected a nonnegative input, got -1.0
+1j
+```
+
+マイナスの数の平方根は、`math` では計算できません。複素数が必要なら `cmath` を使います。
+
+## よくある質問
+
+### mathとNumPyのどちらを使いますか？
+
+数が1つなら `math`、たくさんの数を一度に計算するならNumPyです。`math.sqrt([1, 4, 9])` はエラーになりますが、`np.sqrt([1, 4, 9])` は使えます。
+
+### お金の計算に使えますか？
+
+小数のずれが困るので、`Decimal` か、円のような整数で計算しましょう。
+
+### 平均や標準偏差は？
+
+標準の `statistics` を使います。例は `statistics.mean([1, 2, 3])` です。
 
 ## まとめ
-Python の `math` ライブラリは、数学計算を手軽に行うための基本的なツールです。三角関数、指数関数、数値の丸めなど、日常的な計算に幅広く活用できます。より高度な計算を行いたい場合は、`numpy` との組み合わせも検討してみてください！ 🚀
+
+- 切り上げは `ceil`、切り捨ては `floor`
+- 角度は `radians` で変えてから使う
+- 小数は `isclose` で比べる
+- たくさんの数にはNumPyを使う
+
+## 参考にした資料
+
+- [Python公式：math](https://docs.python.org/ja/3/library/math.html)
+- [Python公式：math.integer](https://docs.python.org/3/library/math.integer.html)
+- [Python公式：decimal](https://docs.python.org/ja/3/library/decimal.html)
+
+※Python 3.14で確認しました（2026年12月）。
