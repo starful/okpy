@@ -1,302 +1,236 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20251210205900.png
+cover: /static/images/covers/python-tesseract.png
 date: 2025-12-26
 hatena_path: /entry/2025/12/26/090000
 slug: python-tesseract-ocr-画像の中の文字-まだ手で打ち込んでいませんか
-summary: Tesseract OCRは、画像内の文字を自動認識するオープンソースエンジン。紙書類や写真をテキスト化し、業務効率化を劇的に改善できます。
-title: Pytesseract OCRで画像の文字を自動認識｜紙書類を秒速デジタル化【完全ガイド】
-description: Pytesseractで画像内のテキストを自動認識。紙書類、写真、領収書をテキスト化。複数言語対応、正確度90%以上の実務ガイド。
-seo_title: Pytesseract OCRで画像の文字を自動認識｜紙書類を秒速デジタル化【完全ガイド】
-seo_description: Pytesseractで画像内の文字を自動認識。紙書類、写真、領収書をテキスト化。複数言語対応、正確度90%以上の実務的活用ガイド。
+summary: pytesseractは、無料の文字読み取りソフトTesseractをPythonから使うライブラリです。日本語の画像で実際に動かし、読み間違いの見つけ方と直し方を説明します。
+title: pytesseractの使い方｜Pythonで日本語の画像を文字にする
+description: pytesseractで日本語の画像を文字にする方法を、実際に動かしたコードで解説。Tesseractと日本語データの入れ方、読み間違いの見つけ方、画像を大きくして直す方法、よくあるエラーまで説明します。
+seo_title: pytesseractの使い方｜Pythonで日本語の画像を文字にする
+seo_description: pytesseractで日本語の画像を文字にする方法を、実際に動かしたコードで解説。Tesseractと日本語データの入れ方、読み間違いの見つけ方、画像を大きくして直す方法、よくあるエラーまで説明します。
 ---
 
-# Python Tesseract OCR: 画像の中の文字、まだ手で打ち込んでいませんか？
+pytesseractは、**無料の文字読み取りソフト「Tesseract」をPythonから使う**ライブラリです。画像の中の日本語や英語を、文字のデータに変えられます。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251210205900.png)
+気をつけることは2つです。
 
-📝 **TL;DR (3行要約)**
+- `pip` だけでは動きません。**Tesseract本体**と**日本語データ**も入れます。
+- 読み間違いはあります。金額や名前は、人が確かめましょう。
 
-Tesseract OCRは、画像ファイル（スキャンした書類や写真など）からテキストを自動で読み取るための強力なオープンソースOCRエンジンです。Pythonの`pytesseract`ライブラリと組み合わせることで、文字認識のプロセスを驚くほど簡単に自動化できます。紙媒体の情報をデジタル化したり、画像内の特定のデータを抽出したりする作業を劇的に効率化します。
+## 準備する
 
-***
+### Mac
 
-### 1. 🤔 一体Tesseract OCRとは何？（核心的な役割と主な使用例）
-
-プログラミングの世界には、面倒な作業を自動化してくれる魔法のようなツールがたくさんあります。今回ご紹介する「Tesseract OCR」も、そんな魔法の一つです。
-
-- **核心的な役割: デジタル世界の「魔法のメガネ」** 👓
-
-コンピュータにとって、画像はただの色のついた点（ピクセル）の集まりに過ぎません。そこに「A」という文字が書かれていても、コンピュータにはそれが何なのか理解できません。
-
-ここで登場するのがTesseract OCRです。これは、コンピュータに**画像の中の文字を読む能力を与える「魔法のメガネ」**のようなものだと考えてみてください。このメガネをかけることで、コンピュータは単なるピクセルの集まりの中から文字の形を認識し、それを私たちが普段使っているテキストデータ（例: "Hello, World!"）に変換してくれるのです。
-
-元々はGoogleによって開発・メンテナンスされており、その高い認識精度とオープンソースである手軽さから、世界中の開発者に愛用されています。Pythonからは`pytesseract`というライブラリを通じて、この魔法の力を簡単に借りることができます。
-
-- **主な使用例: こんな場面で大活躍！** ✨
-
-では、この「魔法のメガネ」は具体的にどんな場面で役立つのでしょうか？代表的な例をいくつか見てみましょう。
-
-1.  **紙の書類のデジタル化と整理** 📂
-    会議の議事録、大学の講義ノート、山積みの請求書や領収書...。これらをスキャナやスマホで撮影し、Tesseract OCRにかけることで、中のテキストをすべて検索可能なデジタルデータに変換できます。これにより、「あの会議で話したキーワードなんだっけ？」と思った時に、画像ファイルを一つ一つ開くことなく、テキスト検索だけで目的の書類を瞬時に見つけ出せるようになります。経費精算の自動化など、業務効率化の第一歩として非常に強力です。
-
-2.  **街中の情報収集と活用** 🏙️
-    旅行先で見かけたレストランの看板、ポスターに書かれたイベント情報、名刺に記載された連絡先など、写真に撮った画像から必要な情報だけを抜き出すことができます。例えば、レストランのメニュー写真を撮って、アレルギー情報を自動でチェックしたり、看板の電話番号を抽出してそのまま電話帳に登録したり、といったアプリケーションが考えられます。
-
-3.  **スクリーンショットからのデータ抽出** 🖥️
-    ソフトウェアのテスト中に表示されたエラーメッセージ、Webサイトの特定の箇所の情報、ゲームのスコア画面など、スクリーンショットからテキストを読み取って、ログとして保存したり、分析したりするのに役立ちます。手作業で転記する手間とミスをなくし、作業の自動化を大きく前進させることができます。
-
-このように、Tesseract OCRは「画像」と「テキスト」という異なる世界の架け橋となり、これまで手作業に頼らざるを得なかった多くのタスクを自動化する可能性を秘めているのです。
-
-***
-
-### 2. 💻 インストール方法
-
-Tesseract OCRをPythonで使うには、2つのステップが必要です。
-
-**ステップ1: `pytesseract` ライブラリのインストール**
-
-まずは、PythonからTesseract OCRを操作するためのラッパーライブラリ`pytesseract`と、画像の読み込みに便利な`Pillow`をインストールします。ターミナル（またはコマンドプロンプト）で以下のコマンドを実行してください。
-
-```bash
+```sh
+brew install tesseract tesseract-lang
 pip install pytesseract pillow
 ```
 
-**ステップ2: Tesseract OCRエンジン本体のインストール**
+### Ubuntu、Debian
 
-`pytesseract`はあくまで「操縦桿」であり、実際に文字認識を行う「エンジン」本体が別途必要です。お使いのOSに合わせてインストールしてください。
-
--   **Windows の場合:**
-    [Tesseract at UB Mannheim](https://github.com/UB-Mannheim/tesseract/wiki) からインストーラー (`.exe`ファイル) をダウンロードしてインストールします。インストール中に言語パックを選択する画面が出てくるので、`Japanese`（日本語）にもチェックを入れておくことを強くお勧めします。
-
--   **macOS の場合 (Homebrew使用):**
-    ターミナルで以下のコマンドを実行します。
-
-    ```bash
-    brew install tesseract
-    brew install tesseract-lang # これで全言語パックをインストール
-    ```
-
--   **Linux (Ubuntu/Debian系) の場合:**
-    ターミナルで以下のコマンドを実行します。
-
-    ```bash
-    sudo apt update
-    sudo apt install tesseract-ocr
-    sudo apt install tesseract-ocr-jpn # 日本語言語パック
-    ```
-
-これで準備は完了です！
-
-***
-
-### 3. 🛠️ 実際に動作するサンプルコード
-
-理論はさておき、実際に動かしてみるのが一番です。
-以下のコードは、外部に画像ファイルを用意しなくても、コピー＆ペーストするだけでTesseract OCRの基本的な動作を試せるようになっています。プログラム内で日本語のテキストを含む画像を動的に生成し、それをOCRで読み取ります。
-
-```python
-# 必要なライブラリをインポートします
-from PIL import Image, ImageDraw, ImageFont
-import pytesseract
-import sys
-
-# --- Tesseract OCRのパス設定 (Windowsユーザー向け) ---
-# もしTesseract OCRの実行ファイルにPATHが通っていない場合、
-# 以下の行のコメントを解除し、ご自身の環境に合わせてパスを修正してください。
-# 例: pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
-
-def create_sample_image(text, width=600, height=200):
-    """
-    指定されたテキストを含むサンプル画像を生成する関数
-    """
-    # 白い背景の画像を新規作成
-    img = Image.new('RGB', (width, height), color = 'white')
-    draw = ImageDraw.Draw(img)
-    
-    # フォントの読み込み (OSによってパスが異なる場合があります)
-    # Windows: 'meiryo.ttc' or 'msgothic.ttc'
-    # macOS: '/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc'
-    # Linux: '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'
-    try:
-        # 一般的なOSでの日本語フォントパスを試す
-        font_path = "meiryo.ttc" if sys.platform == "win32" else "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc"
-        font = ImageFont.truetype(font_path, size=40)
-    except IOError:
-        print(f"フォントファイルが見つかりません: {font_path}")
-        print("システムに存在する日本語フォントのパスを指定してください。")
-        # フォントが見つからない場合はデフォルトフォントで続行
-        font = ImageFont.load_default()
-
-    # テキストを描画する位置を計算 (中央揃え)
-    text_bbox = draw.textbbox((0, 0), text, font=font)
-    text_width = text_bbox[2] - text_bbox[0]
-    text_height = text_bbox[3] - text_bbox[1]
-    position = ((width - text_width) / 2, (height - text_height) / 2)
-    
-    # 画像に黒でテキストを描画
-    draw.text(position, text, fill='black', font=font)
-    
-    return img
-
-def run_ocr_on_image(image_obj):
-    """
-    与えられた画像オブジェクトに対してOCRを実行し、結果を返す関数
-    """
-    # image_to_string関数で画像からテキストを抽出
-    # lang='jpn' を指定することで、日本語の認識精度が向上します
-    try:
-        extracted_text = pytesseract.image_to_string(image_obj, lang='jpn')
-        return extracted_text
-    except pytesseract.TesseractNotFoundError:
-        print("="*60)
-        print("エラー: Tesseract OCRの実行ファイルが見つかりません。")
-        print("Tesseract OCRがシステムにインストールされているか、")
-        print("またはPythonスクリプト内でパスが正しく設定されているか確認してください。")
-        print("(サンプルコード内の 'Tesseract OCRのパス設定' 部分を参照)")
-        print("="*60)
-        return None
-
-# --- メインの処理 ---
-if __name__ == "__main__":
-    # 1. OCRで読み取るためのサンプル画像を生成
-    japanese_text = "こんにちは、Pythonの世界！\nTesseract OCRは強力です。"
-    sample_image = create_sample_image(japanese_text)
-    
-    # 生成した画像を一時的に保存して確認したい場合は以下のコメントを解除
-    # sample_image.save("sample_image.png")
-    # print("サンプル画像 'sample_image.png' を保存しました。")
-
-    print("--- 生成した画像からテキストを読み取ります ---")
-    
-    # 2. 生成した画像に対してOCRを実行
-    result = run_ocr_on_image(sample_image)
-    
-    # 3. 結果を表示
-    if result is not None:
-        print("\n[ OCRによる抽出結果 ]")
-        print("--------------------")
-        print(result)
-        print("--------------------")
-
+```sh
+sudo apt install tesseract-ocr tesseract-ocr-jpn
+pip install pytesseract pillow
 ```
 
-***
+### Windows
 
-### 4. 🔍 コードの詳細説明
+[UB Mannheimの配布ページ](https://github.com/UB-Mannheim/tesseract/wiki)からインストーラーを入れます。途中の画面で、日本語（Japanese）のデータも選びます。その後で、次を動かします。
 
-上記のサンプルコードは、一見すると少し長く感じるかもしれませんが、やっていることは非常にシンプルです。意味のある塊（チャンク）ごとに見ていきましょう。
+```sh
+pip install pytesseract pillow
+```
 
--   **チャンク1: ライブラリのインポート**
-    ```python
-    from PIL import Image, ImageDraw, ImageFont
-    import pytesseract
-    import sys
-    ```
-    ここでは、プログラムで使う道具を準備しています。
-    -   `PIL` (Pillow) は、Pythonで画像を扱うための定番ライブラリです。`Image`で画像データそのものを、`ImageDraw`で画像に図形や文字を描き込む機能を、`ImageFont`で描画に使うフォントを扱います。
-    -   `pytesseract` は、この記事の主役。Tesseract OCRエンジンをPythonから呼び出すためのライブラリです。
-    -   `sys` は、OSの種類を判別するためにインポートしています（フォントファイルのパスを切り替えるため）。
+### 日本語が入ったか確かめる
 
--   **チャンク2: サンプル画像の動的生成 (`create_sample_image` 関数)**
-    ```python
-    def create_sample_image(text, width=600, height=200):
-        # ... (中略) ...
-        img = Image.new('RGB', (width, height), color = 'white')
-        draw = ImageDraw.Draw(img)
-        # ... (フォント設定) ...
-        draw.text(position, text, fill='black', font=font)
-        return img
-    ```
-    この部分は、OCRを試すための「お題」となる画像をプログラム内で作っています。`Image.new()`で真っ白なキャンバスを用意し、`ImageDraw.Draw()`でそのキャンバスに絵を描くための「筆」を手に入れます。最後に`draw.text()`で、指定された日本語テキストを黒色で描き込んでいます。これにより、皆さんが手元に画像ファイルを用意しなくても、コピペだけでコードが動くようになっています。
+```sh
+tesseract --list-langs
+```
 
--   **チャンク3: Tesseract OCRの実行 (`run_ocr_on_image` 関数)**
-    ```python
-    def run_ocr_on_image(image_obj):
-        # ... (中略) ...
-        extracted_text = pytesseract.image_to_string(image_obj, lang='jpn')
-        return extracted_text
-    ```
-    ここがTesseract OCRの心臓部です！
-    `pytesseract.image_to_string()` という、たった1行のコードが魔法の正体です。
-    -   第1引数には、Pillowで開いた（または生成した）画像オブジェクトを渡します。
-    -   `lang='jpn'` という引数が非常に重要です。これはTesseract OCRに対して「これから読み取る画像には日本語が含まれているよ」と教えてあげるための設定です。これを指定しないと、英語として解釈しようとするため、日本語は全く正しく認識されません。英語の画像を読み取る場合は `lang='eng'` とします。
+一覧に `jpn` があれば準備は終わりです。
 
--   **チャンク4: メインの処理**
-    ```python
-    if __name__ == "__main__":
-        japanese_text = "こんにちは、Pythonの世界！\nTesseract OCRは強力です。"
-        sample_image = create_sample_image(japanese_text)
-        result = run_ocr_on_image(sample_image)
-        if result is not None:
-            print(result)
-    ```
-    プログラムが実行されたときに、実際に行われる処理の流れです。
-    1.  `create_sample_image` を呼び出して、日本語テキスト入りの画像を生成します。
-    2.  生成された画像を `run_ocr_on_image` に渡し、テキストを抽出させます。
-    3.  返ってきた結果（抽出されたテキスト）を `print` で画面に表示します。
+## 画像の文字を読む
 
-シンプルですよね？たったこれだけで、画像からテキストを抽出するという高度な処理が実現できてしまうのです。
+次の4行を書いた画像 `sample.png` を用意しました。
 
-***
+```text
+東京駅前カフェ
+2026年12月31日
+コーヒー 450円
+Thank you
+```
 
-### 5. ⚠️ 注意点またはヒント
+```python
+from PIL import Image
+import pytesseract
 
-Tesseract OCRは非常に強力ですが、初心者がハマりやすいポイントがいくつかあります。これを知っておくだけで、多くのエラーを回避できます。
+image = Image.open("sample.png")
+text = pytesseract.image_to_string(image, lang="jpn+eng")
+print(text)
+```
 
-1.  **罠: Tesseract本体への「PATHが通っていない」エラー** 🚫
-    `pytesseract.TesseractNotFoundError: tesseract is not installed or it's not in your PATH`
-    このエラーは、`pytesseract`がTesseract OCRエンジン本体をどこから呼び出せばいいのか分からずに発生します。特にWindows環境でよく見られます。
-    -   **解決策:** プログラムの冒頭で、Tesseract OCRの実行ファイル (`tesseract.exe`) の場所を明示的に教えてあげましょう。サンプルコードにも記載していますが、以下の1行を`import`文の後に追加し、パスを自分の環境に合わせて修正してください。
+`lang="jpn+eng"` は、日本語と英語の両方を読むという意味です。Tesseract 5.5.6での結果は次のとおりです。
 
-        ```python
-        # Windowsの例
-        pytesseract.pytesseract.tesseract_cmd = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
-        ```
-        `r''` は、バックスラッシュをエスケープシーケンスとして解釈しないためのPythonの記法で、Windowsのパスを扱う際に便利です。
+```text
+東京駅前カフェ
+2026年12月31日
+コーヒー 450%
+Thank you
+```
 
-2.  **ヒント: 認識精度は「画像の前処理」で劇的に変わる！** 🎨
-    「試してみたけど、文字がぐちゃぐちゃに認識される…」そんな時は、Tesseract OCRを責める前に、入力する画像を見直してみましょう。人間が読みやすい画像が、必ずしもTesseract OCRにとって読みやすいとは限りません。
-    -   **認識精度を上げるコツ:**
-        -   **グレースケール化・二値化:** 画像を白黒の2色に変換すると、文字と背景のコントラストが明確になり、認識精度が向上することが多いです。
-        -   **ノイズ除去:** 画像に含まれる不要な点や線を消す処理です。
-        -   **傾き補正:** 文字が傾いていると誤認識の原因になります。画像を回転させて水平にします。
-        -   **適切な解像度:** 解像度が低すぎると文字が潰れて読めません。一般的に300 DPI以上が推奨されます。
+3行目の「450円」が「**450%**」になりました。このような間違いがあるので、金額はそのまま使わないでください。
 
-    これらの「前処理」は、後述する`OpenCV`のような画像処理専門のライブラリを使うと効率的に行うことができます。まずは「綺麗な画像を渡すことが大事」という意識を持つだけでも、結果は大きく変わってきます。
+## 画像を大きくして直す
 
-***
+小さい文字は、大きくすると正しく読めることがあります。
 
-### 6. 🔗 一緒に見ておくと良いライブラリ
+```python
+from PIL import ImageOps
 
--   **OpenCV (`opencv-python`)**
-    Tesseract OCRを本格的に活用するなら、**OpenCV**は避けて通れない最高の相棒です。
-    OpenCVは、画像や動画を処理するための機能が詰まった巨大なライブラリで、先ほどの「注意点またはヒント」で述べた**画像の前処理**をすべて行うことができます。
+big = ImageOps.exif_transpose(image).convert("L")
+big = big.resize((big.width * 2, big.height * 2))
+print(pytesseract.image_to_string(big, lang="jpn+eng"))
+```
 
-    -   **Tesseract OCRとの連携メリット:**
-        1.  OpenCVで画像の傾きを補正し、ノイズを除去し、最適な二値化を施す。
-        2.  綺麗になった画像をTesseract OCRに渡す。
+```text
+東京駅前カフェ
+2026年12月31日
+コーヒー 450円
+Thank you
+```
 
-    この一手間を加えるだけで、Tesseract OCRの認識精度は驚くほど向上します。スキャンした書類の影を取り除いたり、写真の明るさを調整したりと、応用範囲は無限大です。OCRの精度に悩み始めたら、ぜひOpenCVの学習を始めてみてください。
+縦と横を2倍にしたら、「450円」と読めました。どの画像でも直るわけではないので、結果を見比べて決めましょう。
 
-***
+## 自信がない文字を見つける
 
-### 7. 🎉 まとめ
+`image_to_data()` を使うと、文字ごとの信頼度が分かります。100に近いほど、自信があります。
 
-お疲れ様でした！今回は、画像からテキストを読み取る魔法のツール「Tesseract OCR」と、それをPythonから操る`pytesseract`ライブラリについて学びました。
+```python
+from pytesseract import Output
 
--   **今日のまとめ:**
-    -   Tesseract OCRは、画像内の文字をテキストデータに変換する強力なエンジンです。
-    -   Pythonの`pytesseract`を使えば、たった数行のコードでOCRを実行できます。
-    -   `pytesseract`ライブラリとは別に、Tesseract OCRエンジン本体のインストールが必要です。
-    -   日本語を認識させるには `lang='jpn'` の指定が不可欠です。
-    -   認識精度を上げるには、OpenCVなどを使った「画像の前処理」が非常に重要です。
+data = pytesseract.image_to_data(
+    image, lang="jpn+eng", output_type=Output.DICT
+)
 
-このライブラリを使えば、あなたのアイデア次第で様々な自動化ツールを作成できます。ぜひ、身の回りの「画像からの文字起こし」作業を効率化してみてください。
+for word, score in zip(data["text"], data["conf"]):
+    if word.strip():
+        mark = " ← 目で確認" if float(score) < 80 else ""
+        print(f"{float(score):.0f} {word}{mark}")
+```
 
--   **挑戦課題:**
-    1.  あなたのスマートフォンのカメラで、身の回りにある本の1ページや、お店の看板を撮影してみましょう。その画像ファイルをPCに移し、今回のサンプルコードを少し改造して、テキストを読み取れるか試してみてください。
-    2.  PCの画面のスクリーンショット（例えば、Webサイトの記事の一部など）を撮り、その画像からテキストを抽出してみましょう。
-    3.  `lang='eng'` に変更して、英語のテキストが書かれた画像を読み取ってみましょう。日本語との精度の違いなどを体感してみてください。
+結果の一部です。
 
-プログラミングは、実際に手を動かして試すことで一番身につきます。今日学んだ知識を元に、ぜひ色々な画像で試行錯誤を楽しんでください！
+```text
+96 コー
+96 ヒー
+73 450% ← 目で確認
+92 Thank
+93 you
+```
+
+間違えた「450%」だけ、信頼度が低くなりました。80は例です。信頼度が高くても間違うことはあるので、大事な数字は必ず見ましょう。
+
+## 数字だけを読む
+
+電話番号のように使う文字が決まっているなら、先に教えます。
+
+```python
+number = Image.open("number.png")
+config = "--psm 7 -c tessedit_char_whitelist=0123456789-"
+print(pytesseract.image_to_string(number, config=config).strip())
+```
+
+```text
+03-1234-5678
+```
+
+`--psm` は、文字の並び方を伝える設定です。
+
+| 設定 | 使う画像 |
+| :--- | :--- |
+| `--psm 3` | 普通のページ（最初の設定） |
+| `--psm 6` | 1つのまとまった文章 |
+| `--psm 7` | 1行だけ |
+| `--psm 11` | 文字があちこちにある |
+
+## たくさんの画像を読む
+
+`images` フォルダのPNG画像を読み、同じ名前のテキストファイルに保存します。
+
+```python
+from pathlib import Path
+
+for path in sorted(Path("images").glob("*.png")):
+    with Image.open(path) as page:
+        result = pytesseract.image_to_string(page, lang="jpn+eng")
+    path.with_suffix(".txt").write_text(result, encoding="utf-8")
+    print(path.name, "を読みました")
+```
+
+同じ名前の `.txt` があると上書きします。大事なファイルがないフォルダで試してください。
+
+## よくあるエラー
+
+### TesseractNotFoundError
+
+Tesseract本体が見つかりません。インストールしたか確かめます。Windowsでは、場所を書くと動くことがあります。
+
+```python
+pytesseract.pytesseract.tesseract_cmd = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+)
+```
+
+### Error opening data file
+
+使いたい言語のデータがありません。`tesseract --list-langs` に `jpn` があるか確かめます。
+
+### 文字がほとんど読めない
+
+- 影や傾きが少ない写真に撮り直す
+- 文字の部分だけを切り取る
+- 画像を大きくする
+- `--psm` を画像に合わせる
+
+## EasyOCRとどちらを選ぶ？
+
+| 項目 | pytesseract | EasyOCR |
+| :--- | :--- | :--- |
+| 準備 | 本体を別に入れる | pipで入る |
+| 大きさ | 軽い | PyTorchが必要 |
+| 同じ画像での間違い | 「円」を「%」 | 「カ」を漢字の「力」 |
+
+どちらも1か所ずつ間違えました。1枚の結果だけでは、どちらが正確とは言えません。自分の画像で両方を試しましょう。使い方は[EasyOCRの記事](/blog/python-easyocr-画像の文字起こし-まだ手作業で消耗してる)で説明しています。
+
+## よくある質問
+
+### 手書きの文字も読めますか？
+
+手書きには向いていません。印刷された文字に使いましょう。
+
+### 縦書きも読めますか？
+
+縦書き用の `jpn_vert` があります。`lang="jpn_vert"` と `--psm 5` を試してください。
+
+### PDFも読めますか？
+
+直接は読めません。先にページを画像に変えます。文字を選べるPDFなら、OCRを使わずに取り出すほうが正確です。
+
+### 料金はかかりますか？
+
+どちらも無料です。画像は自分のパソコンの中で読みます。
+
+## まとめ
+
+- Tesseract本体と日本語データを入れる
+- 読めないときは、まず画像を大きくする
+- 信頼度と人の目で、大事な文字を確かめる
+
+## 参考にした資料
+
+- [Tesseract（GitHub）](https://github.com/tesseract-ocr/tesseract)
+- [pytesseract（GitHub）](https://github.com/madmaze/pytesseract)
+- [Tesseract公式：きれいに読むための方法](https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

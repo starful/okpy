@@ -4,130 +4,119 @@ cover: https://storage.googleapis.com/ok-project-assets/okpy/20250320145557.png
 date: 2025-03-30
 hatena_path: /entry/2025/03/30/070250
 slug: クラウドサービスの選択肢-aws-iot-core-vs-gcp-cloud-iot-core
-summary: AWS IoT CoreとGCP Cloud IoT Coreを機能・料金・導入事例の観点から比較。自社のIoT基盤に最適なクラウドサービスを選定できます。
-title: AWS IoT Core vs GCP Cloud IoT Core：導入前に必ず比較すべき判断ポイント【機能・料金・実装例】
-description: AWS IoT CoreとGCP Cloud IoT Core、どちらが正解？機能・料金・スケーリング・セキュリティを徹底比較。導入失敗を避ける判断基準と実装企業の成功事例を完全解説。
-seo_title: AWS IoT Core vs GCP Cloud IoT Core：導入前に必ず比較すべき判断ポイント【機能・料金・実装例】
-seo_description: AWS IoT CoreとGCP Cloud IoT Core、どちらが正解？機能・料金・スケーリング・セキュリティを徹底比較。導入失敗を避ける判断基準と実装企業の成功事例を完全解説。
----
-## 【比較】AWS IoT Core と GCP Cloud IoT Core、どちらを選ぶべき？
-
-IoTプラットフォームの選択は、スケーリング・コスト・セキュリティに直結する重要な判断です。判断を誤れば、後々大きな後悔につながることもあります。本ガイドでは機能・料金・実装事例をもとに、あなたのビジネスに最適なプラットフォームを見つけるための材料を整理します。
-
-AWS IoT CoreとGCP Cloud IoT Coreは、それぞれ強みとするユースケースや料金体系が異なります。本記事では機能・導入事例を軸に両サービスを比較し、自社のシステム要件に合ったクラウドサービスを見極めるための判断基準をまとめました。
-
-# クラウドサービスの選択肢：AWS IoT Core vs GCP Cloud IoT Core
-
-### **AWS IoT Core vs GCP Cloud IoT Core：IoTプラットフォームの比較**
-
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250320145557.png)
-
+summary: GoogleのCloud IoT Coreは2023年8月に終了しました。AWS IoT Coreの料金と、Google Cloudで機器をつなぐ3つの方法を説明します。
+title: AWS IoT CoreとGCP Cloud IoT Core｜Google側は終了、今の選び方
+description: GCP Cloud IoT Coreは2023年8月16日に終了し、今は使えません。AWS IoT Coreの機能と料金の計算例、Google Cloudで機器をつなぐ3つの方法、機器の数に合う選び方を公式資料で解説します。
+seo_title: AWS IoT CoreとGCP Cloud IoT Core｜Google側は終了、今の選び方
+seo_description: GCP Cloud IoT Coreは2023年8月16日に終了し、今は使えません。AWS IoT Coreの機能と料金の計算例、Google Cloudで機器をつなぐ3つの方法、機器の数に合う選び方を公式資料で解説します。
 ---
 
-## **1. サービス概要**
+**Google CloudのCloud IoT Coreは、2023年8月16日に終了しました。** 今から選ぶことはできません。
 
-### **AWS IoT Core**
-AWS IoT Coreは、**大規模なIoTデバイスを管理し、安全にデータを収集・処理できるクラウドサービス**です。
+クラウド会社のサービスで機器をつなぐなら、**AWS IoT Core**が候補です。Google Cloudを使い続けるなら、MQTTブローカーやIoT専用の製品を組み合わせます。
 
-#### **AWS IoT Coreの主な特徴**
-- **MQTT、HTTP、WebSocket対応**
-  - 低レイテンシのデバイス通信を実現。
-- **サーバーレスアーキテクチャ**
-  - LambdaやS3と連携し、スケーラブルな処理を提供。
-- **デバイスシャドウ機能**
-  - オフライン状態のデバイスデータを保存し、同期可能。
-- **AWS AI/MLサービスとの統合**
-  - IoTデータを分析し、機械学習と連携。
+MQTTは、小さな機器がデータを送るときによく使う通信の方法です。
 
----
+## 今選べる方法
 
-### **GCP Cloud IoT Core**
-GCP Cloud IoT Coreは、**IoTデバイスの接続、管理、データ分析を可能にするフルマネージドサービス**です。
+| 方法 | 向いている場合 |
+| :--- | :--- |
+| AWS IoT Core | 接続の仕組みを自分で管理したくない |
+| Google Cloud＋MQTTブローカー | 機器とクラウドが互いに話す |
+| Google Cloud＋IoT専用の製品 | 機器の管理や更新も必要 |
+| 機器からPub/Subへ直接 | 数百台まで、データを送るだけ |
 
-#### **GCP Cloud IoT Coreの主な特徴**
-- **MQTT、HTTPプロトコル対応**
-  - Google Cloud Pub/Subを介してリアルタイムデータストリーミング。
-- **Google Cloud AI/MLとの統合**
-  - BigQueryやVertex AIを活用した高度なデータ解析。
-- **エッジコンピューティング対応**
-  - Edge TPUと統合し、ローカルデバイスでのAI処理を実現。
-- **デバイスレジストリ機能**
-  - IoTデバイスの一元管理とセキュアな通信。
+## AWS IoT Coreでできること
 
----
+- MQTT、WebSocket、HTTPSで機器をつなぐ
+- 機器ごとに証明書を使い、できることを決める
+- 届いたデータを、ルールでLambdaやS3、DynamoDBなどに送る
+- **デバイスシャドウ**で、機器の最後の状態を覚える
 
-## **2. 実際の導入事例と活用サービス**
+機器の電源が切れていても、シャドウに「次はこうしてほしい」という状態を残せます。機器がつながったときに受け取ります。
 
-### **(1) AWS IoT Coreの導入事例**
+## AWS IoT Coreの料金
 
-#### **スマートホーム企業（例：Philips Hue）**
-- **利用目的：**
-  - 家庭向けIoTデバイスのリモート管理。
-- **連携サービス：**
-  - **AWS Lambda：** デバイスデータのリアルタイム処理。
-  - **Amazon S3：** データ保存と分析。
+### 1,000台が1分ごとに送る例
 
-#### **製造業（例：GE Digital）**
-- **利用目的：**
-  - 工場設備のモニタリングと異常検知。
-- **連携サービス：**
-  - **Amazon Kinesis：** ストリーミングデータ処理。
-  - **Amazon SageMaker：** 異常検知AIモデルの適用。
+1,000台が30日間ずっとつながり、1分に1回、5KBまでのデータを送る場合です。公式の計算例にある単価を使いました。
 
----
+| 内容 | 計算 | 料金 |
+| :--- | :--- | :--- |
+| 接続 | 4,320万分 × 100万分0.08ドル | 約3.46ドル |
+| データ | 4,320万件 × 100万件1ドル | 43.20ドル |
+| 合計 | | 約46.66ドル |
 
-### **(2) GCP Cloud IoT Coreの導入事例**
+ルールの実行、データの保存、税金は入っていません。単価は地域で変わります。
 
-#### **自動車企業（例：Tesla）**
-- **利用目的：**
-  - 車両のリアルタイムデータ分析と制御。
-- **連携サービス：**
-  - **BigQuery：** 車両データの蓄積と分析。
-  - **Cloud Functions：** データ処理の自動化。
+**接続よりも、送る回数のほうが高くなります。** 1分ごとを5分ごとにすると、データの料金は5分の1になります。本当に必要な間隔を決めましょう。
 
-#### **ヘルスケア企業（例：Medtronic）**
-- **利用目的：**
-  - 医療機器のデータ収集とモニタリング。
-- **連携サービス：**
-  - **Pub/Sub：** センサーデータのリアルタイムストリーミング。
-  - **Vertex AI：** 機械学習による健康状態の分析。
+データは5KBごとに1件と数えます。6KBなら2件です。
 
----
+## Google Cloudで機器をつなぐ3つの方法
 
-## **3. AWS IoT Core vs GCP Cloud IoT Core 総合比較**
+### MQTTブローカーを置く
 
-### **📝 機能別比較**
+EMQXやHiveMQのようなMQTTブローカーを、Compute EngineやGKEで動かします。受け取ったデータは、Pub/Subなどに送ります。
 
-| **比較項目**               | **AWS IoT Core**             | **GCP Cloud IoT Core**        |
-|----------------------------|------------------------------|--------------------------------|
-| **プロトコル対応**        | MQTT、HTTP、WebSocket       | MQTT、HTTP                     |
-| **データ処理**            | Lambda、Kinesisと統合       | Pub/Sub、Dataflowと統合        |
-| **AI/ML統合**            | AWS SageMaker対応           | Google AI/ML対応               |
-| **エッジコンピューティング** | AWS Greengrassサポート     | Edge TPUサポート               |
-| **セキュリティ**          | IAM、KMSによる暗号化        | IAM、Cloud KMSによる暗号化      |
+機器が多い場合や、機器に命令を返す場合に向いています。更新と見守りは自分で行います。
 
----
+### IoT専用の製品を使う
 
-### **📊 数値による評価（10点満点）**
+機器の登録、状態の確認、ソフトの更新まで必要なら、Google Cloudで動くIoT専用の製品を選びます。製品の料金も別にかかります。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250320145503.png)
+### Pub/Subに直接送る
 
-| **評価項目**               | **AWS IoT Core** | **GCP Cloud IoT Core** |
-|----------------------------|----------------|----------------|
-| **リアルタイム処理**      | 9              | 10             |
-| **スケーラビリティ**      | 10             | 9              |
-| **統合性**                | 9              | 10             |
-| **エッジコンピューティング** | 8              | 10             |
-| **総合スコア（100点満点）** | **90**        | **96**         |
+Google Cloudの資料では、機器が**数百台まで**の場合の方法です。機器の管理はできず、機器どうしの通信にも向きません。
 
----
+機器にGoogle Cloudの認証の情報を入れるので、盗まれたときの止め方も決めておきます。
 
-## **🔎 最終まとめ**
+## どれを選ぶ？
 
-- **AWS IoT Core** は、**IoTデバイスの管理とデータ分析をAWS環境で行いたい企業に最適**です。
-- **GCP Cloud IoT Core** は、**Google CloudのAI/ML機能を活用し、エッジコンピューティングを重視する企業に適しています**。
-- まとめると、**AWS IoT CoreはスケーラブルなIoT管理向け、GCP Cloud IoT CoreはエッジAIとビッグデータ分析向け**に強みがあります。
+- **もうAWSを使っている**：AWS IoT Core
+- **機器が少なく、データを送るだけ**：Pub/Subへ直接
+- **機器に命令も送る**：AWS IoT Core、またはMQTTブローカー
+- **何千台も更新して管理する**：IoT専用の製品も比べる
+- **分析だけGoogle Cloudで行いたい**：AWS IoT Coreで受けてから送る方法もある。データを外に出す料金に注意
 
----
+## 古いCloud IoT Coreの設定が残っているとき
 
-以上、**AWS IoT Core vs GCP Cloud IoT Core の比較**でした。さらに詳しい情報やご質問があればお知らせください😊
+機器はもうつながりません。次の順で確認しましょう。
+
+1. 機器の送り先に、古いアドレスが残っていないか調べる
+2. 使っていないPub/Subのトピックや、サービスアカウントを探す
+3. 新しい送り先を決め、少ない機器で試す
+4. 問題がなければ、残りの機器を変える
+5. 使わない鍵と権限を消す
+
+機器を遠くから更新できない場合は、現場での作業も計画に入れてください。
+
+## よくある質問
+
+### Cloud IoT Coreは、名前を変えて残っていますか？
+
+いいえ。Googleは終了とし、同じ機能をそのまま続ける自社の後継サービスは案内していません。
+
+### 1台だけ試すときも料金がかかりますか？
+
+AWSには無料枠があります。始めた時期によって条件が違うので、自分のアカウントの内容を確かめてください。
+
+### 機器の安全のために、最初に何をしますか？
+
+機器ごとに違う証明書を使います。1つの鍵を全部の機器に入れると、1台が盗まれただけで全部を変えることになります。
+
+## まとめ
+
+- GCP Cloud IoT Coreは2023年に終了した
+- AWS IoT Coreの料金は、送る回数で大きく変わる
+- Google Cloudでは、機器の数と管理の必要で方法を選ぶ
+
+## 参考にした資料
+
+- [Google Cloud：Cloud IoT Coreの終了日](https://docs.cloud.google.com/dotnet/docs/reference/Google.Cloud.Iot.V1/latest)
+- [Google Cloud：機器をつなぐ構成の選び方](https://docs.cloud.google.com/architecture/connected-devices)
+- [AWS IoT Coreの料金](https://aws.amazon.com/iot-core/pricing/)
+- [AWS IoT Coreの通信方法](https://docs.aws.amazon.com/iot/latest/developerguide/protocols.html)
+- [AWS IoT Coreのルール](https://docs.aws.amazon.com/iot/latest/developerguide/iot-rules.html)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。
