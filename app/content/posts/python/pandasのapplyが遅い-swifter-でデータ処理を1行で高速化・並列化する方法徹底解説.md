@@ -1,212 +1,222 @@
 ---
-title: 'Pandasのapplyが遅い？「Swifter」でデータ処理を1行で高速化・並列化する方法徹底解説'
+title: pandasのapplyが遅いときの直し方｜swifterはpandas 3で使える？
 date: 2026-04-28
 category: python
 slug: pandasのapplyが遅い-swifter-でデータ処理を1行で高速化・並列化する方法徹底解説
-summary: 'Pandasの.apply()は非常に便利ですが、大量のデータを扱う際に処理が極端に遅くなるのが難点です。本記事では、コードをたった1行書き換えるだけで処理を自動最適化し、劇的な高速化を実現するライブラリ「Swifter」の使い方と注意点を、初心者からプロフェッショナルまで納得の実践的な視点で詳しく解説します。'
+summary: pandasのapplyを速くする方法を、実際に測って説明します。swifterはpandas 3で動かなかったので、代わりの方法を紹介します。
 hatena_path: '/entry/2026/03/23/090000'
+cover: /static/images/covers/pandas-apply-speed.png
+seo_title: pandasのapplyが遅いときの直し方｜swifterはpandas 3で使える？
+description: pandasのapplyが遅い理由と直し方。列の計算、np.where、map、2つのCPUで分ける方法を、動かしたコードと時間で比べます。swifter 1.4.0がpandas 3で動かない理由と、使う場合の条件も説明します。
+seo_description: pandasのapplyが遅い理由と直し方。列の計算、np.where、map、2つのCPUで分ける方法を、動かしたコードと時間で比べます。swifter 1.4.0がpandas 3で動かない理由と、使う場合の条件も説明します。
 ---
 
-# Pandasのapplyが遅い？「Swifter」でデータ処理を1行で高速化・並列化する方法徹底解説
+pandasの `apply` が遅いとき、一番よく効くのは**1行ずつの処理をやめて、列のまま計算すること**です。
 
-Pandasの`.apply()`は非常に便利ですが、大量のデータを扱う際に処理が極端に遅くなるのが難点です。本記事では、コードをたった1行書き換えるだけで処理を自動最適化し、劇的な高速化を実現するライブラリ「Swifter」の使い方と注意点を、初心者からプロフェッショナルまで納得の実践的な視点で詳しく解説します。
+「1行足すだけで速くなる」と紹介されるswifterは、**pandas 3では動きませんでした。** 最後の版の1.4.0は、2023年7月のものです。今から新しく使うのは、おすすめしません。
 
----
+## どうすればよい？
 
-## 1. なぜPandasの`.apply()`は遅いのか？ボトルネックの正体
+| 今していること | 変える方法 |
+| :--- | :--- |
+| 列どうしの足し算、かけ算 | そのまま列で計算 |
+| もし〜なら | `np.where`、`np.select` |
+| 決まった言葉の置き換え | `map` と辞書 |
+| 文字を直す | `.str` の機能 |
+| 日付を取り出す | `.dt` の機能 |
+| どうしても重いPythonの計算 | CPUに分ける |
 
-Pythonでデータ分析を行う際、Pandasはデファクトスタンダードと言えるツールです。しかし、数百万行、数千万行といった大規模なデータセットに対して複雑な関数を適用しようとすると、計算が終わるまで数分、あるいは数十分待たされることが珍しくありません。
-
-この「遅さ」の正体は、`.apply()`の動作原理にあります。Pandasの多くの機能は内部でC言語やCythonによって最適化されていますが、`.apply()`に独自のPython関数を渡すと、内部的には「Pythonのループ（for文）」を回して1行ずつ処理を行うことになります。
-
-Pythonは動的型付け言語であるため、ループのたびに行われる型チェックやオブジェクトのオーバーヘッドが積み重なり、結果として処理時間が膨大になります。これを解決するには、本来「ベクトル化（Vectorization）」や「並列処理」といった高度な実装が必要ですが、それらを自力で組み込むのは非常に手間がかかります。
-
-ここで登場するのが、今回紹介する **Swifter** です。
-
----
-
-## 2. Swifterとは？データ処理を「自動変速」する救世主
-
-Swifter（スウィフター）を一言で表すと、**「状況に合わせて最適なギアを自動選択する変速機」**です。
-
-通常、Pandasの処理を高速化しようとする場合、エンジニアは「この関数はNumPyで書き直せるか？」「Daskを使ってマルチコアで並列化すべきか？」といった判断を迫られます。Swifterは、その判断をユーザーに代わって自動で行ってくれるライブラリです。
-
-Swifterは、以下の3つのステップで処理の最適化を試みます。
-
-1.  **ベクトル化が可能か？**: 可能であれば、NumPy等を用いたベクトル演算（数学的な一括処理）を実行します。これが最も高速です。
-2.  **並列処理が必要か？**: ベクトル化が不可能な場合、Daskという分散処理フレームワークを内部で呼び出し、CPUの全コアを活用して並列で計算します。
-3.  **通常のPandasが最適か？**: データ量が非常に少ない場合、並列化の準備にかかる時間（オーバーヘッド）の方が大きくなってしまいます。その場合は、余計な手間をかけず通常のPandasのまま実行します。
-
-ユーザーは内部の複雑なロジックを一切気にせず、既存のコードに `.swifter` と1単語書き加えるだけで、常にその時々の「最速」を享受できるのです。
-
----
-
-## 3. Swifterのインストール方法と環境構築
-
-Swifterの導入は非常に簡単です。標準的なPython環境であれば、`pip` または `conda` を使って数秒でインストールが完了します。
-
-### pipを使用する場合
-ターミナルまたはコマンドプロンプトで以下のコマンドを実行してください。
-
-```bash
-pip install swifter
-```
-
-### Anaconda環境を使用する場合
-conda経由でインストールする場合は、conda-forgeチャンネルを利用するのが一般的です。
-
-```bash
-conda install -c conda-forge swifter
-```
-
-### Jupyter Notebookでの利用
-Jupyter NotebookやGoogle Colabで利用する場合、進捗状況を可視化するために `tqdm` も併せてインストールされていることを確認してください（Swifterの依存関係として通常は自動的に入ります）。
-
-また、ModinやDaskといった他の高速化ライブラリをバックエンドで使用したい場合は、それらも個別にインストールしておくことで、Swifterがより広範な選択肢から最適化を行えるようになります。
-
----
-
-## 4. 【実践】Swifterの実力をコードで比較検証する
-
-実際に100万行のダミーデータを作成し、通常のPandasとSwifterでどれほど処理速度に差が出るのかを比較してみましょう。
+## 例1：1行ずつのかけ算をやめる
 
 ```python
-import pandas as pd
-import numpy as np
-import swifter
 import time
 
-# 1. 100万行のテストデータを作成（数値2列）
-print("⏳ データの準備を開始します...")
-df = pd.DataFrame({
-    'val_a': np.random.rand(1000000),
-    'val_b': np.random.rand(1000000)
-})
+import numpy as np
+import pandas as pd
 
-# 2. 適用する関数（少し負荷のある計算ロジック）
-# 単純な加算ではなく、平方根や除算を含む関数
-def complex_logic(x):
-    if x > 0.5:
-        return np.sqrt(x**2 + 100) / (x + 1)
-    else:
-        return np.exp(x) / (x + 2)
+frame = pd.DataFrame({"price": np.arange(200_000), "count": 3})
 
-# --- 標準的なPandasでの処理 ---
-print("\n🐢 Pandas標準の.apply()を実行中...")
-start_time = time.time()
-df['res_pandas'] = df['val_a'].apply(complex_logic)
-pandas_duration = time.time() - start_time
-print(f"✅ Pandas終了: {pandas_duration:.4f} 秒")
+start = time.perf_counter()
+a = frame.apply(lambda row: row["price"] * row["count"], axis=1)
+print("1行ずつ", round(time.perf_counter() - start, 3), "秒")
 
-# --- Swifterでの高速化処理 ---
-print("\n🚀 Swifterの.swifter.apply()を実行中...")
-start_time = time.time()
-# 使い方は .apply() の前に .swifter を挟むだけ！
-df['res_swifter'] = df['val_a'].swifter.apply(complex_logic)
-swifter_duration = time.time() - start_time
-print(f"✅ Swifter終了: {swifter_duration:.4f} 秒")
-
-# 短縮率の表示
-speedup = pandas_duration / swifter_duration
-print(f"\n✨ 高速化倍率: {speedup:.2f} 倍")
+start = time.perf_counter()
+b = frame["price"] * frame["count"]
+print("列のまま", round(time.perf_counter() - start, 4), "秒")
+print("同じ答え:", a.equals(b))
 ```
 
-### コードの解説とポイント
-このコードの最大の特徴は、`df['val_a'].swifter.apply(complex_logic)` という記述です。既存のPandasコードに `swifter` を1つ追加するだけで、マルチコア並列化やベクトル化の恩恵を受けられます。
+```text
+1行ずつ 0.574 秒
+列のまま 0.0008 秒
+同じ答え: True
+```
 
-また、Swifterを実行すると、デフォルトで進捗バー（ProgressBar）が表示されます。これにより、「あと何分で終わるのか」がひと目で分かり、長時間のデータ処理におけるストレスを大幅に軽減できます。
+20万行の結果です。`axis=1` の `apply` は、1行ごとに小さな表を作るので、とても時間がかかります。
 
----
+## 例2：「もし」を列で書く
 
-## 5. Swifterが内部で行っている「3段階の最適化」の仕組み
+```python
+import time
 
-Swifterがなぜこれほどまでに速いのか、その裏側にあるロジックを深掘りしてみましょう。Swifterは関数が適用される際、以下のフローチャートに従って最適な実行プランを立てます。
+import numpy as np
+import pandas as pd
 
-### ① ベクトル化の試行 (Vectorized)
-まず、Swifterは渡された関数を「一括」でデータに適用できるか試みます。例えば、`lambda x: x + 1` のような単純な演算であれば、NumPy配列としての高速演算が可能です。これが成功すれば、並列化すら不要なほどの超高速処理（通常のPandasの数十倍〜数百倍）が実現します。
+frame = pd.DataFrame({"x": np.arange(1_000_000)})
 
-### ② Daskによる並列処理 (Parallelized)
-ベクトル化が不可能（複雑なif文が含まれる、外部ライブラリを呼び出すなど）な場合、Swifterは **Dask** を利用します。
-Daskは、大きなDataFrameを小さな「パーティション」に分割し、CPUの各コアに割り当てて並列に計算を行うフレームワークです。4コアのPCであれば理論上、最大4倍近い速度向上が見込めます。
 
-### ③ 通常のPandas実行 (Standard Pandas)
-データが非常に小さい場合、Daskを起動してデータを分割する時間（オーバーヘッド）の方が、実際の計算時間より長くなってしまいます。Swifterは、あらかじめ「このデータ量なら並列化しないほうが速い」と判断した場合、あえて通常のPandasを実行します。この「賢い判断」こそが、Swifterが「自動変速機」と呼ばれる理由です。
+def label(value):
+    return "even" if value % 2 == 0 else "odd"
 
----
 
-## 6. 具体的な活用シーン：どのような場面で役立つか？
+def measure(name, work):
+    start = time.perf_counter()
+    result = work()
+    print(name, round(time.perf_counter() - start, 3), "秒")
+    return result
 
-Swifterは、特に以下のような「データ量が多く、かつ処理が複雑なケース」で真価を発揮します。
 
-### テキストデータのクレンジング
-数百万件の口コミデータやSNSの投稿に対して、正規表現を用いた不要文字の削除、形態素解析、感情分析などを行う場合。これらは1行あたりの処理負荷が高いため、並列化の恩恵をダイレクトに受けられます。
+a = measure("apply", lambda: frame["x"].apply(label))
+b = measure("np.where", lambda: pd.Series(np.where(frame["x"] % 2 == 0, "even", "odd")))
+print("同じ答え:", a.tolist() == b.tolist())
+```
 
-### 特徴量エンジニアリング
-機械学習のモデル構築において、複数の列を組み合わせた複雑な計算や、条件分岐を多用したフラグ立てを行う場合。例えば、「過去30日間の購買履歴を参照してランク付けする」といったロジックを全ユーザーに適用するシーンなどが該当します。
+```text
+apply 0.086 秒
+np.where 0.051 秒
+同じ答え: True
+```
 
-### 外部APIやライブラリの呼び出し
-関数内で特定の外部ライブラリ（例：地理情報の計算を行うGeopyや、複雑な統計計算を行うScipy）を呼び出す場合。これらはベクトル化が難しいため、Swifterによる並列化が非常に有効な手段となります。
+100万行でも、差は小さいですね。1つの列に使う簡単な `apply` は、思ったより速いです。**困っていないなら、読みやすいほうを選んで大丈夫です。**
 
----
+条件が3つ以上なら、`np.select` が読みやすくなります。
 
-## 7. 導入前に知っておきたい注意点と「落とし穴」
+```python
+conditions = [frame["score"] >= 80, frame["score"] >= 60]
+names = ["A", "B"]
+frame["rank"] = np.select(conditions, names, default="C")
+```
 
-非常に強力なSwifterですが、銀の弾丸ではありません。使用する際には以下の3つのポイントに注意してください。
+## 例3：言葉を置き換える
 
-### ① 小規模データでは逆に遅くなる
-前述の通り、並列処理には「準備時間」が必要です。目安として、データが10万行以下の場合は、通常のPandasの方が速い、あるいは差が出ないケースが多いです。Swifterはあくまで「大規模データの処理待ち」を解消するためのツールだと認識しておきましょう。
+```python
+names = {"13": "東京", "27": "大阪"}
+frame["city"] = frame["code"].map(names).fillna("その他")
+```
 
-### ② 関数のシリアライズ（Pickle化）エラー
-Daskによる並列処理を行う際、Pythonは関数を「コピー（シリアライズ）」して各CPUコアに配布します。このとき、関数内で「ファイルハンドル」や「データベース接続」「一部の特殊なオブジェクト」を参照していると、コピーに失敗してエラーが発生することがあります。
-関数は可能な限り、入力値を受け取って計算結果を返すだけの「純粋な関数」として定義するのがコツです。
+別の表にある値を使うなら、`apply` の中で探さず、`merge` でつなぎます。
 
-### ③ メモリ消費量の増大
-並列処理を行うと、複数のCPUコアが同時にデータをメモリ上に保持しようとします。非常にメモリ消費が激しい処理を大規模データに対して並列で行うと、メモリ不足（OOM: Out Of Memory）でプログラムがクラッシュする可能性があります。マシンのメモリ容量と相談しながら、`n_partitions` などのパラメータを調整する必要があるかもしれません。
+## 例4：重い計算を2つのCPUで分ける
 
----
+列の計算に変えられない重い処理なら、Pythonだけで分けられます。
 
-## 8. Swifterと他の高速化手法の比較
+```python
+import time
+from concurrent.futures import ProcessPoolExecutor
 
-Pandasを高速化する手段はSwifterだけではありません。他の代表的な手法との違いを理解し、適切なツールを選択しましょう。
+import numpy as np
+import pandas as pd
 
-| ツール | 特徴 | 導入のしやすさ |
-| :--- | :--- | :--- |
-| **Swifter** | Pandasの構文を維持したまま自動で並列化。手軽さ重視。 | ★★★★★ |
-| **Polars** | Rust製の次世代ライブラリ。Pandasより圧倒的に速いが、文法が異なる。 | ★★★☆☆ |
-| **Dask** | 超大規模（メモリ以上のデータ）を扱う分散処理。設定がやや複雑。 | ★★☆☆☆ |
-| **Modin** | RayやDaskをバックエンドに、Pandasを丸ごと並列化しようとする試み。 | ★★★★☆ |
-| **NumPy化** | 関数をNumPyのベクトル演算で書き直す。最速だが実装難易度が高い。 | ★☆☆☆☆ |
 
-「既存のコードを壊さずに、手っ取り早く速くしたい」というニーズには、Swifterが最も適しています。一方で、システム全体をゼロから構築し、極限のパフォーマンスを求めるならPolarsへの移行を検討するのが良いでしょう。
+def slow(value):
+    total = 0
+    for i in range(value):
+        total += (i * i) % 7
+    return total
 
----
 
-## 9. まとめ：1行の魔法で開発効率を最大化する
+if __name__ == "__main__":
+    frame = pd.DataFrame({"n": np.arange(4000) + 20000})
 
-Swifterは、データサイエンティストやデータエンジニアが「処理待ち」という非生産的な時間から解放されるための、非常に洗練されたツールです。
+    start = time.perf_counter()
+    normal = frame["n"].apply(slow)
+    print("apply", round(time.perf_counter() - start, 2), "秒")
 
-*   **`import swifter` と `.swifter.apply()` の1行を追加するだけ**で、最適化が完了します。
-*   **ベクトル化、Dask並列化、Pandas標準実行**をデータ量に応じて自動で使い分けてくれます。
-*   **進捗バーの表示**により、長時間のバッチ処理も安心して見守ることができます。
+    start = time.perf_counter()
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        answers = pool.map(slow, frame["n"].tolist(), chunksize=200)
+        frame["answer"] = list(answers)
+    print("2つで分担", round(time.perf_counter() - start, 2), "秒")
 
-まずは、現在あなたのプロジェクトで時間がかかっているPandasの処理にSwifterを導入してみてください。ほんの数文字の追加が、あなたの開発サイクルを劇的に加速させ、より本質的なデータ分析業務に集中する時間を生み出してくれるはずです。
+    print("同じ答え:", normal.tolist() == frame["answer"].tolist())
+```
 
----
+```text
+apply 3.13 秒
+2つで分担 2.01 秒
+同じ答え: True
+```
 
-## よくある質問（FAQ）
+いつも速くなるわけではありません。計算を5分の1くらいに軽くすると、分けたほうが遅くなりました（0.69秒が0.85秒）。**準備とデータを渡す時間もかかるからです。**
 
-**Q. SwifterはDataFrame全体（axis=1）の処理にも使えますか？**
-はい、もちろん可能です。`df.swifter.apply(your_func, axis=1)` のように記述すれば、行全体の値を参照して計算する処理も並列化できます。ただし、行方向の処理は列方向（axis=0）に比べてオーバーヘッドが大きくなりやすいため、実測値を確認しながら使用することをお勧めします。
+`if __name__ == "__main__":` は必ず書きます。`max_workers` を増やしすぎると、メモリが足りなくなることがあります。
 
-**Q. 実行時に進捗バー（tqdm）が表示されないのですが、どうすればいいですか？**
-Jupyter Notebook環境では、一部のウィジェット設定により表示されないことがあります。その場合は、コードの冒頭で `swifter.set_defaults(progress_bar=True)` を明示的に呼び出すか、`allow_dask_on_strings=True` などのオプションを確認してください。また、処理が極めて短時間で終わる場合は、Swifterの判断でバーが表示されないこともあります。
+インターネットのAPIを呼ぶ処理は、CPUではなく返事を待つ時間が長いので、`ThreadPoolExecutor` が合います。相手の決めた回数も守ってください。
 
-**Q. Swifterを使っても速度が変わらない、あるいは遅くなるケースは？**
-主な原因は2つあります。1つはデータ量が少なすぎて、並列化の準備時間が計算時間を上回っている場合。もう1つは、適用している関数自体が既にNumPy等で高度にベクトル化されており、Pandasが既に最速の状態で動いている場合です。Swifterは「Pythonレイヤーのループ」がボトルネックになっている時に最大の効果を発揮します。
+## swifterを試した結果
 
----
+swifterは、関数をまとめて動かせるか試し、だめならDaskで分けるか、普通の `apply` を選ぶライブラリです。
 
-## 関連記事
-*   **Pandasのメモリ消費を劇的に抑える「型変換（Categorical型など）」のテクニック**
-*   **【徹底比較】Pandas vs Polars：次世代の高速データ処理ライブラリに移行すべきか？**
-*   **Python並列処理の基本：multiprocessingとthreading、そしてDaskの使い分けガイド**
+```python
+frame["x"].swifter.apply(label)
+```
+
+pandas 3.1.2では、次のエラーで止まりました。
+
+```text
+TypeError: label() got an unexpected keyword argument 'convert_dtype'
+```
+
+swifterが、pandas 3で使えなくなった `convert_dtype` を渡しているためです。インストールは成功するので、動かすまで気づきません。
+
+pandas 2.3.3では動きました。でも、上の軽い計算では普通の `apply` より速くなりませんでした。
+
+すでに使っているコードがあるなら、次のどちらかです。
+
+- しばらくは `pandas<3` に決めて使う
+- `.swifter.apply(` を `.apply(` に戻し、遅い所だけこの記事の方法で直す
+
+長く使うなら、2つ目がおすすめです。
+
+## 遅い所を探す
+
+直す前に、本当に `apply` が遅いか測ります。
+
+```python
+import time
+
+start = time.perf_counter()
+result = frame["x"].apply(label)
+print(time.perf_counter() - start)
+```
+
+CSVを読む時間や、データベースを待つ時間のほうが長いこともあります。
+
+## よくある質問
+
+### applyは使ってはいけませんか？
+
+使って大丈夫です。行が少ないときや、ほかの方法では読みにくいときは便利です。`axis=1` で行が多いときだけ、先に別の方法を考えましょう。
+
+### Numbaは使えますか？
+
+数字だけの `for` が多い計算なら、`numba` で速くできることがあります。文字や辞書を使う関数には向きません。
+
+### Polarsに変えたほうがよいですか？
+
+データが大きく、ほかの処理も遅いなら試す価値があります。`apply` が1か所遅いだけなら、まずそこを直すほうが簡単です。
+
+## まとめ
+
+- まず、1行ずつの処理を列の計算に変える
+- 重い計算だけ、CPUに分ける
+- swifter 1.4.0は、pandas 3では動かなかった
+- 直す前と後に時間を測り、答えも比べる
+
+## 参考にした資料
+
+- [swifter（GitHub）](https://github.com/jmcarpenter2/swifter)
+- [pandas公式：速くする方法](https://pandas.pydata.org/docs/user_guide/enhancingperf.html)
+- [Python公式：concurrent.futures](https://docs.python.org/ja/3/library/concurrent.futures.html)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。時間は、CPUを2つだけ使った私たちのMacでの結果です。

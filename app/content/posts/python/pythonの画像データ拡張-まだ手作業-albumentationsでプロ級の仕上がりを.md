@@ -1,283 +1,207 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20251210205730.png
+cover: /static/images/covers/albumentations.png
 date: 2025-12-25
 hatena_path: /entry/2025/12/25/090000_1
 slug: pythonの画像データ拡張-まだ手作業-albumentationsでプロ級の仕上がりを
-summary: Albumentationsは、機械学習向けの非常に高速な画像オーグメンテーション（データ拡張）ライブラリです。
-title: Pythonの画像データ拡張、まだ手作業？Albumentationsでプロ級の仕上がりを！
+summary: Albumentationsで、AIの学習用の画像を増やす方法を説明します。前の版と新しいAlbumentationsXの違い、枠やマスクの変え方も分かります。
+title: Albumentationsの使い方｜画像データ拡張と、AlbumentationsXとの違い
+seo_title: Albumentationsの使い方｜画像データ拡張と、AlbumentationsXとの違い
+description: Albumentationsの使い方を、動かしたコードで説明します。更新が止まった前の版（MIT）と、新しいAlbumentationsX（AGPL）の違い、画像・枠・マスクの同時変換、学習で気をつけることも分かります。
+seo_description: Albumentationsの使い方を、動かしたコードで説明します。更新が止まった前の版（MIT）と、新しいAlbumentationsX（AGPL）の違い、画像・枠・マスクの同時変換、学習で気をつけることも分かります。
 ---
 
-# Pythonの画像データ拡張、まだ手作業？Albumentationsでプロ級の仕上がりを！
+Albumentations（アルバメンテーションズ）は、1枚の画像を回したり、明るさを変えたりして、AIの学習に使う画像を増やすPythonライブラリです。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251210205730.png)
+使う前に、大事なことがあります。**前の `albumentations` は、2025年6月で更新が止まりました。** 今は `albumentationsx` という新しいライブラリに変わり、使うときの決まり（ライセンス）も違います。
 
-📝 **TL;DR (3行要約)**
+## どちらを使う？
 
-Albumentationsは、機械学習向けの非常に高速な画像オーグメンテーション（データ拡張）ライブラリです。
-学習用の画像データが少ない時に、既存の画像に多様な変換を加えて「水増し」するために使われます。
-豊富な変換処理を数行で実装でき、OpenCVベースの高速なパフォーマンスが最大の利点です。
+| 名前 | ライセンス | 今の状態 |
+| :--- | :--- | :--- |
+| `albumentations` | MIT | 更新は終わり。2.0.8が最後 |
+| `albumentationsx` | AGPL-3.0、または有料 | 更新中 |
 
-***
+- **自分の勉強、コードを公開するもの**：`albumentationsx`
+- **コードを公開しない会社の製品**：前の `albumentations` を使い続けるか、`albumentationsx` の有料の契約を考える
 
-### 1. 🤔 一体Albumentationsとは何？（核心的な役割と主な使用例）
+AGPLでは、作ったもののコードを公開する必要が出ることがあります。会社で使うときは、先に担当の人に聞いてください。
 
-#### 核心的な役割
+2つを同じ環境に入れないでください。どちらも `import albumentations` で使うので、ぶつかります。
 
-Pythonで画像認識モデル、例えば「猫と犬を分類するAI」を作ろうとしていると想像してみてください。AIを賢く育てるには、たくさんの教科書、つまり多種多様な画像データが必要です。しかし、手元にあるのはたった100枚の猫と犬の写真だけ...。これではAIはすぐに写真の特徴を「丸暗記」してしまい、初めて見る写真に対しては全く実力を発揮できない「テストに弱い子」になってしまいます。
+## インストール
 
-ここで登場するのが **Albumentations** です。このライブラリは、いわば**「AIのための凄腕スパーリングパートナー兼トレーナー」**のような存在です。
+どちらか1つを入れます。
 
-トレーナー（Albumentations）は、1枚のオリジナル画像（基本の型）から、様々なバリエーションを生み出してくれます。
-
-*   画像を左右反転させる（鏡に映った自分と戦う練習）
-*   少し回転させる（斜めからの攻撃に対応する練習）
-*   明るさやコントラストを変える（日中だけでなく、朝方や夕方の薄暗い状況での練習）
-*   一部分を隠してみる（障害物があっても相手を認識する練習）
-
-このように、1枚の画像から何十通りもの「仮想的な新しい画像」を瞬時に作り出すことで、AIは「本質的な特徴」を学ぶことができます。例えば、「耳がとがっていて、ヒゲがあるのが猫」という本質を、画像の向きや明るさが変わっても見抜けるようになるのです。
-
-Albumentationsは、この「画像の水増し（Data Augmentation）」という、AI開発において極めて重要なプロセスを、驚くほど簡単かつ高速に実行するために作られた専門ライブラリなのです。
-
-#### 主な使用例
-
-この「AIのための凄腕トレーナー」は、具体的にどのような場面で真価を発揮するのでしょうか。代表的な例を3つ見ていきましょう。
-
-1.  **少量データでの深層学習プロジェクト**
-    最も古典的で、最も効果が実感できる使用例です。個人開発や研究の初期段階では、何万枚もの画像データを集めるのは非常に困難です。例えば、「特定の種類のキノコを見分けるアプリ」や「手書きの設計図から特定の記号を検出するシステム」を作りたい場合、手元にあるデータは数十〜数百枚かもしれません。このような状況でAlbumentationsを使えば、データを擬似的に数千〜数万枚規模にまで増やし、モデルの精度を劇的に向上させることが可能です。
-
-2.  **モデルの汎化性能の向上（過学習の抑制）**
-    たとえ十分な量のデータがあっても、そのデータに偏りがある場合があります。例えば、車の自動運転モデルを開発する際に、晴れた昼間の道路写真ばかりで学習させたとしましょう。そのモデルは、雨の日や夜道、霧が出ている状況では性能が著しく低下してしまいます。Albumentationsを使って、学習データに「ランダムな霧を追加する」「明るさを落として夜のように見せる」「雨粒のようなノイズを加える」といった変換を施すことで、モデルは様々な環境に対応できる頑健さ（汎化性能）を獲得できます。
-
-3.  **セマンティックセグメンテーションや物体検出タスク**
-    これは少し応用的ですが、Albumentationsが他のライブラリより優れている大きな特徴です。画像認識には、単に「猫がいる」と分類するだけでなく、「画像のどのピクセルが猫か（セグメンテーション）」や「猫が画像のどこにいるか（物体検出）」を当てるタスクがあります。この場合、元の画像を回転させたり切り抜いたりすると、その「答え」であるマスク画像やバウンディングボックス（位置を示す矩形）も一緒に、同じように変換しなければなりません。Albumentationsは、この画像とラベルのペアを同時に、整合性を保ったまま変換する機能を標準でサポートしており、これらの高度なタスクを扱う開発者にとって不可欠なツールとなっています。
-
-***
-
-### 2. 💻 インストール方法
-
-インストールは非常に簡単です。ターミナル（またはコマンドプロンプト）で以下のpipコマンドを実行するだけです。Albumentationsは内部でOpenCVを利用するため、`opencv-python`も一緒にインストールするのが一般的です。
-
-```bash
-pip install albumentations opencv-python
+```sh
+pip install albumentationsx opencv-python-headless
 ```
 
-これで、あなたの開発環境にAlbumentationsを導入する準備が整いました！
+```sh
+pip install albumentations==2.0.8
+```
 
-***
+## 画像を4つの形に変える
 
-### 3. 🛠️ 実際に動作するサンプルコード
-
-百聞は一見に如かず。実際にAlbumentationsがどのように動作するのか、コピー＆ペーストで即実行可能なコードで体験してみましょう。
-
-このコードは、インターネット上からサンプル画像をダウンロードし、複数の変換処理をランダムに適用して、変換前と変換後の画像を並べて表示します。
+練習用の画像も、コードの中で作ります。写真を用意しなくても試せます。
 
 ```python
-import cv2
 import albumentations as A
-import matplotlib.pyplot as plt
-import requests
-import numpy as np
-from PIL import Image
-from io import BytesIO
-
-# --- 1. サンプル画像の準備 ---
-# インターネット上から画像をダウンロードして読み込む
-url = "https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=1974&auto=format&fit=crop"
-try:
-    response = requests.get(url)
-    response.raise_for_status() # エラーがあれば例外を発生させる
-    
-    # PIL(Pillow)を使って画像を開き、NumPy配列に変換
-    pil_image = Image.open(BytesIO(response.content)).convert("RGB")
-    image = np.array(pil_image)
-
-except requests.exceptions.RequestException as e:
-    print(f"画像を取得できませんでした: {e}")
-    # 代替としてダミー画像を生成
-    image = np.random.randint(0, 256, (512, 512, 3), dtype=np.uint8)
-    print("ダミー画像を生成しました。")
-
-# --- 2. 変換パイプラインの定義 ---
-# 実行したい変換処理をリスト形式で定義する
-transform = A.Compose([
-    # 50%の確率で水平反転
-    A.HorizontalFlip(p=0.5),
-    
-    # -30度から30度の範囲でランダムに回転
-    A.Rotate(limit=30, p=0.7),
-    
-    # 30%の確率でランダムに明るさとコントラストを変更
-    A.RandomBrightnessContrast(brightness_limit=0.2, contrast_limit=0.2, p=0.3),
-    
-    # 20%の確率でガウシアンブラーを適用
-    A.GaussianBlur(blur_limit=(3, 7), p=0.2),
-    
-    # 25%の確率で画像の一部をランダムに黒く塗りつぶす (Cutout)
-    A.CoarseDropout(max_holes=8, max_height=32, max_width=32, p=0.25),
-])
-
-# --- 3. 画像変換の実行 ---
-# 定義したパイプラインを使って画像を変換
-transformed = transform(image=image)
-transformed_image = transformed['image']
-
-# --- 4. 結果の可視化 ---
-# matplotlibを使って元画像と変換後の画像を表示
-fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-
-# 元の画像
-axes[0].imshow(image)
-axes[0].set_title('Original Image')
-axes[0].axis('off')
-
-# 変換後の画像
-axes[1].imshow(transformed_image)
-axes[1].set_title('Transformed Image')
-axes[1].axis('off')
-
-plt.tight_layout()
-plt.show()
-
-# 何度か実行すると、毎回違う結果になることを確認してみてください！
-```
-
-***
-
-### 4. 🔍 コードの詳細説明
-
-上記のサンプルコードは、大きく4つのブロックに分かれています。それぞれの役割を詳しく見ていきましょう。
-
-## 1. サンプル画像の準備
-```python
-# --- 1. サンプル画像の準備 ---
-url = "https://images.unsplash.com/photo-1543466835-00a7907e9de1?q=80&w=1974&auto=format&fit=crop"
-try:
-    response = requests.get(url)
-    response.raise_for_status()
-    pil_image = Image.open(BytesIO(response.content)).convert("RGB")
-    image = np.array(pil_image)
-except requests.exceptions.RequestException:
-    # ... (エラー処理)
-```
-ここでは、変換を適用するための元画像を準備しています。
-- `requests.get(url)`: 指定したURLから画像データをダウンロードします。
-- `Image.open(...)`: ダウンロードしたバイナリデータをPillowライブラリで画像として開きます。`.convert("RGB")`で色の順序をRGBに統一しています。これは、画像ライブラリによって色の扱いが異なる（OpenCVはBGR、PillowやMatplotlibはRGB）ため、混乱を避けるための重要なステップです。
-- `np.array(pil_image)`: Pillowの画像オブジェクトを、AlbumentationsやOpenCVが扱えるNumPy配列形式に変換しています。
-- `try...except`: インターネット接続がない場合など、画像のダウンロードに失敗した際にプログラムが停止しないよう、エラーを捕捉し、代わりにランダムな色のピクセルで構成されるダミー画像を生成する処理を入れています。
-
-## 2. 変換パイプラインの定義 (`A.Compose`)
-```python
-# --- 2. 変換パイプラインの定義 ---
-transform = A.Compose([
-    A.HorizontalFlip(p=0.5),
-    A.Rotate(limit=30, p=0.7),
-    A.RandomBrightnessContrast(brightness_limit=0.2, contrast_limit=0.2, p=0.3),
-    A.GaussianBlur(blur_limit=(3, 7), p=0.2),
-    A.CoarseDropout(max_holes=8, max_height=32, max_width=32, p=0.25),
-])
-```
-ここがAlbumentationsの心臓部です。`A.Compose`は、複数の変換処理をまとめる「レシピ」や「パイプライン」のようなものです。
-- `A.Compose([...])`: 角括弧`[]`の中に、適用したい変換処理をカンマ区切りでリストアップします。ここに書かれた処理が上から順に（確率に応じて）実行されます。
-- `A.HorizontalFlip(p=0.5)`: 水平反転を行う処理です。`p=0.5`は「50%の確率でこの処理を実行する」という意味です。毎回必ず反転させたい場合は`p=1`とします。
-- `A.Rotate(limit=30, p=0.7)`: 画像を回転させます。`limit=30`は「-30度から+30度の間でランダムな角度で回転させる」という意味です。
-- `A.RandomBrightnessContrast(...)`: 明るさとコントラストをランダムに変更します。
-- `A.GaussianBlur(...)`: 画像をぼかします。
-- `A.CoarseDropout(...)`: 画像内にランダムな黒い四角形を配置します。これはモデルが画像の一部が隠れていても対象を認識できるようにする訓練（オクルージョン耐性）に役立ちます。
-
-## 3. 画像変換の実行
-```python
-# --- 3. 画像変換の実行 ---
-transformed = transform(image=image)
-transformed_image = transformed['image']
-```
-定義した変換パイプラインを実際に画像に適用する部分です。非常にシンプルです。
-- `transform(image=image)`: `A.Compose`で作成した`transform`オブジェクトは、関数のように呼び出すことができます。引数に`image=`キーワードを付けてNumPy配列の画像を渡します。
-- 戻り値はPythonの辞書(`dict`)形式です。変換後の画像は`'image'`というキーで格納されているため、`transformed['image']`として取り出します。なぜ辞書形式かというと、前述の物体検出タスクなどで、画像と一緒に変換されたバウンディングボックス（例：`transformed['bboxes']`）なども一緒に返すためです。
-
-## 4. 結果の可視化
-```python
-# --- 4. 結果の可視化 ---
-fig, axes = plt.subplots(1, 2, figsize=(12, 6))
-axes[0].imshow(image)
-axes[0].set_title('Original Image')
-axes[1].imshow(transformed_image)
-axes[1].set_title('Transformed Image')
-plt.show()
-```
-最後に、Pythonでグラフや画像を表示する際の定番ライブラリ`matplotlib`を使って、変換前と変換後の画像を並べて表示しています。これにより、どのような変換が行われたのかを視覚的に一目で確認することができます。
-`p`（確率）が設定されているため、このスクリプトを**実行するたびに、適用される変換の組み合わせが変わり、毎回異なる画像が生成される**はずです。ぜひ何度か試してみてください！
-
-***
-
-### 5. ⚠️ 注意点またはヒント
-
-Albumentationsを使いこなす上で、初心者が特に注意したい点と、知っておくと便利なヒントを1つずつ紹介します。
-
-#### 罠: 画像の色の順序（RGB vs BGR）に注意！
-初心者が最もハマりやすい罠が、画像の色チャネルの順序です。
-- **OpenCV (`cv2`)**: 画像を読み込む際、色を**BGR** (青-緑-赤) の順で扱います。
-- **Pillow, Matplotlib**: 画像を**RGB** (赤-緑-青) の順で扱います。
-
-もし`cv2.imread()`で読み込んだ画像を、そのまま`matplotlib`で表示しようとすると、赤と青が入れ替わった不自然な色合いの画像になってしまいます。
-
-**解決策**:
-ライブラリ間で画像を渡す際には、色の順序を意識的に変換する必要があります。
-```python
 import cv2
+import numpy as np
 
-# OpenCVで読み込む (BGR)
-bgr_image = cv2.imread("path/to/your/image.jpg")
+# 練習用の画像を作る（青い四角と、白い丸）
+image = np.full((240, 320, 3), 60, dtype=np.uint8)
+cv2.rectangle(image, (40, 60), (140, 180), (40, 90, 220), -1)
+cv2.circle(image, (230, 120), 45, (240, 240, 240), -1)
 
-# Albumentations/Matplotlibで使うためにRGBに変換
-rgb_image = cv2.cvtColor(bgr_image, cv2.COLOR_BGR2RGB) 
+transform = A.Compose(
+    [
+        A.HorizontalFlip(p=0.5),
+        A.RandomBrightnessContrast(p=0.5),
+        A.Affine(rotate=(-15, 15), scale=(0.9, 1.1), p=0.7),
+        A.GaussNoise(p=0.3),
+    ],
+    seed=42,
+)
+
+for number in range(4):
+    result = transform(image=image)["image"]
+    cv2.imwrite(f"out_{number}.png", cv2.cvtColor(result, cv2.COLOR_RGB2BGR))
+
+print(result.shape, result.dtype)
 ```
-今回のサンプルコードでは、Pillowを使って最初からRGBで読み込んでいるためこの問題は発生しませんが、OpenCVで画像を扱う際には必ずこの点を思い出してください。
 
-#### ヒント: デバッグ時には確率 `p=1.0` を活用しよう
-変換パイプラインを組んでいる際、「この変換処理、本当に正しく動いているかな？」と確認したい時があります。しかし、`p=0.3`のように確率が低いと、何度か実行しないと効果を確認できません。
+できた画像です。
 
-そんな時は、**一時的に確認したい処理の確率を`p=1.0`に設定**しましょう。
+![青い四角と白い丸の画像を、左右の逆、傾き、ノイズで4つに変えた結果](/static/images/covers/albumentations-result.png)
+
+| 変え方 | すること |
+| :--- | :--- |
+| `HorizontalFlip` | 左右を逆にする |
+| `RandomBrightnessContrast` | 明るさなどを変える |
+| `Affine` | 回す、大きさを変える |
+| `GaussNoise` | ざらざらを足す |
+
+`p=0.5` は、2回に1回くらい使うという意味です。`seed=42` を入れると、次に動かしたときも同じ順番の結果になります。
+
+### 自分の写真を使う
+
+OpenCVで読むと、色の順番が普通と逆（BGR）になります。RGBに直してから使います。
 
 ```python
-# Rotateが正しく動作するか確認したい
-transform_debug = A.Compose([
-    A.Rotate(limit=90, p=1.0), # 確率を1に設定！
-    # 他の処理は一時的にコメントアウトするか、p=0にする
-    A.HorizontalFlip(p=0), 
-])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg を読めません")
+image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 ```
-こうすることで、その処理が**必ず**実行されるようになります。意図した通りの変換になっているかを確認できたら、元の確率に戻す、という使い方をすると、デバッグが非常にスムーズに進みます。
 
-***
+## 物の場所（枠）も一緒に変える
 
-### 6. 🔗 一緒に見ておくと良いライブラリ
+画像の中の物を探すAIでは、枠の位置も必要です。画像だけを逆にすると、枠がずれます。
 
-**PyTorch (パイトーチ)**
+```python
+import albumentations as A
+import numpy as np
 
-Albumentationsで拡張した画像データは、最終的に機械学習モデルの学習に使うのが目的です。そのためのフレームワークとして、現在最も広く使われているのが**PyTorch**です。
+image = np.zeros((240, 320, 3), dtype=np.uint8)
 
-AlbumentationsはPyTorchと非常に親和性が高く、PyTorchのデータ読み込み機構（`Dataset`や`DataLoader`）にシームレスに組み込むことができます。具体的には、`Dataset`クラスの中でAlbumentationsの変換パイプラインを呼び出すだけで、モデルにデータを供給するたびに、リアルタイムで画像拡張を行うパイプラインを簡単に構築できます。
+transform = A.Compose(
+    [A.HorizontalFlip(p=1.0)],
+    bbox_params=A.BboxParams(coord_format="pascal_voc", label_fields=["labels"]),
+)
 
-Albumentationsでデータ拡張の強力さを学んだ次は、ぜひPyTorchで実際にモデルを訓練する方法を学んでみてください。学習が何倍も面白くなるはずです！
+boxes = np.array([[40, 60, 140, 180]], dtype=np.float32)
+result = transform(image=image, bboxes=boxes, labels=["box"])
+print([[round(float(v)) for v in box] for box in result["bboxes"]])
+print(result["labels"])
+```
 
-***
+```text
+[[180, 60, 280, 180]]
+['box']
+```
 
-### 7. 🎉 まとめ
+左にあった枠が、右に動きました。`pascal_voc` は、左上と右下の点を書く形です。
 
-今回は、AI開発の縁の下の力持ち、画像拡張ライブラリ「Albumentations」について学びました。
+**ここは2つの版で違います。** 前の `albumentations` では、`coord_format` を `format` と書きます。新しい版で `format` と書くと、エラーになります。
 
-- Albumentationsは、AIモデルの「スパーリングパートナー」として、1枚の画像から多様な学習用画像を生成する。
-- `A.Compose`を使って、様々な変換処理を「レシピ」のように組み合わせるだけで、複雑なデータ拡張が簡単に実装できる。
-- OpenCVベースで非常に高速に動作するため、大量のデータを扱う実際のプロジェクトでも強力な武器になる。
+## マスクも一緒に変える
 
-データ拡張は、モデルの性能を左右する非常に重要なテクニックです。Albumentationsを使えば、その一連のプロセスを楽しみながら試行錯誤できます。
+どこが物かを、1つずつの点で教える画像を「マスク」といいます。
 
-**【今日の挑戦課題】**
-今日のサンプルコードを改造してみましょう！`A.Compose`の中身を、公式ドキュメントを参考にしながら、全く別の変換処理に入れ替えてみてください。例えば、以下のような変換はどうでしょうか？
+```python
+import albumentations as A
+import numpy as np
+image = np.zeros((4, 4, 3), dtype=np.uint8)
+mask = np.zeros((4, 4), dtype=np.uint8)
+mask[:, 0] = 1
 
-- `A.ShiftScaleRotate()`: 移動、拡大・縮小、回転を同時に行う強力な変換
-- `A.RGBShift()`: 色のチャンネルをずらして、色味を大きく変える変換
-- `A.RandomFog()`: 画像にランダムな霧を追加する変換
+result = A.Compose([A.HorizontalFlip(p=1.0)])(image=image, mask=mask)
+print(result["mask"])
+```
 
-色々な変換を試して、「こんな画像も作れるんだ！」という発見を楽しんでみてください。それが、あなただけの最強のAIモデルを作る第一歩になります！
+```text
+[[0 0 0 1]
+ [0 0 0 1]
+ [0 0 0 1]
+ [0 0 0 1]]
+```
+
+左の列にあった印が、画像と一緒に右へ動きました。画像とマスクは、**必ず1回の呼び出しで一緒に渡します。** 別々に呼ぶと、違う変わり方をすることがあります。
+
+## AIの学習で使うとき
+
+### 学習用だけに使う
+
+成績を確かめる画像は、回したり暗くしたりしません。確認のたびに問題が変わると、よくなったか比べられないからです。大きさをそろえることだけは、両方で同じにします。
+
+### 意味が変わる変え方をしない
+
+- 数字の6を大きく回すと、9に見える
+- 「右」の矢印を左右逆にすると、「左」になる
+- 小さな傷を探す画像で強くぼかすと、傷が消える
+
+学習の前に、変えた画像を20枚くらい自分の目で見ましょう。**人が見ても答えが分からない画像は、使いません。**
+
+### 弱いものから始める
+
+最初は、左右の反転と、少しの明るさだけにします。成績を比べながら、1つずつ増やします。
+
+## よくあるエラー
+
+| エラー、困ったこと | 直し方 |
+| :--- | :--- |
+| `'format' was renamed to 'coord_format'` | 新しい版では `coord_format` と書く |
+| `bboxes must be a np.ndarray` | 枠を `np.array(...)` で渡す |
+| 色が青くなる | BGRをRGBに直す |
+| 枠が消えた | 画像の外に出ていないか見る |
+
+## よくある質問
+
+### torchvisionと、どちらがよいですか？
+
+画像だけを少し変えるなら、PyTorchと一緒に使う `torchvision` でも十分です。枠やマスク、いろいろな変え方が必要なら、Albumentationsが便利です。
+
+### 画像は保存して増やしますか？
+
+普通は保存しません。学習で画像を読むたびに、その場で変えます。毎回少し違う画像になり、場所も使いません。
+
+### 何倍に増やせばよいですか？
+
+決まった数字はありません。増やしても、新しい種類の写真が増えるわけではありません。成績が上がらないなら、本物の写真を集めるほうが効くことがあります。
+
+## まとめ
+
+- 前の `albumentations` は更新が終わり、今は `albumentationsx`
+- 会社で使う前に、ライセンスを確かめる
+- 枠やマスクは、画像と一緒に渡す
+- 確認用の画像には使わない
+
+## 参考にした資料
+
+- [AlbumentationsX（GitHub）](https://github.com/albumentations-team/AlbumentationsX)
+- [前のalbumentations（GitHub）](https://github.com/albumentations-team/albumentations)
+- [Albumentations公式ドキュメント](https://albumentations.ai/docs/)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。時間は、CPUを2つだけ使った私たちのMacでの結果です。
