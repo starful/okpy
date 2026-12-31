@@ -190,7 +190,7 @@ PY_SECTIONS = [
      [("リサイズ・加工", "Pillow"), ("画像解析・検出", "OpenCV / scikit-image"), ("画像・動画の読み書き", "imageio"),
       ("学習用の前処理・拡張", "torchvision / Albumentations"), ("顔・手・姿勢の検出", "MediaPipe")],
      ["pythonで画像リサイズやフィルター加工", "pythonで画像の中の-何か", "pythonでの画像処理-まだ複雑なコード", "python-imageio",
-      "python-kornia", "pythonの画像データ拡張", "画像処理特化モジュール-pytorch-torchvision", "pythonで画像認識", "python-mediapipe"]),
+      "python-kornia", "pythonの画像データ拡張", "画像処理特化モジュール-pytorch-torchvision", "python-mediapipe"]),
     ("ocr", "画像から文字を読み取りたい（OCR）",
      "日本語や手書きも含めて手早く試すなら EasyOCR、Tesseract に慣れているなら pytesseract です。",
      [("日本語・手書きを含む OCR", "EasyOCR"), ("Tesseract を使う", "pytesseract")],

@@ -49,7 +49,7 @@ old_path,new_url
 /entry/2026/01/05/090000_1,https://okpy.net/blog/pythonでの画像処理-まだ複雑なコードと格闘していませんか-scikit-imageでスマートに解決しよう
 /entry/2026/01/02/090000_1,https://okpy.net/blog/pythonで画像リサイズやフィルター加工-まだ手作業で消耗してる
 /entry/2026/01/01/090000_1,https://okpy.net/blog/python-imageio-画像と動画の読み書き-もっとシンプルにしませんか
-/entry/2025/12/31/090000_1,https://okpy.net/blog/pythonで画像認識-まだゼロからコードを書いて消耗してる-pytorch-visionで世界が変わる話
+/entry/2025/12/31/090000_1,https://okpy.net/blog/画像処理特化モジュール-pytorch-torchvisionの機能と使い方
 /entry/2025/12/30/090000_1,https://okpy.net/blog/python-kornia-aiのための画像処理-まだnumpyとopencvで消耗してる
 /entry/2025/12/29/093000,https://okpy.net/blog/クラウド比較-aws-ec2-vs-gcp-compute-engine
 /entry/2025/12/29/090000_1,https://okpy.net/blog/python-easyocr-画像の文字起こし-まだ手作業で消耗してる
@@ -234,7 +234,7 @@ old_path,new_url
 /entry/2025/02/24/194054,https://okpy.net/blog/比較分析-aws-elasticache-vs-gcp-memorystore
 /entry/2025/02/22/150815,https://okpy.net/blog/クラウドデータベース比較-aws-aurora-vs-gcp-alloydb
 /entry/2025/02/21/123442,https://okpy.net/blog/解決する価値を検証する-cpfの重要性
-/entry/2025/02/21/122249,https://okpy.net/blog/python-the-ultimate-tool-in-finance
+/entry/2025/02/21/122249,https://okpy.net/blog/pythonと金融業界
 /entry/2025/02/20/094621,https://okpy.net/blog/効率化と最適化-pythonがもたらす人事業務の変革
 /entry/2025/02/19/075546,https://okpy.net/blog/データ処理の最適解-aws-dynamodb-vs-gcp-firestore
 /entry/2025/02/19/075134,https://okpy.net/blog/pythonを活用したecサイトの売上最大化手法
@@ -363,3 +363,5 @@ old_path,new_url
 /blog/python-excel-automation-mastering-openpyxl-library,https://okpy.net/blog/python-excel-automation-with-openpyxl
 /blog/pythonでaiがこんなに簡単-huggingface-transformers入門-もうモデル作りに悩まな,https://okpy.net/blog/python-transformers-harness-the-power-of-nlp-models
 /blog/文章解析のスタート-python-nltk-ライブラリの魅力,https://okpy.net/blog/pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
+/blog/python-the-ultimate-tool-in-finance,https://okpy.net/blog/pythonと金融業界
+/blog/pythonで画像認識-まだゼロからコードを書いて消耗してる-pytorch-visionで世界が変わる話,https://okpy.net/blog/画像処理特化モジュール-pytorch-torchvisionの機能と使い方
