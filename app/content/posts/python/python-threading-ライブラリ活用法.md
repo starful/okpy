@@ -1,306 +1,214 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250311115145.png
+cover: /static/images/covers/python-threading.png
 date: 2025-03-11
 hatena_path: /entry/2025/03/11/201558
 slug: python-threading-ライブラリ活用法
-summary: Python 標準ライブラリの threading は、マルチスレッドプログラミングをサポートするためのツールを提供します。本記事では、threading
-  の主要な機能とその活用方法について詳しく解説します。
+summary: threadingは、通信を待つ間などに、別の仕事を進めるための標準ライブラリです。基本、エラーの受け取り、Lock、安全な止め方を、動かしたコードで説明します。
 title: Pythonマルチスレッド完全ガイド｜threadingで並行処理・I/O高速化【実装例付き】
-description: Python threadingでマルチスレッド・プログラミングを完全解説。スレッド作成・ロック・キュー同期からI/Oバウンドタスク高速化まで、実例コード付きで習得。
+description: Python threadingの使い方を、実際に動かしたコードで解説。ThreadとThreadPoolExecutor、Lock、Queue、Event、安全な止め方、GILで計算が速くならない理由、asyncioとの選び方まで説明します。
 seo_title: Pythonマルチスレッド完全ガイド｜threadingで並行処理・I/O高速化【実装例付き】
-seo_description: Thread・Lock・Event・Semaphore・ThreadPoolExecutorなどthreadingの主要機能をコード例とともに紹介。I/Oバウンド処理の高速化に役立つ実践ガイド。
+seo_description: Python threadingの使い方を、実際に動かしたコードで解説。ThreadとThreadPoolExecutor、Lock、Queue、Event、安全な止め方、GILで計算が速くならない理由、asyncioとの選び方まで説明します。
 ---
 
-# Pythonマルチスレッド完全ガイド｜threadingで並行処理・I/O高速化【実装例付き】
+threadingは、**何かを待っている間に、ほかの仕事を進める**ためのPythonの標準ライブラリです。たくさんのページを取りに行く、ファイルを読む、といった仕事が速くなることがあります。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250311115145.png)
+一方、**重い計算は、普通のPythonではほとんど速くなりません**。まず `ThreadPoolExecutor` を使うと、簡単で間違いも減らせます。
 
-Python 標準ライブラリの `threading` は、マルチスレッドプログラミングをサポートするためのツールを提供します。本記事では、`threading` の主要な機能とその活用方法について詳しく解説します。
+## どの方法を選ぶ？
 
-## なぜ threading を学ぶべき？
+| 仕事 | 合う方法 |
+| :--- | :--- |
+| 通信やファイルを待つ | スレッド |
+| とても多くの通信を扱う | `asyncio` |
+| 重い計算をする | `multiprocessing` |
 
-PythonでWebスクレイピングやAPI呼び出しが遅い理由は、処理が1つずつ実行されているから。**threading を使えば、複数のタスクを同時実行**でき、I/O待ち時間を有効活用できます。
+普通のPythonには、GILという仕組みがあります。1つのプログラムの中で、Pythonの計算を同時に進めるのは1つのスレッドだけです。通信などを待っている間は、別のスレッドが動けます。
 
-## 1. `threading` ライブラリの概要
+Python 3.14には、GILを使わない版もあります。ただし、普通の版とは別に入れるもので、使えないライブラリもあります。
 
-- `threading` は、Python でマルチスレッドを利用するための標準ライブラリです。
-- スレッドを使用することで、並行処理が可能になります。
-- `GIL (Global Interpreter Lock)` の影響で CPU バウンドタスクでは効果が限定的ですが、I/O バウンドタスクには有効です。
-
-### **インストール方法**
-`threading` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import threading
-```
-
----
-
-## 2. 主な機能と使用例
-
-### (1) 基本的なスレッドの作成（`Thread`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 一番基本の使い方
 
 ```python
 import threading
 import time
 
-def worker():
-    print("スレッド開始")
-    time.sleep(2)
-    print("スレッド終了")
+def work(name):
+    print(name, "開始")
+    time.sleep(1)      # 通信を待っている代わり
+    print(name, "終了")
 
-thread = threading.Thread(target=worker)
-thread.start()
-thread.join()  # メインスレッドでスレッドの完了を待つ
+start = time.perf_counter()
+threads = [threading.Thread(target=work, args=(f"仕事{i}",)) for i in range(3)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()           # 全部終わるまで待つ
+print(f"{time.perf_counter() - start:.1f}秒")
 ```
 
-**使用例:**
-バックグラウンドで処理を実行し、メインプログラムをブロックせずに処理できます。
+私たちの環境では、1秒待つ仕事が3つあっても、全部で約1.0秒でした。順番に動かすと約3秒かかります。
 
----
+- `start()`：始める
+- `join()`：終わるまで待つ
 
-### (2) スレッドのロック（`Lock`）
+「終了」と出る順番は、毎回変わることがあります。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## おすすめ：ThreadPoolExecutor
+
+結果とエラーを簡単に受け取れます。
 
 ```python
-import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
+def fetch(number):
+    time.sleep(0.5)
+    if number == 3:
+        raise ValueError("3番は失敗しました")
+    return number * 10
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    futures = {pool.submit(fetch, n): n for n in range(1, 6)}
+    for future in as_completed(futures):
+        n = futures[future]
+        try:
+            print(n, "→", future.result())
+        except ValueError as e:
+            print(n, "→ エラー:", e)
+```
+
+```text
+3 → エラー: 3番は失敗しました
+1 → 10
+2 → 20
+4 → 40
+5 → 50
+```
+
+終わったものから出るので、順番は変わります。`result()` を呼ぶと、スレッドの中で起きたエラーが分かります。**呼ばないと、失敗に気づかないことがあります。**
+
+`max_workers` を大きくしすぎると、相手のサイトに迷惑をかけます。サイトのルールを確かめ、小さな数から始めましょう。
+
+## 同じデータを変えるときはLock
+
+2つのスレッドが同じ数字を同時に変えると、結果が正しくならないことがあります。`Lock` を使うと、1つずつ変えられます。
+
+```python
 lock = threading.Lock()
 count = 0
 
-def increment():
+def add():
     global count
-    with lock:
-        for _ in range(100000):
+    for _ in range(1000):
+        with lock:
             count += 1
 
-threads = [threading.Thread(target=increment) for _ in range(5)]
+threads = [threading.Thread(target=add) for _ in range(4)]
 for t in threads:
     t.start()
 for t in threads:
     t.join()
-
-print("最終カウント:", count)
+print(count)
 ```
 
-**使用例:**
-複数のスレッドが同じデータにアクセスする際の競合を防ぐことができます。
+```text
+4000
+```
 
----
+`with lock:` の中には、データを変える部分だけを入れます。長い通信を入れると、ほかのスレッドが待つことになります。
 
-### (3) イベントを使用したスレッドの制御（`Event`）
+## 仕事を順番に渡すQueue
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`queue.Queue` は、スレッドの間で安全に仕事を渡せます。
 
 ```python
-import threading
-import time
+import queue
 
-event = threading.Event()
+jobs = queue.Queue()
 
 def worker():
-    print("待機中...")
-    event.wait()
-    print("処理開始！")
-
-thread = threading.Thread(target=worker)
-thread.start()
-time.sleep(2)
-event.set()  # スレッドを解放
-```
-
-**使用例:**
-スレッドの開始を外部イベントで制御する場合に活用できます。
-
----
-
-### (4) タスクのスケジューリング（`Timer`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import threading
-
-def delayed_task():
-    print("3秒後に実行されました！")
-
-threading.Timer(3, delayed_task).start()
-```
-
-**使用例:**
-一定時間後に特定のタスクを実行する場合に便利です。
-
----
-
-### (5) 複数のタスクを管理（`ThreadPoolExecutor`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from concurrent.futures import ThreadPoolExecutor
-import time
-
-def worker(n):
-    time.sleep(1)
-    return f"完了: {n}"
-
-with ThreadPoolExecutor(max_workers=3) as executor:
-    results = executor.map(worker, range(5))
-    for result in results:
-        print(result)
-```
-
-**使用例:**
-スレッドプールを利用して複数のタスクを並列処理できます。
-
----
-
-### (6) デーモンスレッドの作成（`daemon`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import threading
-import time
-
-def daemon_task():
     while True:
-        print("デーモンスレッド動作中...")
-        time.sleep(1)
+        item = jobs.get()
+        try:
+            if item is None:      # 終わりの合図
+                return
+            print("処理:", item)
+        finally:
+            jobs.task_done()
 
-daemon_thread = threading.Thread(target=daemon_task, daemon=True)
-daemon_thread.start()
-time.sleep(3)  # メインスレッドが終了すると、デーモンスレッドも終了
+t = threading.Thread(target=worker)
+t.start()
+for name in ["a.txt", "b.txt", "c.txt"]:
+    jobs.put(name)
+jobs.put(None)
+t.join()
 ```
 
-**使用例:**
-バックグラウンドで動作するスレッドを作成し、メインスレッドの終了時に自動終了させる。
+`None` を「終わりの合図」として使っています。
 
----
+## 安全に止めるEvent
 
-### (7) 条件変数を用いたスレッド同期（`Condition`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+外から無理にスレッドを止める方法はありません。`Event` で「止まって」と伝え、自分で終わるようにします。
 
 ```python
-import threading
+stop = threading.Event()
 
-condition = threading.Condition()
-shared_data = []
+def watch():
+    while not stop.wait(timeout=0.2):   # 0.2秒ごとに確認する
+        print("確認中")
+    print("止まりました")
 
-def producer():
-    with condition:
-        shared_data.append("データ")
-        print("データを追加しました")
-        condition.notify()
-
-def consumer():
-    with condition:
-        condition.wait()
-        print("データを取得しました:", shared_data.pop())
-
-threading.Thread(target=consumer).start()
-threading.Thread(target=producer).start()
+t = threading.Thread(target=watch)
+t.start()
+time.sleep(0.5)
+stop.set()
+t.join()
 ```
 
-**使用例:**
-スレッド間でデータの受け渡しを制御する。
+## よくある間違い
 
----
+### `target=work()` と書く
 
-### (8) セマフォを用いたスレッド制限（`Semaphore`）
+かっこを付けると、スレッドではなく、その場で動きます。`target=work` と書き、渡す値は `args=("名前",)` に入れます。1つだけのときも、最後の「,」が必要です。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### 2つのLockでずっと止まる
 
-```python
-import threading
-import time
+AがBを待ち、BがAを待つと、どちらも進めません。これをデッドロックと言います。Lockを取る順番を全部のスレッドで同じにします。
 
-semaphore = threading.Semaphore(2)
+### daemonスレッドで保存する
 
-def worker(n):
-    with semaphore:
-        print(f"スレッド {n} 開始")
-        time.sleep(2)
-        print(f"スレッド {n} 終了")
+`daemon=True` のスレッドは、本体が終わると途中で止まります。ファイルの保存など、最後まで必要な仕事には使わないでください。
 
-threads = [threading.Thread(target=worker, args=(i,)) for i in range(5)]
-for t in threads:
-    t.start()
-for t in threads:
-    t.join()
-```
+### 画面のアプリを別のスレッドから変える
 
-**使用例:**
-同時に実行できるスレッド数を制限する。
+多くの画面用ライブラリでは、画面を変えるのは最初のスレッドだけです。別のスレッドは結果をQueueに入れ、最初のスレッドが画面を変えます。
 
----
+## よくある質問
 
-### (9) バリアを用いたスレッド同期（`Barrier`）
+### 何個のスレッドがよいですか？
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+決まった答えはありません。3から5個で始め、時間、エラー、相手のサイトのルールを見て決めます。
 
-```python
-import threading
-import time
+### asyncioとどちらがよいですか？
 
-barrier = threading.Barrier(3)
+今ある普通のコードを少し速くしたいなら、スレッドが簡単です。最初から多くの通信を扱うアプリなら、`asyncio` も考えましょう。
 
-def worker(n):
-    print(f"スレッド {n} 待機中...")
-    barrier.wait()
-    print(f"スレッド {n} 実行開始")
+### 変数を読むだけならLockは必要ありませんか？
 
-threads = [threading.Thread(target=worker, args=(i,)) for i in range(3)]
-for t in threads:
-    t.start()
-for t in threads:
-    t.join()
-```
+誰も変えないデータなら必要ありません。誰かが変えている途中で読む可能性があるなら、必要になることがあります。
 
-**使用例:**
-複数のスレッドが同時に開始されるように同期する。
+### スレッドの結果を `return` で受け取れますか？
 
----
-
-### (10) スレッドの識別子と名前を取得（`get_ident`, `current_thread`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import threading
-
-def worker():
-    print("スレッド ID:", threading.get_ident())
-    print("スレッド名:", threading.current_thread().name)
-
-thread = threading.Thread(target=worker, name="MyThread")
-thread.start()
-thread.join()
-```
-
-**使用例:**
-スレッドのデバッグ時に ID や名前を取得する。
-
----
-
-## 3. `threading` の主な機能
-
-| 機能                 | 説明 |
-|------------------|------|
-| `Thread`         | スレッドの作成と実行 |
-| `Lock`           | 排他制御のためのロック機構 |
-| `Event`          | スレッドの同期と制御 |
-| `Timer`          | 指定時間後にタスクを実行 |
-| `ThreadPoolExecutor` | スレッドプールを使用して並列処理を管理 |
-
----
+`threading.Thread` では、そのまま受け取れません。`ThreadPoolExecutor` の `result()` を使うのが簡単です。
 
 ## まとめ
-Python の `threading` ライブラリを活用すると、並行処理を簡単に実装できます。I/O バウンドのタスクやイベント駆動型のシステムで特に効果を発揮します。適切なスレッド管理を行い、効率的なマルチスレッド処理を実現しましょう！ 🚀
+
+**待つ仕事ならThreadPoolExecutor、同じデータを変えるならLock、重い計算なら別の方法**を選びましょう。速くなったかは、必ず時間を測って確かめてください。
+
+## 参考にした資料
+
+- [Python公式：threading](https://docs.python.org/ja/3/library/threading.html)
+- [Python公式：concurrent.futures](https://docs.python.org/ja/3/library/concurrent.futures.html)
+- [Python公式：GILを使わない版（英語）](https://docs.python.org/3/howto/free-threading-python.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

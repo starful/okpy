@@ -1,204 +1,200 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250226190445.png
+cover: /static/images/covers/python-time.png
 date: 2025-02-26
 hatena_path: /entry/2025/02/26/190532
 slug: 効率的な時間処理-python-time-ライブラリの活用法
-summary: Python 標準ライブラリの time は、時間の管理や計測を行うための便利なツールです。本記事では、time ライブラリの基本概念から実践的な使用例までを詳しく解説します。
-title: 効率的な時間処理：Python time ライブラリの活用法
+summary: timeは、少し待つ、かかった時間を測る、今の日時を表示するための標準ライブラリです。perf_counterとtimeの違い、やり直しの待ち方を、動かしたコードで説明します。
+title: Python timeの使い方｜待つ・処理時間を測る・日時を表示する
+description: Python timeの使い方を、実際に動かしたコードで解説。sleep、perf_counterで処理時間を測る方法、time.timeとの違い、strftime、秒を時分秒に変える方法、datetimeとの使い分けまで説明します。
+seo_description: Python timeの使い方を、実際に動かしたコードで解説。sleep、perf_counterで処理時間を測る方法、time.timeとの違い、strftime、秒を時分秒に変える方法、datetimeとの使い分けまで説明します。
+seo_title: Python timeの使い方｜待つ・処理時間を測る・日時を表示する
 ---
 
-# 効率的な時間処理：Python time ライブラリの活用法
+timeは、**少し待つ、かかった時間を測る、今の時刻を取る**ためのPythonの標準ライブラリです。インストールはいりません。
 
-# Python `time` ライブラリ完全ガイド
+時間を測るときは、`time.time()` ではなく **`time.perf_counter()`** を使いましょう。日付の計算や時差には、`datetime` が向いています。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250226190445.png)
+## どれを使う？
 
-Python 標準ライブラリの `time` は、時間の管理や計測を行うための便利なツールです。本記事では、`time` ライブラリの基本概念から実践的な使用例までを詳しく解説します。
+| やりたいこと | 使うもの |
+| :--- | :--- |
+| 少し待つ | `time.sleep()` |
+| かかった時間を測る | `time.perf_counter()` |
+| 今の時刻を数字で取る | `time.time()` |
+| 明日の日付や時差を計算する | `datetime` |
+| 短いコードの速さを比べる | `timeit` |
 
-## 1. `time` ライブラリの概要
-
-- `time` は時刻の取得、フォーマット、処理時間の測定などに使用される標準ライブラリです。
-- UNIX 時間（エポックタイム）を基準とした時間管理が可能です。
-- 時間待機（スリープ）や高精度な時間計測もサポートしています。
-
-### **インストール方法**
-`time` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import time
-```
-
----
-
-## 2. 主な機能と使用例
-
-### (1) 現在の時刻の取得
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 少し待つ
 
 ```python
 import time
 
-# 現在の時刻（エポック秒）を取得
-print("現在の時刻（UNIX時間）:", time.time())
-
-# 現在のローカル時間を取得
-print("現在のローカル時間:", time.localtime())
-
-# 読みやすい形式で取得
-print("フォーマット済み時間:", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()))
+print("開始")
+time.sleep(1.5)
+print("1.5秒たちました")
 ```
 
-**使用例:**
-データのログにタイムスタンプを追加するときに活用できます。
+`sleep()` に入れる数字は秒です。0.1秒なら `time.sleep(0.1)` と書きます。パソコンの状態によって、少し長くなることがあります。
 
----
+`asyncio` を使うプログラムでは、`time.sleep()` の代わりに `await asyncio.sleep()` を使います。`time.sleep()` は、ほかの仕事も止めてしまいます。
 
-### (2) 時間のフォーマットと解析
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## かかった時間を測る
 
 ```python
-import time
+start = time.perf_counter()
 
-# 文字列から時間オブジェクトに変換
-str_time = "2025-02-25 15:30:00"
-time_obj = time.strptime(str_time, "%Y-%m-%d %H:%M:%S")
-print("変換後の時間オブジェクト:", time_obj)
+total = sum(range(1_000_000))
 
-# 時間オブジェクトをUNIX時間に変換
-epoch_time = time.mktime(time_obj)
-print("UNIX時間:", epoch_time)
+seconds = time.perf_counter() - start
+print(f"{seconds:.4f}秒")
 ```
 
-**使用例:**
-API から受け取った日付文字列をプログラムで扱いやすい形式に変換できます。
+表示される秒数は、パソコンによって違います。
 
----
+`time.time()` は、パソコンの時計が直されると、急に進んだり戻ったりします。`perf_counter()` は時間を測るための時計なので、戻りません。
 
-### (3) 時間のスリープ（遅延処理）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### 待った時間と計算した時間を分ける
 
 ```python
-import time
-
-print("3秒待機中...")
-time.sleep(3)
-print("待機終了！")
+wall = time.perf_counter()
+cpu = time.process_time()
+time.sleep(1)
+print(f"全体: {time.perf_counter() - wall:.1f}秒")
+print(f"計算: {time.process_time() - cpu:.1f}秒")
 ```
 
-**使用例:**
-一定時間ごとにデータを取得するスクレイピングや、自動化スクリプトでの待機時間に利用できます。
+```text
+全体: 1.0秒
+計算: 0.0秒
+```
 
----
+`process_time()` は、待っている時間を入れません。遅い理由が「計算」なのか「待ち」なのかを考える手がかりになります。
 
-### (4) 高精度な時間計測
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 今の日時を表示する
 
 ```python
-import time
+now = time.time()
+print(now)
 
-start_time = time.perf_counter()
-
-# 例として0.5秒待機
-time.sleep(0.5)
-
-end_time = time.perf_counter()
-print("処理時間:", end_time - start_time, "秒")
+text = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+print(text)
 ```
 
-**使用例:**
-関数やアルゴリズムの処理時間を測定する際に使用できます。
+`time.time()` の数字は、1970年1月1日0時（世界の基準時刻）から何秒たったかを表します。
 
----
+| 記号 | 意味 | 例 |
+| :--- | :--- | :--- |
+| `%Y` | 年 | 2026 |
+| `%m` | 月 | 12 |
+| `%d` | 日 | 31 |
+| `%H` | 時 | 09 |
+| `%M` | 分 | 05 |
+| `%S` | 秒 | 07 |
 
-### (5) タイムゾーン情報の取得
+`%m`（月）と `%M`（分）は、間違えやすいので注意しましょう。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 秒を「時:分:秒」に変える
 
 ```python
-import time
+def to_text(seconds):
+    hours, rest = divmod(int(seconds), 3600)
+    minutes, sec = divmod(rest, 60)
+    return f"{hours}:{minutes:02d}:{sec:02d}"
 
-print("タイムゾーンのオフセット:", time.timezone)
-print("夏時間のオフセット:", time.altzone)
-print("夏時間の適用状況:", time.daylight)
+print(to_text(3725))
+print(to_text(90000))
 ```
 
-**使用例:**
-異なる地域の時刻を扱う際に、タイムゾーンの補正を行うのに利用できます。
+```text
+1:02:05
+25:00:00
+```
 
----
+`time.gmtime()` を使って変える方法もよく紹介されますが、24時間を超えると0時に戻ります。長い時間には、上の方法を使いましょう。
 
-### (6) 経過時間の測定
+## 失敗したら、少し待ってやり直す
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+通信は、少し待つと成功することがあります。待つ時間をだんだん長くします。
 
 ```python
-import time
+def retry(action, times=3, wait=0.5):
+    for i in range(times):
+        try:
+            return action()
+        except ConnectionError:
+            if i == times - 1:
+                raise
+            time.sleep(wait * 2 ** i)   # 0.5秒、1秒と長くする
 
-def heavy_process():
-    time.sleep(2)
+answers = iter([ConnectionError(), ConnectionError(), "成功"])
 
-start = time.time()
-heavy_process()
-end = time.time()
-print("処理時間:", end - start, "秒")
+def sample():
+    result = next(answers)
+    if isinstance(result, Exception):
+        raise result
+    return result
+
+print(retry(sample))
 ```
 
-**使用例:**
-処理のパフォーマンス測定や最適化のために使用できます。
+3回目も失敗したら、エラーを隠さずに出します。本当のサイトで使うときは、相手が決めた回数や待ち時間を守ってください。
 
----
+## 時差を扱う
 
-### (7) UTC 時間の取得
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`datetime` と `zoneinfo` を使います。
 
 ```python
-import time
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-print("現在のUTC時間:", time.gmtime())
-print("フォーマット済みUTC時間:", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+tokyo = datetime(2026, 12, 31, 9, 0, tzinfo=ZoneInfo("Asia/Tokyo"))
+print(tokyo.astimezone(ZoneInfo("America/New_York")))
 ```
 
-**使用例:**
-グローバルな時刻を扱う際に UTC を基準にすることで、時差を考慮せずに処理できます。
+```text
+2026-12-30 19:00:00-05:00
+```
 
----
+日本の12月31日9時は、ニューヨークでは12月30日19時です。Windowsで場所の名前が見つからないときは、`pip install tzdata` を試します。
 
-### (8) 秒数を時間・分・秒に変換
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 短いコードの速さを比べる
 
 ```python
-import time
+import timeit
 
-seconds = 3661
-formatted_time = time.strftime("%H:%M:%S", time.gmtime(seconds))
-print("変換後の時間:", formatted_time)
+seconds = timeit.timeit("sorted(data)", setup="data = list(range(1000, 0, -1))", number=1000)
+print(f"1回あたり {seconds / 1000 * 1_000_000:.1f} マイクロ秒")
 ```
 
-**使用例:**
-秒数データを見やすい形式に変換する際に使用できます。
+1回だけ測ると、たまたま速いことも遅いこともあります。`timeit` は何回も動かすので、比べやすくなります。
 
----
+## よくある質問
 
-## 3. `time` vs `datetime` の比較
+### 毎日決まった時間に動かせますか？
 
-| 機能                | `time` ライブラリ | `datetime` ライブラリ |
-|------------------|---------------|-----------------|
-| UNIX 時間の取得      | ✅ | ✅ |
-| ローカル時間の取得    | ✅ | ✅ |
-| 時間のフォーマット変換 | ✅ | ✅ |
-| 高精度な時間計測    | ✅ | ❌ |
-| タイムゾーンの管理   | ❌ | ✅ |
+`sleep()` でずっと待つより、Windowsのタスクスケジューラや、MacとLinuxのcronなどを使うほうが確実です。
 
----
+### `perf_counter()` の数字は何時を表しますか？
+
+時刻は表しません。2回測って、**引き算した結果**だけに意味があります。
+
+### ミリ秒で表示するには？
+
+秒を1,000倍します。`print(f"{seconds * 1000:.1f} ms")` と書きます。
+
+### サーバーと自分のパソコンで時間が違います
+
+場所の設定が違うことが多いです。保存するときは世界の基準時刻（UTC）にし、見せるときに日本時間に変えると間違いが減ります。
 
 ## まとめ
-Python の `time` ライブラリは、時間関連の処理を簡単に実装するための強力なツールです。ログのタイムスタンプ管理、処理時間の測定、スリープ処理など、さまざまな用途に活用できます。Python プログラムの時間管理にぜひ活用してください！ 🚀
+
+**待つなら `sleep()`、測るなら `perf_counter()`、日付や時差なら `datetime`** と覚えましょう。まず自分のコードの前後に `perf_counter()` を入れて、どこが遅いかを調べてみてください。
+
+## 参考にした資料
+
+- [Python公式：time](https://docs.python.org/ja/3/library/time.html)
+- [Python公式：zoneinfo](https://docs.python.org/ja/3/library/zoneinfo.html)
+- [Python公式：timeit](https://docs.python.org/ja/3/library/timeit.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

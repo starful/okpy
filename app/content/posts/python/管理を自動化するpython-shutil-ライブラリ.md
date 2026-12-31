@@ -1,216 +1,201 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250314163344.png
+cover: /static/images/covers/python-shutil.png
 date: 2025-03-14
 hatena_path: /entry/2025/03/14/163414
 slug: 管理を自動化するpython-shutil-ライブラリ
-summary: Python 標準ライブラリの shutil は、ファイルやディレクトリの操作を簡単に行うためのツールを提供します。本記事では、shutil の主要な機能とその活用方法について詳しく解説します。
-title: 【実践解説】Python shutil 完全ガイド｜15個のコード例でファイル操作を自動化
-description: Python shutil の完全ガイド。初心者から上級者向けの15個の実践的なコード例で、ファイル操作・ディレクトリ管理を習得。
-seo_title: 【実践解説】Python shutil 完全ガイド｜15個のコード例でファイル操作を自動化
-seo_description: Python shutil を初心者から上級者向けまで完全解説。15個のコード例で、ファイル操作・ディレクトリ管理・バックアップを自動化。
+summary: shutilは、ファイルやフォルダのコピー、移動、削除、圧縮ができるPythonの標準ライブラリです。安全に使う方法とバックアップの例を、動かしたコードで説明します。
+title: Python shutilの使い方｜コピー・移動・削除・圧縮とバックアップの例
+description: Python shutilの使い方を、実際に動かしたコードで解説。copy2とcopytree、move、rmtreeを安全に使う方法、ZIPの作成と展開、バックアップの自動化、よくあるエラーまで説明します。
+seo_title: Python shutilの使い方｜コピー・移動・削除・圧縮とバックアップの例
+seo_description: Python shutilの使い方を、実際に動かしたコードで解説。copy2とcopytree、move、rmtreeを安全に使う方法、ZIPの作成と展開、バックアップの自動化、よくあるエラーまで説明します。
 ---
 
+shutilは、**ファイルやフォルダをまとめてコピー、移動、削除、圧縮する**ためのPythonの標準ライブラリです。インストールはいりません。
 
+一番気をつけるのは `rmtree()` です。**ごみ箱に入らず、すぐに消えます。** 最初は練習用のフォルダで試しましょう。
 
+## よく使う命令
 
-# 管理を自動化するPython shutil ライブラリ
+| やりたいこと | 命令 |
+| :--- | :--- |
+| ファイルをコピー | `shutil.copy2()` |
+| フォルダをコピー | `shutil.copytree()` |
+| 移動、名前を変える | `shutil.move()` |
+| フォルダを消す | `shutil.rmtree()` |
+| ZIPにする | `shutil.make_archive()` |
+| ZIPを開く | `shutil.unpack_archive()` |
 
-# Python `shutil` ライブラリ完全ガイド
+## 練習用のフォルダを作る
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250314163344.png)
-
-Python 標準ライブラリの `shutil` は、ファイルやディレクトリの操作を簡単に行うためのツールを提供します。本記事では、`shutil` の主要な機能とその活用方法について詳しく解説します。
-
-## 1. `shutil` ライブラリの概要
-
-- `shutil` は、ファイルやディレクトリのコピー、移動、削除などの操作を簡単に行うための標準ライブラリです。
-- OS に依存せずに動作し、シンプルな API でファイル管理を実現できます。
-- バックアップや一時ファイルの操作、自動化スクリプトに役立ちます。
-
-### **インストール方法**
-`shutil` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+次のコードは、今いる場所に `shutil_test` というフォルダを作ります。この後の例は、上から順に続けて動かしてください。
 
 ```python
-import shutil
+from pathlib import Path
+
+base = Path("shutil_test")
+(base / "data" / "img").mkdir(parents=True, exist_ok=True)
+(base / "data" / "memo.txt").write_text("メモ", encoding="utf-8")
+(base / "data" / "old.tmp").write_text("いらないファイル", encoding="utf-8")
+(base / "data" / "img" / "photo.txt").write_text("写真の代わり", encoding="utf-8")
 ```
 
----
-
-## 2. 主な機能と使用例
-
-### (1) ファイルのコピー（`copy`, `copy2`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## ファイルをコピーする
 
 ```python
 import shutil
 
-shutil.copy("source.txt", "destination.txt")  # 内容のみコピー
-shutil.copy2("source.txt", "destination2.txt")  # メタデータもコピー
+shutil.copy2(base / "data" / "memo.txt", base / "memo_copy.txt")
+print((base / "memo_copy.txt").exists())
 ```
 
-**使用例:**
-ファイルをコピーし、バックアップやファイル管理を簡単に行う。
+コピーの命令は、残す情報が違います。
 
----
+| 命令 | コピーするもの |
+| :--- | :--- |
+| `copyfile()` | 中身だけ |
+| `copy()` | 中身と、読む・書く権限 |
+| `copy2()` | 上の2つと、更新日時など |
 
-### (2) ディレクトリのコピー（`copytree`）
+迷ったら `copy2()` を使いましょう。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+同じ名前のファイルがあると、**確認なしで上書き**します。残したいときは、先に調べます。
 
 ```python
-import shutil
-
-shutil.copytree("source_dir", "destination_dir")
+target = base / "memo_copy.txt"
+if target.exists():
+    print("同じ名前があるので、コピーしません")
+else:
+    shutil.copy2(base / "data" / "memo.txt", target)
 ```
 
-**使用例:**
-ディレクトリ全体をコピーして、フォルダのバックアップを作成する。
+## フォルダをコピーする
 
----
-
-### (3) ファイルの移動・名前変更（`move`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+いらないファイルを除いてコピーできます。
 
 ```python
-import shutil
-
-shutil.move("old_name.txt", "new_name.txt")
-shutil.move("file.txt", "backup_folder/")
+shutil.copytree(
+    base / "data",
+    base / "backup",
+    ignore=shutil.ignore_patterns("*.tmp"),
+    dirs_exist_ok=True,
+)
+print(sorted(p.name for p in (base / "backup").rglob("*")))
 ```
 
-**使用例:**
-ファイルの整理や、データの移動を簡単に行う。
+```text
+['img', 'memo.txt', 'photo.txt']
+```
 
----
+`dirs_exist_ok=True` を付けると、コピー先がすでにあってもエラーになりません。同じ名前のファイルは上書きされ、**コピー先にだけあるファイルは残ります**。
 
-### (4) ディレクトリの削除（`rmtree`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 移動する・名前を変える
 
 ```python
-import shutil
-
-shutil.rmtree("folder_to_delete")
+(base / "done").mkdir(exist_ok=True)
+new_path = shutil.move(base / "memo_copy.txt", base / "done" / "memo_2026.txt")
+print(Path(new_path).name)
 ```
 
-**使用例:**
-不要になったディレクトリを一括削除する。
+移動先に同じ名前のファイルがあると、上書きされることがあります。大切なファイルは、先に `exists()` で調べましょう。
 
----
+## フォルダを安全に消す
 
-### (5) ディスク容量の取得（`disk_usage`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`rmtree()` は、中のファイルも全部消します。元に戻せません。消してよい場所の中にあるかを確かめてから使います。
 
 ```python
-import shutil
+folder = (base / "backup").resolve()
+allowed = base.resolve()
 
-usage = shutil.disk_usage("/")
-print(f"合計: {usage.total} バイト")
-print(f"使用済み: {usage.used} バイト")
-print(f"空き容量: {usage.free} バイト")
+if folder.is_dir() and folder != allowed and allowed in folder.parents:
+    shutil.rmtree(folder)
+    print("消しました")
+else:
+    print("安全のため、消しません")
 ```
 
-**使用例:**
-ディスクの空き容量を確認し、ファイル操作を適切に管理する。
+ファイルを1つだけ消すときは、`Path("名前").unlink()` を使います。
 
----
-
-### (6) シンボリックリンクの作成（`symlink`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## ZIPにする・開く
 
 ```python
-import os
+archive = shutil.make_archive(base / "data_backup", "zip", root_dir=base / "data")
+print(Path(archive).name)
 
-os.symlink("source.txt", "symlink.txt")
+shutil.unpack_archive(archive, base / "opened")
+print(sorted(p.name for p in (base / "opened").iterdir()))
 ```
 
-**使用例:**
-シンボリックリンクを作成し、元ファイルを変更せずに別の名前で参照できるようにする。
+`make_archive()` には、`.zip` を付けない名前を書きます。後ろの `.zip` は自動で付きます。
 
----
+知らない人からもらった圧縮ファイルは、中身を確かめずに開かないでください。`.tar` のファイルを開くときは、`filter="data"` を付けると、危ない場所への書き込みなどを防ぎやすくなります。ZIPには `filter` を付けられず、エラーになります。
 
-### (7) 一時ディレクトリの作成（`mkdtemp`）
+## 例：バックアップを3つだけ残す
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+フォルダを日付の付いたZIPにし、古いものを消します。
 
 ```python
-import tempfile
+from datetime import datetime
 
-temp_dir = tempfile.mkdtemp()
-print(f"作成された一時ディレクトリ: {temp_dir}")
+name = datetime.now().strftime("backup_%Y%m%d_%H%M%S")
+result = shutil.make_archive(base / name, "zip", root_dir=base / "data")
+
+backups = sorted(base.glob("backup_*.zip"))
+for old in backups[:-3]:   # 新しい3つを残す
+    old.unlink()
+print("保存:", Path(result).name, "残り:", len(list(base.glob("backup_*.zip"))))
 ```
 
-**使用例:**
-プログラム実行時に一時ディレクトリを作成し、不要になったら削除できる。
+消すのは、名前が `backup_` で始まるZIPだけです。自分のフォルダで使う前に、`old.unlink()` を `print(old)` に変えて、消えるファイルを確かめましょう。
 
----
+同じパソコンの中のコピーだけでは、パソコンが壊れたときに困ります。大切なデータは、別の場所にも置いてください。
 
-### (8) ファイルシステムの情報取得（`which`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 空き容量を調べる
 
 ```python
-import shutil
-
-python_path = shutil.which("python")
-print(f"Python の実行パス: {python_path}")
+total, used, free = shutil.disk_usage(".")
+print(f"空き容量: {free / 1024**3:.1f} GB")
 ```
 
-**使用例:**
-特定のプログラムの実行パスを検索し、利用可能かを確認する。
+## よくあるエラー
 
----
+### `FileExistsError`
 
-### (9) ディレクトリの作成と削除（`mkdir` & `rmdir`）
+`copytree()` のコピー先がすでにあります。中にまとめてよいなら `dirs_exist_ok=True` を付けます。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### `FileNotFoundError`
 
-```python
-import os
+場所か名前が違います。`print(Path.cwd())` で、今いる場所を確かめましょう。コピー先のフォルダがないときも起こります。
 
-os.mkdir("new_folder")
-os.rmdir("new_folder")
-```
+### `PermissionError`
 
-**使用例:**
-新しいディレクトリを作成し、不要になったら削除する。
+ファイルをほかのアプリが開いているか、変える権限がありません。無理に権限を変えず、まずアプリを閉じて試します。
 
----
+### `SameFileError`
 
-### (10) ファイルの圧縮（`make_archive`）
+コピー元とコピー先が同じファイルです。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## よくある質問
 
-```python
-import shutil
+### osやpathlibとの違いは？
 
-shutil.make_archive("backup", "zip", "source_dir")
-```
+`pathlib` は、場所を表し、1つのファイルを調べたり作ったりするのに便利です。`shutil` は、フォルダごとのコピーや圧縮のような大きな作業に使います。一緒に使うことが多いです。
 
-**使用例:**
-ディレクトリを ZIP 形式に圧縮し、バックアップや配布用に活用する。
+### ごみ箱に入れることはできますか？
 
----
+shutilではできません。ごみ箱を使いたいときは、`send2trash` という別のライブラリがあります。
 
-## 3. `shutil` の主な機能
+### 毎日自動で動かせますか？
 
-| 機能                 | 説明 |
-|------------------|------|
-| `copy`          | ファイルをコピー（メタデータなし） |
-| `copy2`         | ファイルをコピー（メタデータ付き） |
-| `copytree`      | ディレクトリを再帰的にコピー |
-| `move`          | ファイル・ディレクトリを移動 |
-| `rmtree`        | ディレクトリを削除 |
-| `disk_usage`    | ディスクの使用状況を取得 |
-
----
+できます。Windowsはタスクスケジューラ、MacやLinuxはcronなどを使います。先に手で動かし、結果を確かめましょう。
 
 ## まとめ
-Python の `shutil` ライブラリを活用すると、ファイルやディレクトリの管理を簡単に自動化できます。バックアップ、整理、削除、ディスク容量の確認など、多くの用途に対応できるので、ぜひ `shutil` を活用して効率的なファイル管理を実現しましょう！ 🚀
+
+**コピーは `copy2()`、フォルダは `copytree()`、消す前には場所を確かめる**。この3つを守れば、毎日のファイル整理を安全に自動化できます。
+
+## 参考にした資料
+
+- [Python公式：shutil](https://docs.python.org/ja/3/library/shutil.html)
+- [Python公式：pathlib](https://docs.python.org/ja/3/library/pathlib.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。
