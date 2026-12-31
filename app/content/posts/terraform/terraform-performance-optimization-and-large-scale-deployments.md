@@ -5,286 +5,192 @@ category: terraform
 slug: terraform-performance-optimization-and-large-scale-deployments
 summary: 'Terraformはインフラをコードで管理するデファクトスタンダードのツールですが、管理対象リソースが数百、数千規模に増えると`plan`や`apply`の実行時間が急激に悪化し、stateファイルの肥大化やチーム間のコンフリクトなど、小規模環境では顕在化しなかった問題が次々と表面化します。本記事では、Terra…'
 lang: ja
+cover: /static/images/covers/terraform-performance.png
 ---
 
-# Terraformパフォーマンス最適化と大規模デプロイメント実践ガイド
+Terraformの `plan` が遅いときは、**1つのstateに入っているものを減らす**のが一番の直し方です。
 
-## はじめに
+stateは、Terraformが「今、何を管理しているか」を書いておくファイルです。中身が多いほど、クラウドに確かめる回数が増えます。
 
-Terraformはインフラをコードで管理するデファクトスタンダードのツールですが、管理対象リソースが数百、数千規模に増えると`plan`や`apply`の実行時間が急激に悪化し、stateファイルの肥大化やチーム間のコンフリクトなど、小規模環境では顕在化しなかった問題が次々と表面化します。本記事では、Terraformを大規模環境で運用する際に直面するパフォーマンス上の課題と、その解決策を体系的に整理します。AWS・GCP・Azureいずれのクラウドでも共通する考え方を中心に、具体的なHCLサンプルとともに解説します。
+## 遅い原因と直し方
 
-## 大規模運用で起こりがちな問題
+| 原因 | 先に試すこと |
+| :--- | :--- |
+| 1つのstateに多く入っている | stateを分ける |
+| 変わらないものまで毎回確かめる | `-minimal-refresh` を試す |
+| クラウドのAPIに断られる | 並列の数を下げる |
+| `data` が多い | 同じものを1回だけ読む |
+| `init` が遅い | プラグインを保存して使い回す |
 
-Terraformのパフォーマンス劣化は主に以下の要因から生じます。
+## まず時間を測る
 
-- **単一stateファイルへのリソース集約**：数百リソースを1つのstateで管理すると、`plan`実行時に全リソースのリフレッシュ処理が走り、数分〜数十分かかるようになります。
-- **モジュールの過度なネスト**：モジュールを何層にも重ねると、依存関係グラフの解決コストが増大します。
-- **プロバイダAPIのレートリミット**：AWSやGCPのAPIは呼び出し回数に制限があり、並列度を上げすぎるとスロットリングでエラーになります。
-- **不要なdata sourceの多用**：`data`ブロックは毎回APIを叩くため、大量に使うとplan時間に直結します。
+直す前に、数と時間を見ます。
 
-これらを踏まえ、次章以降で具体的な対策を見ていきます。
+```sh
+terraform state list | wc -l
+time terraform plan
+```
 
-## 1. stateファイルの分割戦略
+「何個を超えたら遅い」という決まった数はありません。クラウドの種類や通信の速さで変わるので、直す前と後を同じ条件で比べましょう。
 
-最も効果が大きいのが**stateの分割**です。1つの巨大なstateにすべてのリソースを詰め込むのではなく、機能単位・環境単位・チーム単位でstateを分けることで、`plan`の対象リソース数を減らし、実行時間を大幅に短縮できます。
+## stateを分ける
 
-### 分割の考え方
+変える回数と担当者が違うものを分けます。
 
-- **環境ごと**（dev / staging / prod）
-- **レイヤーごと**（ネットワーク基盤 / データベース / アプリケーション）
-- **チームの責任範囲ごと**（プラットフォームチーム / プロダクトチーム）
+- **ネットワーク**：あまり変えない
+- **データベース**：慎重に変える
+- **アプリ**：よく変える
+
+本番と開発も、別のstateにします。アプリを直すときに、データベースまで確かめずにすみます。
+
+### S3に置く設定
 
 ```hcl
-# backend.tf (network/ ディレクトリ)
 terraform {
   backend "s3" {
-    bucket         = "okpy-tfstate"
-    key            = "network/terraform.tfstate"
-    region         = "ap-northeast-1"
-    dynamodb_table = "terraform-locks"
-    encrypt        = true
+    bucket       = "example-terraform-state"
+    key          = "network/terraform.tfstate"
+    region       = "ap-northeast-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
-```hcl
-# backend.tf (app/ ディレクトリ)
-terraform {
-  backend "s3" {
-    bucket         = "okpy-tfstate"
-    key            = "app/terraform.tfstate"
-    region         = "ap-northeast-1"
-    dynamodb_table = "terraform-locks"
-    encrypt        = true
-  }
-}
-```
+分ける場所ごとに `key` を変えます。
 
-state間で値を共有する場合は`terraform_remote_state`データソースを使います。
+`use_lockfile = true` は、2人が同時に変えるのを防ぐロックです。**古い記事にある `dynamodb_table` は、Terraformでは非推奨**です。今後のバージョンでなくなる予定なので、新しく作るなら `use_lockfile` を使います。
+
+ロック用のファイル（`.tflock`）を読む、書く、消す権限も必要です。S3のバージョニングもオンにしておくと、間違えたときに戻せます。
+
+### DynamoDBのロックから移す
+
+1. 全員が新しいTerraformを使っているか確かめる
+2. `use_lockfile = true` を足し、`dynamodb_table` も残す
+3. `terraform init -reconfigure` を動かす
+4. 全員とCIが新しい設定になったら、`dynamodb_table` を消す
+5. ほかで使っていないことを確かめてから、DynamoDBの表を消す
+
+2つを同時に使えるので、途中でロックがなくなる時間を作らずにすみます。
+
+### 別のstateの値を使う
 
 ```hcl
 data "terraform_remote_state" "network" {
   backend = "s3"
+
   config = {
-    bucket = "okpy-tfstate"
+    bucket = "example-terraform-state"
     key    = "network/terraform.tfstate"
     region = "ap-northeast-1"
   }
 }
 
-resource "aws_instance" "app" {
-  subnet_id = data.terraform_remote_state.network.outputs.private_subnet_id
-  # ...
-}
+# 使い方の例
+# data.terraform_remote_state.network.outputs.subnet_id
 ```
 
-state分割のトレードオフとして、リソース間の暗黙的な依存関係が見えにくくなる点には注意が必要です。分割単位は「変更頻度」と「所有者」が揃う境界を選ぶのがコツです。
+この方法では、相手のstate全体を読む権限が必要です。stateには秘密の値が入ることもあります。見せたくないときは、AWSのパラメータストアなどに必要な値だけを置きます。
 
-## 2. モジュール設計のベストプラクティス
+分けすぎると、動かす順番の管理が大変になります。最初は3つくらいから始めましょう。
 
-モジュールは再利用性を高める一方で、設計を誤るとplan時間の増大やコードの見通しの悪化を招きます。
+## 変わらないものの確認を減らす
 
-### フラットなモジュール構成を心がける
+普通の `plan` は、管理しているものをすべてクラウドに確かめます。
 
-過度なネスト（モジュールの中でモジュールを呼び、さらにその中で…という構造）は依存関係グラフを複雑にします。ルートモジュールから1〜2階層程度に抑えるのが目安です。
+Terraform 1.17からは、次の方法を使えます。
 
-```hcl
-module "vpc" {
-  source = "./modules/vpc"
-
-  cidr_block = "10.0.0.0/16"
-  azs        = ["ap-northeast-1a", "ap-northeast-1c"]
-}
-
-module "eks_cluster" {
-  source = "./modules/eks"
-
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
-}
+```sh
+terraform plan -minimal-refresh
 ```
 
-### `for_each`を活用してリソース定義を集約
+コードに変更があるものだけを確かめます。速くなりますが、**だれかが画面で直接変えた内容を見落とす**ことがあります。
 
-同種のリソースを大量に作る場合、`count`より`for_each`の方が安全です。`count`はインデックスに依存するため、リストの途中要素を削除すると他のリソースが再作成される危険があります。
+`-refresh=false` は、確認をすべてやめます。さらに見落としやすいので、原因を調べるときだけにしましょう。
 
-```hcl
-variable "buckets" {
-  type = map(object({
-    versioning = bool
-  }))
-}
+どちらを使う場合も、1日に1回などは普通の `plan` を動かすと安全です。プロバイダーのバージョンを上げるときも、普通の `plan` を使います。
 
-resource "aws_s3_bucket" "this" {
-  for_each = var.buckets
-  bucket   = "okpy-${each.key}"
-}
+## 並列の数を変える
 
-resource "aws_s3_bucket_versioning" "this" {
-  for_each = { for k, v in var.buckets : k => v if v.versioning }
-  bucket   = aws_s3_bucket.this[each.key].id
+Terraformは、最初の設定では同時に10個まで進めます。
 
-  versioning_configuration {
-    status = "Enabled"
-  }
-}
+```sh
+terraform plan -parallelism=5
+terraform plan -parallelism=20
 ```
 
-### モジュールのバージョン固定
+APIから「回数が多すぎる」と断られるなら下げます。余裕があるなら少しずつ上げます。大きな数にすれば必ず速くなるわけではありません。
 
-Terraform Registryやgitリポジトリからモジュールを読み込む場合は、バージョンを必ず固定します。固定しないとCI環境ごとに異なるバージョンが取得され、意図しない差分が発生します。
-
-```hcl
-module "vpc" {
-  source  = "terraform-aws-modules/vpc/aws"
-  version = "5.8.1"
-  # ...
-}
-```
-
-## 3. plan/applyの並列度とタイムアウト調整
-
-Terraformはデフォルトで最大10個のリソースを並列に処理します(`-parallelism`)。大規模環境ではこの値がボトルネックにも、逆にAPIスロットリングの原因にもなり得ます。
-
-```bash
-# 並列度を上げてplan/apply時間を短縮(APIレートリミットに注意)
-terraform apply -parallelism=30
-
-# プロバイダ側のレートリミットが厳しい場合は逆に下げる
-terraform apply -parallelism=5
-```
-
-プロバイダブロックでリトライ設定を明示的に行うことで、スロットリングによる一時的なエラーを吸収できます。
+AWSでは、断られたときのやり直し方も設定できます。
 
 ```hcl
 provider "aws" {
-  region = "ap-northeast-1"
-
+  region      = "ap-northeast-1"
   retry_mode  = "adaptive"
-  max_retries = 25
+  max_retries = 10
 }
 ```
 
-GCPやAzureのプロバイダにも同様のリトライ・タイムアウト設定があります。GCPプロバイダでは`request_timeout`、Azureプロバイダでは各リソースブロック内の`timeouts`ブロックで調整可能です。
+## -targetを毎日使わない
 
-```hcl
-resource "azurerm_kubernetes_cluster" "this" {
-  # ...
-  timeouts {
-    create = "60m"
-    update = "60m"
-    delete = "30m"
-  }
-}
+```sh
+terraform plan -target=module.app
 ```
 
-## 4. `-target`と部分applyの使い所
+`-target` は一部だけを変える方法です。公式でも、間違いを直すときなど**特別な場合だけ**使うように説明しています。
 
-大規模state全体のplanに時間がかかる場合、緊急対応として`-target`オプションで特定リソースのみを対象にできます。ただし、これは恒常的な運用手段ではなく、あくまで一時的な回避策として使うべきです。依存関係グラフの一部だけを評価するため、他リソースとの整合性が崩れるリスクがあります。
+毎回使わないと遅い場合は、stateを分ける合図です。詳しくは[-targetの記事](/blog/terraform-plan-with-target-flag-scoped-apply-risks-and-rollback-strategies)を見てください。
 
-```bash
-terraform apply -target=module.app.aws_ecs_service.main
+一部を除く `-exclude` は、OpenTofuの機能です。Terraformの `plan` の説明にはありません。
+
+## initを速くする
+
+プロバイダーのプラグインを1か所に保存し、ほかのフォルダでも使います。
+
+```sh
+mkdir -p "$HOME/.terraform.d/plugin-cache"
+export TF_PLUGIN_CACHE_DIR="$HOME/.terraform.d/plugin-cache"
+terraform init
 ```
 
-恒常的な解決策は前述のstate分割です。`-target`を日常的に使わざるを得ない状況は、state分割の見直しシグナルと捉えましょう。
+同じ保存場所を使って、複数の `init` を同時に動かさないでください。
 
-## 5. `data`ソースの削減とキャッシュ戦略
+`.terraform.lock.hcl` はGitに入れます。みんなとCIが同じバージョンのプロバイダーを使えます。
 
-`data`ブロックはリフレッシュのたびにAPI呼び出しが発生します。同じ情報を何度も参照する場合は、値をローカル変数やoutputに一度だけ格納し、再利用する設計に変えるとplan時間を削減できます。
+## CIでは変わった場所だけを動かす
 
-```hcl
-# 悪い例: 複数箇所で同じdata sourceを呼び出す
-data "aws_ami" "latest" {
-  most_recent = true
-  owners      = ["amazon"]
-  filter {
-    name   = "name"
-    values = ["amzn2-ami-hvm-*-x86_64-gp2"]
-  }
-}
+- `network` を変えたら、`network` とその値を使う場所を確かめる
+- `app` だけなら、`app` だけを確かめる
+- 共通のモジュールを変えたら、使っている場所をすべて確かめる
 
-# 良い例: ルートで一度だけ解決し、モジュールにはoutputとして渡す
-module "app" {
-  source = "./modules/app"
-  ami_id = data.aws_ami.latest.id
-}
-```
+同じstateの `apply` は、1つずつ動かします。保存したplanのファイルには秘密の値が入ることがあるので、だれでも見られる場所に置かないでください。
 
-## 6. state操作コマンドの活用
+## よくある質問
 
-大規模stateの運用では、`terraform state`サブコマンドの理解が欠かせません。
+### stateを分けると、サーバーは作り直されますか？
 
-```bash
-# リソースの一覧を確認(全体planより高速)
-terraform state list
+正しく移せば、作り直しません。先にstateの控えを取り、移した後の `plan` に「削除」や「作成」が出ないことを確かめます。出たら `apply` しないで調べます。
 
-# 特定リソースだけの情報を取得
-terraform state show aws_instance.app
+### countとfor_eachで速さは変わりますか？
 
-# リソースをstate間で移動(分割時に有用)
-terraform state mv aws_instance.app module.app.aws_instance.main
+速さよりも安全さが違います。`count` は番号で覚えるので、途中を消すと後ろがずれます。名前で分けられるものには `for_each` が向いています。
 
-# 誤ってインポートされたリソースを削除(実体は削除しない)
-terraform state rm aws_instance.orphan
-```
+### ワークスペースを分けるだけでもよいですか？
 
-`terraform import`や`state mv`は、既存のリソースをTerraform管理下に移す際やstateを再編成する際に頻出します。大規模移行では`terraform plan -generate-config-out`(Terraform 1.5以降)を使うと、既存リソースからHCLコードを自動生成でき、手作業を大幅に削減できます。
-
-## 7. CI/CDでの実行時間短縮
-
-CIパイプラインでは、変更のあったディレクトリのみを対象にplan/applyを実行する仕組みが有効です。GitHub Actionsを例にすると、`paths`フィルタやworking-directoryのマトリクス化で実現できます。
-
-```yaml
-jobs:
-  terraform:
-    strategy:
-      matrix:
-        stack: [network, database, app]
-    steps:
-      - uses: actions/checkout@v4
-      - name: Terraform Plan
-        working-directory: ./environments/${{ matrix.stack }}
-        run: terraform plan -out=tfplan
-```
-
-加えて、プロバイダプラグインのダウンロードをCIキャッシュに含めることで、`terraform init`の時間を短縮できます。
-
-```yaml
-      - uses: actions/cache@v4
-        with:
-          path: |
-            .terraform
-            .terraform.lock.hcl
-          key: terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
-```
-
-## クラウドプロバイダごとの留意点
-
-- **AWS**：APIレートリミットはサービスごとに異なり、特にIAMやRoute53は制限が厳しめです。`aws_iam_role`などを大量に`for_each`で生成する場合は並列度を抑えるか、リトライ設定を強めに設定します。
-- **GCP**：プロジェクト単位でAPIクォータが管理されるため、複数プロジェクトにまたがる大規模構成ではstateをプロジェクト単位で分割するのが自然です。
-- **Azure**：リソースグループ単位での操作が基本となるため、stateもリソースグループ境界に合わせて分割すると、権限管理(RBAC)とも整合しやすくなります。
-
-いずれのクラウドでも共通するのは、「APIの制限単位」と「state・モジュールの分割単位」を一致させることが、パフォーマンスと運用性の両立につながるという点です。
-
-## 注意点・アンチパターン
-
-- **巨大な単一stateの放置**：後から分割しようとすると`state mv`の作業量が膨大になります。プロジェクト初期から分割方針を決めておくのが得策です。
-- **`count`の乱用によるリソース再作成事故**：リストの順序変更で無関係なリソースが削除・再作成されることがあります。`for_each`をデフォルトの選択肢にしましょう。
-- **ロックファイルの不整合**：`.terraform.lock.hcl`をコミットし忘れると、CIとローカルでプロバイダバージョンがずれ、予期しない差分が発生します。
-- **リモートバックエンドのロック未設定**：DynamoDBやCloud Storageのロック機構を設定しないと、複数人が同時にapplyしてstateが破損するリスクがあります。
-- **secretsの平文管理**：state自体に機密情報が平文で残ることがあるため、暗号化(`encrypt = true`)とアクセス制御を必ず設定してください。
-
-## FAQ
-
-**Q1. planの実行時間が長すぎます。まず何を確認すべきですか？**
-A. まず`terraform state list`でリソース数を確認してください。数百を超えている場合はstate分割が最優先の対策です。次に`data`ブロックの数と、不要なリフレッシュが発生していないかを確認します。`-refresh=false`で一時的に切り分けるのも診断に有効です。
-
-**Q2. state分割後、リソース間の依存関係はどう管理すればよいですか？**
-A. `terraform_remote_state`データソースでoutputを参照するのが基本パターンです。ただし依存が複雑になりすぎる場合は、Terraform CloudやSpacelift、Atlantisなどのオーケストレーションツールでstack間の実行順序を管理する方法も検討してください。
-
-**Q3. `-target`を使わずに大規模applyの影響範囲を絞る方法はありますか？**
-A. state分割に加えて、`terraform plan`の差分を確認してから`apply`するワークフローを徹底することが基本です。またTerraform 1.6以降の`-exclude`オプションを使うと、特定リソースを除外した形でplan/applyを実行でき、`-target`より安全に部分適用ができます。
+stateは別になります。ただし、同じコードと同じ保存先を使います。本番と開発で権限を分けたいなら、フォルダと保存先も分けるほうが分かりやすいです。
 
 ## まとめ
 
-大規模なTerraform運用におけるパフォーマンス最適化の本質は、「stateとモジュールの境界を、変更頻度・所有者・APIレートリミットの単位に合わせて設計する」ことに尽きます。`for_each`の活用やモジュールのバージョン固定といった基本的なプラクティスを徹底しつつ、CI/CDパイプラインでの並列実行や差分検出を組み合わせることで、リソース数が増えても実用的な実行時間を維持できます。まずは現在のstateリソース数と`plan`実行時間を計測し、ボトルネックを特定するところから始めてみてください。
+1. 数と時間を測る
+2. 変える回数と担当者でstateを分ける
+3. `-minimal-refresh` と並列の数を試す
+4. 普通の `plan` も決まった間隔で動かす
+
+## 参考にした資料
+
+- [Terraform公式：plan](https://developer.hashicorp.com/terraform/cli/commands/plan)
+- [Terraform公式：S3バックエンド](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [Terraform公式：CLIの設定](https://developer.hashicorp.com/terraform/cli/config/config-file)
+- [OpenTofu公式：plan](https://opentofu.org/docs/cli/commands/plan/)
+
+※内容は2026年12月に確認しました。バージョンで機能が変わることがあるので、使う前に公式ページで確かめてください。

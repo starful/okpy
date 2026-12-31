@@ -1,73 +1,89 @@
 ---
-title: 'Terraform セキュリティスキャン実践ガイド：tfsec と Checkov で IaC を守る'
+title: Terraformの安全チェック｜tfsecの後継TrivyとCheckovの使い方
 date: 2026-08-26
 category: terraform
 slug: terraform-security-scanning-with-tfsec-and-checkov
-summary: 'Terraform でインフラをコード化(IaC)することは、再現性とレビュー可能性という大きな利点をもたらします。しかし、コードとして書かれているからこそ、誤った設定がそのまま本番環境に反映されてしまうリスクも同時に抱えています。パブリックに公開された S3 バケット、暗号化されていないディスク、過剰な IAM…'
+summary: tfsecはTrivyにまとまりました。危ない設定のTerraformをCheckovで調べた結果と、Trivyへの移り方、CIで安全に使う方法を説明します。
 lang: ja
+seo_title: Terraformの安全チェック｜tfsecの後継TrivyとCheckovの使い方
+description: Terraformの危ない設定を見つけるTrivyとCheckovを解説。tfsecからの移り方、実際に調べて直した例、例外の書き方、CIへの入れ方、2026年のTrivyの事件から学ぶ版の固定まで説明します。
+seo_description: Terraformの危ない設定を見つけるTrivyとCheckovを解説。tfsecからの移り方、実際に調べて直した例、例外の書き方、CIへの入れ方、2026年のTrivyの事件から学ぶ版の固定まで説明します。
+cover: /static/images/covers/terraform-security-scan.png
 ---
 
-# Terraform セキュリティスキャン実践ガイド：tfsec と Checkov で IaC を守る
+Terraformのコードを `apply` する前に調べると、「だれでも入れるサーバー」や「公開されたS3」を早く見つけられます。
 
-## はじめに
+**tfsecは、Trivyにまとまりました。** 今から始めるなら、**Trivy**か**Checkov**を選びましょう。
 
-Terraform でインフラをコード化(IaC)することは、再現性とレビュー可能性という大きな利点をもたらします。しかし、コードとして書かれているからこそ、誤った設定がそのまま本番環境に反映されてしまうリスクも同時に抱えています。パブリックに公開された S3 バケット、暗号化されていないディスク、過剰な IAM 権限などは、コードレビューの目視だけでは見落とされがちです。
+## どの道具を使う？
 
-こうした問題を自動的に検出するために使われるのが、静的解析(SAST for IaC)ツールである **tfsec** と **Checkov** です。本記事では、両ツールの概念、実際の HCL コード例、State ファイルの扱い、モジュール構成での注意点、そして CI への組み込み方までを実践的に解説します。
+| 道具 | 特徴 | 今から使う |
+| :--- | :--- | :--- |
+| Trivy | コンテナなども1つで調べる | おすすめ |
+| Checkov | Pythonで入る。IaCの検査が多い | おすすめ |
+| tfsec | 開発の中心がTrivyに移った | おすすめしない |
 
-## 1. 概念：なぜ IaC にセキュリティスキャンが必要か
+最初は1つで十分です。2つを使うと見つかるものは増えますが、同じ注意を2回読むことになります。
 
-Terraform のコードは「宣言」であり、`terraform apply` を実行するまでは実際のリソースに影響しません。この特性を活かし、**apply の前にコードそのものを検査する**ことで、問題を早期に、しかも低コストで修正できます。これが「シフトレフト」と呼ばれる考え方です。
+## 危ない例
 
-tfsec と Checkov はどちらも、HCL ファイル(または plan の JSON 出力)を静的に解析し、あらかじめ定義されたセキュリティルール(ポリシー)に違反していないかをチェックします。動作イメージは以下の通りです。
+次のコードを `main.tf` に書きました。S3の公開を止める設定がオフで、SSHはだれでも接続できます。**調べるためのコードなので、`apply` しないでください。**
 
-- **tfsec**: Aqua Security が開発した Go 製ツール。Terraform に特化しており、軽量・高速。近年は Trivy のサブコマンド(`trivy config`)に統合される方向に進んでいます。
-- **Checkov**: Bridgecrew(現 Prisma Cloud)が開発した Python 製ツール。Terraform だけでなく CloudFormation、Kubernetes、Dockerfile など多様な IaC 形式に対応する汎用スキャナーです。
+```hcl
+resource "aws_s3_bucket" "logs" {
+  bucket = "example-logs-20261231"
+}
 
-両者ともルールベースでリソース属性を検査し、「暗号化が有効か」「パブリックアクセスが許可されていないか」「ログが有効か」といった観点で警告を出します。
+resource "aws_s3_bucket_public_access_block" "logs" {
+  bucket                  = aws_s3_bucket.logs.id
+  block_public_acls       = false
+  block_public_policy     = false
+  ignore_public_acls      = false
+  restrict_public_buckets = false
+}
 
-## 2. インストールと基本的な使い方
+resource "aws_security_group" "web" {
+  name        = "web"
+  description = "Web server"
 
-```bash
-# tfsec のインストール(Homebrew の場合)
-brew install tfsec
+  ingress {
+    description = "SSH"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+```
 
-# Checkov のインストール(pip の場合)
+## Checkovで調べる
+
+専用の仮想環境に入れます。
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
 pip install checkov
+checkov -d . --framework terraform --compact --quiet
 ```
 
-基本的なスキャンはディレクトリを指定するだけです。
+Checkov 3.4.20で調べると、13個の注意が出ました。特に急ぐのは次の5個です。
 
-```bash
-# tfsec の実行
-tfsec ./infra
+| 番号 | 内容 |
+| :--- | :--- |
+| `CKV_AWS_24` | SSHがだれにでも開いている |
+| `CKV_AWS_53` | 新しい公開ACLを止めていない |
+| `CKV_AWS_54` | 公開するポリシーを止めていない |
+| `CKV_AWS_55` | 公開ACLを無視しない |
+| `CKV_AWS_56` | 公開バケットへのアクセスを制限しない |
 
-# Checkov の実行
-checkov -d ./infra
-```
+### 直す
 
-どちらも終了コードで CI のパス/フェイルを判定できるため、パイプラインへの組み込みが容易です。
-
-## 3. HCL 例で見る典型的な指摘事項
-
-### 3.1 パブリックアクセスを許可した S3 バケット(AWS)
+公開を止める4つの設定を `true` にし、SSHは会社の住所だけにします。
 
 ```hcl
 resource "aws_s3_bucket" "logs" {
-  bucket = "okpy-example-logs"
-}
-
-resource "aws_s3_bucket_acl" "logs_acl" {
-  bucket = aws_s3_bucket.logs.id
-  acl    = "public-read"
-}
-```
-
-上記のコードに対して、tfsec は `aws-s3-no-public-access-with-acl`、Checkov は `CKV_AWS_20` などのルールで警告を出します。修正例は以下の通りです。
-
-```hcl
-resource "aws_s3_bucket" "logs" {
-  bucket = "okpy-example-logs"
+  bucket = "example-logs-20261231"
 }
 
 resource "aws_s3_bucket_public_access_block" "logs" {
@@ -78,131 +94,152 @@ resource "aws_s3_bucket_public_access_block" "logs" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
-  bucket = aws_s3_bucket.logs.id
+resource "aws_security_group" "web" {
+  name        = "web"
+  description = "Web server"
 
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "aws:kms"
-    }
+  ingress {
+    description = "SSH from office"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = ["203.0.113.10/32"]
   }
 }
 ```
 
-### 3.2 暗号化されていないディスク(GCP)
+`203.0.113.10` は説明用の住所です。自分のものに変えてください。SSHを開けず、AWSのSession Managerを使う方法もあります。
+
+直した後は、急ぐ5個がすべて消え、注意は7個になりました。
+
+### 残った7個はどうする？
+
+別の地域へのコピー、アクセスの記録、KMSでの暗号化などです。**全部を必ず直す必要はありません。** 料金が増えるものもあります。
+
+データの大切さを見て、「直す」「今は受け入れる」を決め、理由を残しましょう。
+
+## Trivyで調べる
+
+Trivyは、[公式のインストール方法](https://trivy.dev/docs/latest/getting-started/installation/)で入れます。
+
+```sh
+trivy config .
+trivy config --severity HIGH,CRITICAL .
+```
+
+変数のファイルも渡せます。
+
+```sh
+trivy config --tf-vars dev.tfvars .
+```
+
+### tfsecから移る
+
+1. `tfsec .` を `trivy config .` に変える
+2. 両方の結果を1回だけ比べる
+3. 例外の設定を見直す
+4. CIからtfsecを消す
+
+検査の番号や結果が同じとは限りません。古い例外をそのまま信じず、1つずつ確かめてください。
+
+## 例外は理由と期限を書く
+
+広告用の画像のように、わざと公開するものもあります。Checkovでは、部品の中に書きます。
 
 ```hcl
-resource "google_compute_disk" "default" {
-  name = "okpy-disk"
-  zone = "asia-northeast1-a"
-  size = 50
+resource "aws_s3_bucket" "site" {
+  # checkov:skip=CKV_AWS_18:公開画像だけなので記録しない。2027年6月に見直す
+  bucket = "example-public-images"
 }
 ```
 
-Checkov は `CKV_GCP_37`(顧客管理鍵の未使用)などを指摘します。GCP はデフォルトで保存時暗号化が有効ですが、コンプライアンス要件によっては CMEK(Customer-Managed Encryption Key)の指定が求められることがあります。
+Trivyでは、`.trivyignore` に番号を書き、期限も付けられます。すべての検査を止めるのではなく、**1つの番号だけ**を外しましょう。
 
-```hcl
-resource "google_compute_disk" "default" {
-  name = "okpy-disk"
-  zone = "asia-northeast1-a"
-  size = 50
+## planも調べる
 
-  disk_encryption_key {
-    kms_key_self_link = google_kms_crypto_key.disk_key.id
-  }
-}
+変数や `for_each` を使うと、コードだけでは最後の値が分からないことがあります。planをJSONにして調べます。
+
+```sh
+terraform plan -out=tfplan
+terraform show -json tfplan > tfplan.json
+checkov -f tfplan.json
+trivy config tfplan.json
 ```
 
-### 3.3 過度に緩いネットワークセキュリティグループ(Azure)
+`tfplan.json` には秘密の値が入ることがあります。Gitに入れず、調べた後に消します。
 
-```hcl
-resource "azurerm_network_security_rule" "allow_ssh" {
-  name                       = "allow-ssh"
-  priority                   = 100
-  direction                  = "Inbound"
-  access                     = "Allow"
-  protocol                   = "Tcp"
-  source_port_range          = "*"
-  destination_port_range     = "22"
-  source_address_prefix      = "*"
-  destination_address_prefix = "*"
-  resource_group_name        = azurerm_resource_group.example.name
-  network_security_group_name = azurerm_network_security_group.example.name
-}
-```
+planにも限界があります。Trivyの公式は、`for_each` や `count` を使うとつながりが分からないことがあると説明しています。コードとplanの両方を調べると安心です。
 
-`source_address_prefix = "*"` は全世界からの SSH アクセスを許可してしまうため、tfsec の `azure-network-no-public-ingress` などで検出されます。踏み台サーバーの IP や社内 VPN の CIDR に限定するのが基本です。
+## CIに入れる
 
-## 4. State ファイルとの関係
-
-tfsec と Checkov は基本的に **HCL ソースコードを静的に解析**するツールであり、`terraform.tfstate` そのものをスキャン対象にするわけではありません。しかし、実運用では以下の点に注意が必要です。
-
-- **State ファイルの機密情報**: state には、パスワードやアクセスキーなど機微な値が平文で格納されることがあります。tfsec/Checkov はコードの設定ミスを検出するツールであり、state 自体の暗号化や保管場所の安全性(S3 + KMS、Terraform Cloud のリモート State など)は別途担保する必要があります。
-- **Plan ベースのスキャン**: Checkov は `terraform plan -out=tfplan.binary` から生成した JSON(`terraform show -json tfplan.binary > tfplan.json`)を解析する機能もあり、変数展開後の「実際に適用される値」を検査できます。動的な値(データソースや変数)がリソース属性に影響する場合は、コードだけを見るより plan ベースの方が正確に評価できます。
-- **ドリフト検出との違い**: tfsec/Checkov は「これから適用するコード」の妥当性を見るものであり、既に構築済みのクラウド環境が実際にコードと一致しているか(ドリフト)は検出しません。ドリフト検出には `terraform plan` の差分確認や、Driftctl のような別ツールを併用します。
-
-## 5. モジュール構成での注意点
-
-再利用可能なモジュールを設計する場合、スキャンの実施タイミングと粒度に工夫が必要です。
-
-- **モジュール単体でスキャンする**: 呼び出し元(ルートモジュール)だけでなく、`modules/` 配下の各モジュールも個別にスキャン対象に含めます。ルートだけをスキャンすると、モジュール内部のデフォルト値の危険性を見逃すことがあります。
-- **外部モジュールのスキャン**: Terraform Registry などから取得したサードパーティモジュールも `.terraform/modules` 配下に展開されるため、`terraform init` 後にスキャンすることで、依存先モジュールの設定も検査対象に含められます。ただし、外部モジュールの指摘は自分たちで修正できないケースも多く、バージョン固定と代替モジュールの検討が現実的な対応になります。
-- **除外ルールの明示**: あえて緩い設定を許容する場合(検証環境など)は、コード中にインラインコメントでルールを除外するのが望ましいプラクティスです。
-
-```hcl
-resource "aws_s3_bucket_acl" "dev_public" {
-  # tfsec:ignore:aws-s3-no-public-access-with-acl -- 検証環境の一時的な公開設定のため
-  bucket = aws_s3_bucket.dev.id
-  acl    = "public-read"
-}
-```
-
-Checkov も同様に `#checkov:skip=CKV_AWS_20:検証環境のため許容` のようなコメントでスキップ理由を明記できます。理由を書かないサイレントな除外は、後から見たときに意図が分からなくなるため避けるべきです。
-
-## 6. CI パイプラインへの組み込み
-
-GitHub Actions での最小構成例です。
+Checkovを使うGitHub Actionsの例です。
 
 ```yaml
-name: iac-security-scan
-on: [pull_request]
+name: terraform-check
+on: pull_request
+
+permissions:
+  contents: read
 
 jobs:
-  scan:
+  checkov:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run tfsec
-        uses: aquasecurity/tfsec-action@v1.0.3
+      - uses: actions/setup-python@v5
         with:
-          working_directory: infra
-      - name: Run Checkov
-        uses: bridgecrewio/checkov-action@master
-        with:
-          directory: infra
-          quiet: true
+          python-version: "3.13"
+      - run: pip install checkov==3.4.20
+      - run: checkov -d . --framework terraform --compact --quiet
 ```
 
-PR 作成時に自動でスキャンが走り、重大な指摘があればマージをブロックする運用にすることで、レビュアーの負担を減らしつつ品質を底上げできます。
+問題が見つかると、Checkovは失敗で終わるので、プルリクエストで気づけます。
 
-## 7. AWS・GCP・Azure との関係
+最初から全部を失敗にすると、古い注意が多くて作業が止まることがあります。`--check` で急ぐ番号だけを選び、少しずつ増やしましょう。
 
-tfsec と Checkov はいずれもマルチクラウド対応であり、AWS・GCP・Azure それぞれに専用のルールセットを持っています。共通する検査観点は「暗号化の有効化」「パブリックアクセスの制限」「ログ・監査証跡の有効化」「最小権限の原則」です。一方で、クラウドごとに固有のサービス(AWS の IAM ポリシー、GCP の Organization Policy、Azure の RBAC)に対応したルールも用意されているため、マルチクラウド構成のリポジトリでは両ツールを併用し、カバレッジの差分を補完し合うのが実践的です。
+## 検査の道具も狙われる
 
-## 8. 注意点まとめ
+2026年3月、Trivyの公開に使う権限が盗まれ、**悪いプログラムが入ったTrivy 0.69.4などが配られました**。GitHub Actions用の `trivy-action` では、多くのタグが悪い内容に書き換えられました。悪いものはもう消されています。
 
-- スキャンは「保険」であり、設計段階でのセキュアな構成方針(最小権限、暗号化必須など)を代替するものではありません。
-- ルールの重大度(Critical/High/Medium/Low)を精査せずに全件をブロックすると、開発速度を著しく損ないます。段階的に重大度の高いものからブロック対象にするのが現実的です。
-- ツールのバージョンによってルールが追加・変更されるため、CI 上でのツールバージョンを固定し、意図しない挙動変化を防ぎます。
-- 誤検知(False Positive)は必ず発生します。除外は個別リソース単位で理由付きに留め、ルール自体を丸ごと無効化することは避けましょう。
+3月19日から23日ごろにTrivyをCIで動かした場合は、[公式の案内](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)で影響を確かめ、必要なら秘密の鍵をすべて変えてください。
 
-## FAQ
+これから使うときは、次を守りましょう。
 
-**Q1. tfsec と Checkov、どちらか一方だけ導入すればよいですか？**
-A. 目的が Terraform に限定されるなら tfsec だけでも十分な場合が多いですが、Checkov は Kubernetes マニフェストや Dockerfile なども検査できるため、IaC 全体を統一的にガバナンスしたい組織では Checkov、あるいは両方の併用が推奨されます。ルールのカバレッジが完全に一致するわけではないため、可能であれば両方を CI に組み込み、指摘の重複や差分を確認するのが安全です。
+- `latest` を使わず、版を決める
+- GitHub Actionsは、タグではなく**コミットの番号（SHA）**で決める
+- 調べるだけの仕事に、`apply` の権限を渡さない
+- 新しい版は、少し様子を見てから使う
 
-**Q2. スキャンで大量の警告が出て運用が回りません。どう対処すべきですか？**
-A. まずは Critical/High レベルのみを CI のブロック条件にし、Medium/Low は警告表示に留めるところから始めます。既存コードに対しては、修正が難しい既知の指摘をベースライン(Checkov の `--baseline` オプションなど)として登録し、新規追加分から段階的に品質を上げていく方法が現実的です。
+上のCIの例も、本番ではActionsをSHAに変えるとより安全です。
 
-**Q3. tfsec は Trivy に統合されると聞きましたが、今後どうすればよいですか？**
-A. Aqua Security は tfsec の機能を `trivy config`(IaC スキャン)に統合する方針を示しており、tfsec 単体は保守モードに移行しています。新規プロジェクトでは Trivy の IaC スキャン機能への移行を検討しつつ、既存の CI 設定はすぐに壊れるわけではないため、移行タイミングはチームのロードマップに合わせて計画的に進めれば問題ありません。
+## よくある質問
+
+### 検査に通れば安全ですか？
+
+いいえ。知られている危ない書き方を見つける道具です。アプリの問題や、画面で直接変えた設定は分かりません。
+
+### stateも調べるべきですか？
+
+まず、stateを見られる人を減らし、暗号化します。stateには秘密の値が入ることがあるので、検査のために別の場所へ送らないでください。
+
+### 外のモジュールも調べますか？
+
+調べましょう。Trivyは、ダウンロードしたモジュールも最初から調べます。外のモジュールで見つかった問題は、版を上げるか、設定できる変数がないか確かめます。
+
+## まとめ
+
+- tfsecからTrivyへ移る。Checkovも選べる
+- 「だれでも入れる」「公開されている」から直す
+- 例外には理由と期限を書く
+- 検査の道具も、版を決めて使う
+
+## 参考にした資料
+
+- [tfsec：Trivyへの移行のお知らせ](https://github.com/aquasecurity/tfsec)
+- [Trivy公式：Terraformの検査](https://trivy.dev/docs/latest/coverage/iac/terraform/)
+- [Trivy公式：例外の書き方](https://trivy.dev/docs/latest/configuration/filtering/)
+- [Trivy公式：2026年3月の事件](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)
+- [Checkov公式：例外の書き方](https://www.checkov.io/2.Basics/Suppressing%20and%20Skipping%20Policies.html)
+- [Checkov公式：planの検査](https://www.checkov.io/7.Scan%20Examples/Terraform%20Plan%20Scanning.html)
+
+※内容は2026年12月に確認しました。バージョンで機能が変わることがあるので、使う前に公式ページで確かめてください。
