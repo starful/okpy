@@ -1,145 +1,129 @@
 ---
-title: 'AWS Verified Access vs GCP BeyondCorp Enterprise vs Azure Application Proxy ゼロトラストアクセス徹底比較'
+title: AWS Verified Access vs Google IAP vs Entra アプリケーションプロキシ
 date: 2026-11-23
 category: cloud
 slug: aws-verified-access-vs-gcp-beyondcorp-enterprise-vs-azure-application-proxy-for-
-summary: '企業ネットワークの境界防御からゼロトラストアーキテクチャへの移行は、もはや一部の先進企業だけの取り組みではなく、クラウド利用企業全体の標準的な検討事項になっています。VPNに代わる手段として、AWS・GCP・Azureの…'
-cover: 'https://storage.googleapis.com/ok-project-assets/okpy/20261123194151.jpg'
+summary: VPNなしで社内アプリを守る、AWS Verified Access、Google IAP（前のBeyondCorp Enterprise）、Microsoft Entra アプリケーションプロキシを比べます。
+cover: /static/images/covers/zero-trust-access.png
 lang: ja
+seo_title: AWS Verified Access vs Google IAP vs Entra アプリケーションプロキシ
+description: AWS Verified Access、Google IAPとChrome Enterprise Premium（前のBeyondCorp Enterprise）、Microsoft Entra アプリケーションプロキシを比較。料金の数え方、使えるアプリ、選び方、始める手順を公式資料で説明します。
+seo_description: AWS Verified Access、Google IAPとChrome Enterprise Premium（前のBeyondCorp Enterprise）、Microsoft Entra アプリケーションプロキシを比較。料金の数え方、使えるアプリ、選び方、始める手順を公式資料で説明します。
 ---
 
-# AWS Verified Access vs GCP BeyondCorp Enterprise vs Azure Application Proxy ゼロトラストアクセス徹底比較
+この3つは、社内のアプリを**VPNなしで、人と状態を確かめてから見せる**ためのものです。
 
-![cover](https://storage.googleapis.com/ok-project-assets/okpy/20261123194151.jpg)
+選び方は、アプリと社員のIDがある場所で決まります。
 
+- **アプリがAWSにある**：AWS Verified Access
+- **アプリがGoogle Cloudにある**：GoogleのIAP
+- **社内のWindowsサーバーにWebアプリがあり、Microsoft 365を使っている**：Entra アプリケーションプロキシ
 
-企業ネットワークの境界防御からゼロトラストアーキテクチャへの移行は、もはや一部の先進企業だけの取り組みではなく、クラウド利用企業全体の標準的な検討事項になっています。VPNに代わる手段として、AWS・GCP・Azureの三大クラウドベンダーは、それぞれ独自のゼロトラストアクセスソリューションを提供しています。本記事では、**AWS Verified Access**、**GCP BeyondCorp Enterprise**、**Azure Application Proxy(Microsoft Entra アプリケーションプロキシ)**の3つを、アーキテクチャ・料金・運用・ユースケースの観点から横断比較します。
+## 名前が変わったもの
 
-## ゼロトラストアクセスとは何か
+| 前の名前 | 今の名前 |
+| :--- | :--- |
+| BeyondCorp Enterprise | Chrome Enterprise Premium |
+| Azure AD アプリケーションプロキシ | Microsoft Entra アプリケーションプロキシ |
 
-ゼロトラストアクセスは「社内ネットワークにいるから信頼する」という従来の境界型セキュリティモデルを捨て、すべてのアクセスリクエストに対してユーザーID・デバイスの状態・コンテキスト(場所、時間帯など)を都度検証する考え方です。VPNのようにネットワーク全体への接続を許可するのではなく、アプリケーション単位・リソース単位でアクセスを許可するのが特徴です。
+Google Cloudのアプリの前で人を確かめる部分は、**IAP（Identity-Aware Proxy）** です。IAPの基本の機能だけなら、Chrome Enterprise Premiumを買わなくても使えます。
 
-三社のソリューションはいずれもこの思想に基づいていますが、既存の各クラウドのIDプラットフォームとの統合度合いや、対象とするワークロードの性質に違いがあります。
+## 違いの一覧
 
-## サービス概要
+| サービス | 主に守るもの | 料金の数え方 |
+| :--- | :--- | :--- |
+| AWS Verified Access | AWSのWebアプリ、TCPのサーバー | アプリの数と時間、データの量 |
+| Google IAP | Google Cloudのアプリ、仮想マシンのSSHなど | 基本は無料。追加の機能は有料 |
+| Entra アプリケーションプロキシ | 社内のWebアプリ | Entra ID P1かP2のライセンス |
+
+### AWSの料金の例
+
+AWSの公式の例（オハイオ）では、1つのアプリが1時間0.27ドル、データが1GB0.02ドルです。1つのアプリを730時間置くと、データを除いて約197ドルになります。
+
+**小さなアプリを1つだけ守るなら、高く感じるかもしれません。** 同じ会社のALBでログインを求める方法なども比べましょう。
+
+Googleは、IAPの基本が無料でも、ロードバランサーやサーバーの料金はかかります。
+
+## どうやって守る？
+
+1. 人がアプリのURLを開く
+2. 会社のIDでログインする
+3. サービスが、人、グループ、端末、場所などを確かめる
+4. 許されたアプリだけにつなぐ
+
+普通のVPNでは、1回入ると広いネットワークが見えることがあります。この方法では、アプリごとに決められます。
+
+ただし、アプリの中の権限は別です。「見るだけの人」と「消せる人」は、アプリでも分けてください。
+
+## それぞれの使い方
 
 ### AWS Verified Access
 
-AWS Verified Access は、AWS上でホストされているアプリケーションに対して、VPNを使わずにゼロトラストでアクセスできるようにするマネージドサービスです。AWS IAM Identity Center や外部IdP(Okta、Azure ADなど)と連携し、さらに CrowdStrike や Jamf、JumpCloud といったデバイス管理ツールのシグナルを組み合わせて、きめ細かなアクセスポリシーを信頼できるデータの集合(Trust Provider)として評価します。基本的にAWS VPC内のアプリケーション(EC2、ECS、EKS上のアプリなど)を対象としており、AWS内製ワークロード向けという色合いが強いです。
+IAM Identity Centerか、OIDCのID、会社の端末管理の情報を使えます。決まりは「Cedar」という言葉で書きます。
 
-### GCP BeyondCorp Enterprise
+例えば、「開発チームで、管理された端末の人だけ」と決められます。ログは必ず保存しましょう。
 
-BeyondCorp Enterprise は、Googleが社内で長年運用してきたゼロトラストモデル「BeyondCorp」を一般企業向けに製品化したものです。Chrome Enterprise Premium とも統合されており、ブラウザレベルでのデータ保護(DLP、マルウェアスキャン、コピー&ペースト制御など)まで踏み込んでいる点が大きな特徴です。対象はGCP上のワークロードに限らず、オンプレミスやマルチクラウド上のWebアプリケーション、SSHやRDPのようなTCPベースのリソースにも対応しており、三社の中では最も「どこにあるリソースでも」という汎用性を志向しています。
+### Google IAP
 
-### Azure Application Proxy(Microsoft Entra アプリケーションプロキシ)
+ロードバランサーやCloud Runなどの前で、Googleアカウントやグループを確かめます。仮想マシンに外のIPを付けずに、SSHでつなぐこともできます。
 
-Azure Application Proxy は、Microsoft Entra ID(旧Azure AD)の機能の一部として提供される、オンプレミスやIaaS上のWebアプリケーションに外部からセキュアにアクセスするためのリバースプロキシサービスです。社内に軽量な「コネクタ」をインストールし、そこを経由してEntra IDの認証・条件付きアクセスポリシーを適用した上で外部公開します。Microsoft 365やEntra IDをすでに全社的に使っている組織との親和性が非常に高く、既存のADFSやオンプレミスAD環境からの移行先としてもよく選ばれます。
+端末の状態など、細かい条件まで使うなら、Chrome Enterprise Premiumが必要な機能を確かめてください。
 
-## 比較表①:基本スペック・アーキテクチャ比較
+### Entra アプリケーションプロキシ
 
-| 項目 | AWS Verified Access | GCP BeyondCorp Enterprise | Azure Application Proxy |
-|---|---|---|---|
-| 提供形態 | マネージドサービス(VPC内蔵) | SaaS型(Chrome Enterprise Premium同梱) | Entra ID機能の一部 |
-| 主な対象リソース | AWS VPC内のWebアプリ | Web/SSH/RDP/マルチクラウド・オンプレミス | オンプレミス/IaaS上のWebアプリ |
-| 必要なエージェント/コネクタ | なし(ロードバランサー型) | Chrome ブラウザ/Access Context Manager | オンプレミスコネクタ必須 |
-| ID連携 | IAM Identity Center、外部IdP(SAML/OIDC) | Google Workspace、Cloud Identity、外部IdP | Microsoft Entra ID |
-| デバイス状態評価 | エンドポイント管理ツール連携(CrowdStrike等) | Chrome Endpoint Verification、Context-Aware Access | Entra 条件付きアクセス、Intuneコンプライアンス |
-| ブラウザレベルのDLP | なし | あり(データ損失防止、画面コピー制御等) | なし |
-| マルチクラウド対応 | 限定的(AWS中心) | 高い(オンプレ・他クラウド含む) | 中程度(オンプレ・IaaS中心) |
-| ログ/監査連携 | CloudWatch、CloudTrail | Cloud Logging、Chrome Enterprise レポート | Entra ID サインインログ、Azure Monitor |
+社内のWindows Serverに「コネクタ」を入れます。コネクタが外に向けてつなぐので、**ファイアウォールで外から入る口を開けません。**
 
-## 比較表②:料金・運用観点の比較
+コネクタは2台以上置くと、1台が止まっても続けられます。Web以外のアプリも守りたいなら、Microsoft Entra Private Accessを調べます。
 
-| 項目 | AWS Verified Access | GCP BeyondCorp Enterprise | Azure Application Proxy |
-|---|---|---|---|
-| 課金モデル | Verified Access エンドポイント数 + 処理データ量の従量課金 | ユーザー単位のライセンス(Chrome Enterprise Premiumに含まれる形態が一般的) | Entra ID P1/P2 ライセンスに含まれる(追加コストなしのケースが多い) |
-| 最小構成の始めやすさ | AWS利用者であれば比較的容易 | Chrome Enterprise Premiumの契約が前提 | 既にEntra ID P1以上を契約していればすぐ開始可能 |
-| 運用の主担当 | クラウドインフラチーム | エンドポイント管理・セキュリティチーム | IDおよびADチーム |
-| ポリシー管理の粒度 | アプリ単位のアクセスポリシー(細かい条件式が書ける) | ユーザー・デバイス・コンテキストの組み合わせが豊富 | 条件付きアクセスポリシーに準拠(柔軟だが設定はEntra側に依存) |
-| 学習コスト | 中(AWSの各種サービスとの連携理解が必要) | 中〜高(Chrome Enterprise全体の理解が必要) | 低〜中(既存Entra ID運用の延長で学べる) |
-| スケーラビリティ | AWSのリージョン・VPC構成に依存 | Google のグローバルネットワークを活用、非常に高い | オンプレミスコネクタのスケールに依存 |
+## 始める手順
 
-料金面で特に注意すべきは、GCP BeyondCorp EnterpriseはChrome Enterprise Premiumのライセンス費用を含む前提で設計されているため、単体サービスとしての従量課金という感覚で見積もると実態とズレが生じやすい点です。一方でAzure Application Proxyは、すでにMicrosoft 365 E3/E5やEntra ID P1/P2を契約している組織であれば実質追加コストなしで使い始められるケースが多く、初期投資のハードルが最も低い傾向にあります。AWS Verified Accessはエンドポイント数と転送データ量に応じた従量課金のため、利用規模が大きくなるほどコスト試算の精度が重要になります。
+1. 社内だけのアプリを1つ選ぶ
+2. 使う人をグループにする
+3. 多要素認証をオンにする
+4. 数人だけで1〜2週間試す
+5. ログを見て、必要な人が止められていないか確かめる
+6. 前の入口を閉じる
 
-## 運用面での違い
+**最後の6を忘れると、守ったことになりません。** 前の公開IPやVPNから、今までと同じように入れるからです。
 
-### AWS Verified Access の運用
+管理する人が全員入れなくなることもあります。急ぐときに入る方法を、1つ別に用意してください。
 
-AWS Verified Access は、VPC、サブネット、セキュリティグループといった既存のAWSネットワーキングの知識を前提に設計されています。したがって、すでにAWS上で複雑なネットワーク構成を運用しているインフラチームにとっては、既存のスキルセットの延長線上で導入できます。逆に言えば、AWSのネットワーキングに不慣れな組織にとっては、Trust ProviderやAccess Policyの概念を一から学ぶ必要があり、立ち上げコストが相応に発生します。
+## よくある失敗
 
-ポリシーはCedarというポリシー言語で記述でき、グループ単位・属性単位の細かな条件分岐が可能です。これはIAMポリシーに慣れたAWSエンジニアには馴染みやすい一方で、非エンジニアの情報システム部門が単独で運用するにはやや難易度が高めです。
+- 「会社の全員」を許し、アプリごとに分けない
+- 退職した人をグループから外さない
+- WebSocketや大きなファイルを試さない
+- 人が使う入口と、プログラムが使うAPIを同じ決まりにする
+- ログを取るだけで、だれも見ない
 
-### GCP BeyondCorp Enterprise の運用
+## よくある質問
 
-BeyondCorp Enterpriseは、Chrome ブラウザとGoogle Workspace / Cloud Identityのエコシステムとの統合を前提としており、エンドユーザー体験としては「普段使っているChromeブラウザで、意識せずにセキュアにアクセスできる」ことを重視しています。運用側はAccess Context Managerでアクセスレベル(信頼されるIPレンジ、デバイスのOSバージョン、暗号化状態など)を定義し、それをアプリ単位のIAMポリシーと組み合わせます。
+### VPNを全部やめられますか？
 
-マルチクラウド・オンプレミスのリソースまで対象にできる柔軟性がある反面、ポリシー設計の自由度が高いゆえに、設計段階でセキュリティチームとエンドポイント管理チームの連携が不可欠です。導入初期にポリシー設計をきちんと行わないと、過度に緩い、あるいは過度に厳しいポリシーになりがちです。
+すぐには難しいことが多いです。Webアプリから始め、残るものを調べます。サーバーどうしの通信には、VPNや専用の線が残ることもあります。
 
-### Azure Application Proxy の運用
+### 3つを一緒に使えますか？
 
-Azure Application Proxy は三社の中では最も運用がシンプルです。オンプレミスに軽量なコネクタをインストールし、Entra 管理センターでアプリケーションを登録するだけで、既存の条件付きアクセスポリシーがそのまま適用されます。すでにEntra IDで条件付きアクセスを運用している組織であれば、実質的に「公開するアプリを追加する」だけの作業感覚で導入できます。
+使えます。でも、社員のIDは1か所にまとめましょう。AWSのアプリでEntra IDを使うように、別の会社のIDをつなぐ方法があります。
 
-ただし対象はWebアプリケーションに限定される(SSHやRDPへの直接対応はネイティブにはない)ため、非Web系のレガシーアプリケーションを多く抱える組織では、別の手段(Azure Bastion等)との併用を検討する必要があります。
+### 小さなチームにも必要ですか？
 
-## ユースケース別の整合性
-
-### AWS Verified Access が向いているケース
-
-- アプリケーションがAWS VPC内(EC2、ECS、EKS、ALB配下など)にホストされている
-- すでにAWS IAM Identity Centerや外部IdPを使ったSSO基盤が整っている
-- インフラチームがAWSネットワーキングの知識を持ち、Cedarポリシーのような記述型の設定に抵抗がない
-- 社内向け開発者ツールや内部管理画面など、AWSネイティブなアプリケーションへのリモートアクセスをVPNなしで実現したい
-
-### GCP BeyondCorp Enterprise が向いているケース
-
-- マルチクラウドやオンプレミスを含む、リソースの設置場所が多様な環境
-- Google Workspaceをメールや業務基盤として全社的に使っている
-- ブラウザ経由でのデータ漏洩対策(DLP、画面キャプチャ制御、ウォーターマーク等)を重視する業種(金融、医療、法務など)
-- リモートワーカーが私用PC(BYOD)からアクセスするケースが多く、ブラウザ単位でのセキュリティ制御が必要
-
-### Azure Application Proxy が向いているケース
-
-- すでにMicrosoft 365 / Entra IDを全社の認証基盤として利用している
-- オンプレミスのActive Directory環境からのモダナイゼーションを進めている最中である
-- 社内向けのレガシーWebアプリケーション(基幹システムの管理画面など)を、VPNなしで安全に社外公開したい
-- 追加ライセンスコストを抑えつつゼロトラスト移行を始めたい(既存のEntra ID P1/P2ライセンスを活用)
-
-## 選び方のポイント
-
-ゼロトラストアクセスソリューションの選定は、単純な機能比較だけでなく、以下の3つの軸で検討することをおすすめします。
-
-**1. 主たるIDプロバイダーとの一致**
-
-すでに全社の認証基盤として使っているIdPに合わせるのが最も摩擦の少ない選択です。Microsoft 365を中心に据えているならAzure Application Proxy、Google Workspaceを中心に据えているならBeyondCorp Enterprise、AWS上で開発者向けSSOを構築しているならVerified Access、というように「主たるID基盤がどこにあるか」が最初の判断基準になります。
-
-**2. 対象リソースの所在**
-
-保護したいアプリケーションがどこにあるかも重要です。AWS VPC内に閉じているならVerified Accessで十分ですが、オンプレミスとマルチクラウドが混在する環境では、対象の広さで優位なBeyondCorp Enterpriseが有利です。オンプレミスのレガシーWebアプリが中心であればAzure Application Proxyが最も手数が少なく導入できます。
-
-**3. エンドポイント・デバイス管理の成熟度**
-
-BeyondCorp Enterpriseはデバイスのコンテキスト評価を前提とした設計のため、すでにデバイス管理(MDM/EDR)が整備されている組織でこそ真価を発揮します。逆にデバイス管理がまだ発展途上の組織では、まずAzure Application Proxyのような、比較的シンプルなID中心の制御から始める方が現実的な場合があります。
-
-いずれの製品も単体導入で完結するのではなく、各社のID基盤・エンドポイント管理・ログ監査基盤とセットで運用して初めて効果を発揮する点は共通しています。したがって「どのクラウドをメインで使っているか」よりも「どのIDプラットフォームとエンドポイント管理ツールを中心に据えているか」で選ぶ方が、長期的な運用のしやすさにつながります。
-
-## 併用という選択肢
-
-実務上、多くの企業は単一のクラウドだけでなく複数のクラウドを併用しているため、「どれか1つを選ぶ」のではなく「リソースの所在に応じて使い分ける」というアプローチも現実的です。たとえば、AWS上の内部開発ツールはVerified Access、オンプレミスの基幹システムはAzure Application Proxyというように、リソース単位で適材適所に導入している組織もあります。その場合は、IDプロバイダーをどこか1つに統合し(例:Entra IDをハブにして他クラウドのIDとフェデレーションする)、監査ログを一元的に集約する仕組みを別途用意しておくと、運用の分断を防ぎやすくなります。
-
-## FAQ
-
-**Q1. VPNを完全に廃止して、これらのサービスだけに移行できますか?**
-
-多くの場合、段階的な移行が現実的です。Webアプリケーションやクラウドネイティブなアプリケーションはゼロトラストアクセスへの移行がしやすい一方、ファイル共有プロトコルや一部の古いTCPベースのアプリケーションは対応が限定的なことがあります。まずは利用頻度の高いWebアプリケーションから移行し、VPNと並走させながら段階的に縮小していくアプローチが一般的です。
-
-**Q2. 3つのサービスを同時に使うことはできますか?**
-
-技術的には可能です。それぞれが独立したサービスのため、AWS上のリソースはVerified Access、オンプレミスのレガシーアプリはAzure Application Proxyというように併用する企業は珍しくありません。ただし、ポリシーやログがサービスごとに分散するため、SIEMなどで監査ログを一元管理する仕組みをあらかじめ設計しておくことが重要です。
-
-**Q3. 中小規模の組織でも導入する価値はありますか?**
-
-あります。特にAzure Application ProxyはすでにMicrosoft 365を利用している組織であれば追加コストが小さく、VPN機器の運用・保守コストを削減できるメリットが大きいため、組織規模を問わず検討価値があります。一方でBeyondCorp EnterpriseやVerified Accessは、ポリシー設計やデバイス管理との連携にある程度の運用体制が必要になるため、専任のセキュリティ担当者が不在の小規模組織では、段階的な導入計画を立てることをおすすめします。
+SaaSだけを使っているなら、先に多要素認証と、退職した人のアカウントを消す手順を作るほうが大切です。
 
 ## まとめ
 
-AWS Verified Access、GCP BeyondCorp Enterprise、Azure Application Proxyは、いずれも「VPNを使わずにゼロトラストでアクセスを制御する」という目的は共通していますが、得意とする領域には明確な違いがあります。AWS Verified AccessはAWSネイティブなワークロードへのアクセス制御に強く、GCP BeyondCorp Enterpriseはマルチクラウド・オンプレミスを含む幅広いリソースとブラウザレベルのデータ保護に強みがあり、Azure Application ProxyはMicrosoft 365/Entra ID中心の組織における導入のしやすさに優れています。自社の主たるID基盤、保護対象リソースの所在、そしてエンドポイント管理の成熟度という3つの軸で検討すれば、どのサービスが自社にフィットするかが見えてくるはずです。
+- アプリがある場所と、会社のIDで選ぶ
+- BeyondCorp Enterpriseは、今はChrome Enterprise Premium
+- GoogleのIAPは、基本の機能だけなら無料
+- 新しい入口を作ったら、前の入口を閉じる
+
+## 参考にした資料
+
+- [AWS公式：Verified Accessとは](https://docs.aws.amazon.com/verified-access/latest/ug/what-is-verified-access.html)
+- [AWS公式：Verified Accessの料金](https://aws.amazon.com/verified-access/pricing/)
+- [Google Cloud公式：IAPの料金](https://cloud.google.com/iap/pricing)
+- [Google Cloud公式：Chrome Enterprise Premium](https://docs.cloud.google.com/chrome-enterprise-premium/docs/overview)
+- [Microsoft公式：アプリケーションプロキシ](https://learn.microsoft.com/en-us/entra/identity/app-proxy/overview-what-is-app-proxy)
+- [Microsoft公式：Entra Private Access](https://learn.microsoft.com/en-us/entra/global-secure-access/concept-private-access)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。

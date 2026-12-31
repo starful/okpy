@@ -4,227 +4,199 @@ date: 2026-08-05
 category: terraform
 slug: terraform-multi-region-deployment-strategies-and-patterns
 summary: 'グローバルにサービスを展開する場合、単一リージョンでの運用は可用性・レイテンシ・コンプライアンスの観点で限界があります。Terraformはクラウドリソースをコードとして宣言的に管理できるため、マルチリージョン構成の再現性と保守性を大きく高めます。本記事では、Terraformでマルチリージョンデプロイを設計・実…'
-cover: 'https://storage.googleapis.com/ok-project-assets/okpy/20260805161419.jpg'
+cover: /static/images/covers/terraform-multi-region.png
 lang: ja
 ---
 
-# Terraformによるマルチリージョンデプロイ戦略と実践パターン
+マルチリージョンは、東京と大阪のように、2つ以上の場所に同じ仕組みを作ることです。
 
-![cover](https://storage.googleapis.com/ok-project-assets/okpy/20260805161419.jpg)
+Terraformでは、**リージョンごとにstateを分け、同じモジュールを使う**形がおすすめです。1つのリージョンで問題が起きても、もう1つを動かせます。
 
+AWSプロバイダーのバージョン6からは、リソースに `region` を書けます。前より短い書き方ができるようになりました。
 
-## はじめに
+## 本当に2つのリージョンが必要？
 
-グローバルにサービスを展開する場合、単一リージョンでの運用は可用性・レイテンシ・コンプライアンスの観点で限界があります。Terraformはクラウドリソースをコードとして宣言的に管理できるため、マルチリージョン構成の再現性と保守性を大きく高めます。本記事では、Terraformでマルチリージョンデプロイを設計・実装する際の基本概念、具体的なHCLコード例、stateの扱い方、モジュール設計、注意点、そしてよくある質問についてまとめます。
+| 目的 | 必要なもの |
+| :--- | :--- |
+| 1台が止まっても続ける | 1つのリージョンの中で、2つのゾーン |
+| 大きな災害でも続ける | 2つのリージョン |
+| 世界の人に早く見せる | まずCDN。足りなければ2つのリージョン |
+| 決まった国にデータを置く | その国のリージョン |
 
-## マルチリージョン構成の基本概念
+2つにすると、料金も作業も増えます。多くの小さなサービスは、2つのゾーンとバックアップから始めれば十分です。
 
-マルチリージョン構成には主に以下のパターンがあります。
+## 書き方は2つ
 
-1. **Active-Active構成**: 複数リージョンで同時にトラフィックを受け付け、負荷分散する構成。可用性とレイテンシの両方を最適化できますが、データ整合性の設計が複雑になります。
-2. **Active-Passive構成**: メインリージョンで稼働し、障害時にセカンダリリージョンへフェイルオーバーする構成。ディザスタリカバリ(DR)目的で採用されることが多いです。
-3. **地理分散(Geo-distribution)構成**: ユーザーの地理的位置に応じて最適なリージョンへルーティングする構成。CDNやGeoDNSと組み合わせることが一般的です。
+### リソースに region を書く
 
-Terraformでこれらを実現する際の核心は、**プロバイダーのエイリアス(alias)機能**と**モジュールの再利用**です。AWS、GCP、Azureいずれも「リージョン」という概念を持ちますが、リソースのスコープ(グローバル/リージョナル/ゾーナル)がプロバイダーごとに異なる点に注意が必要です。
+AWSプロバイダー6以上で使えます。少しだけ別のリージョンに作るときに便利です。
 
-## プロバイダーエイリアスによるマルチリージョン定義
+```hcl
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+}
 
-Terraformでは、同一プロバイダーに対して複数のリージョンを扱うために`alias`を使います。
+provider "aws" {
+  region = "ap-northeast-1"
+}
+
+resource "aws_s3_bucket" "tokyo" {
+  bucket = "example-app-tokyo"
+}
+
+resource "aws_s3_bucket" "osaka" {
+  region = "ap-northeast-3"
+  bucket = "example-app-osaka"
+}
+```
+
+注意が2つあります。
+
+- **後から `region` を変えると、リソースを作り直します。** データが消えることがあります
+- IAMなど、世界で1つのものには使えません
+
+### プロバイダーに名前を付ける
+
+`alias` を使う前からの書き方です。今も使えます。別のAWSアカウントにも作るとき、モジュールに渡すときに向いています。
 
 ```hcl
 provider "aws" {
   region = "ap-northeast-1"
-  alias  = "tokyo"
 }
 
 provider "aws" {
-  region = "us-east-1"
-  alias  = "virginia"
+  alias  = "osaka"
+  region = "ap-northeast-3"
 }
 
-resource "aws_instance" "app_tokyo" {
-  provider      = aws.tokyo
-  ami           = "ami-0abcd1234efgh5678"
-  instance_type = "t3.medium"
+module "app_osaka" {
+  source = "./modules/app"
 
-  tags = {
-    Name   = "app-server"
-    Region = "tokyo"
+  providers = {
+    aws = aws.osaka
   }
-}
 
-resource "aws_instance" "app_virginia" {
-  provider      = aws.virginia
-  ami           = "ami-0ijkl9012mnop3456"
-  instance_type = "t3.medium"
-
-  tags = {
-    Name   = "app-server"
-    Region = "virginia"
-  }
+  environment = "production"
 }
 ```
 
-GCPの場合はプロバイダーブロックの`region`と`zone`を切り替え、Azureの場合は`location`をリソース単位で指定するのが一般的です。GCPは`google`プロバイダーに対してもエイリアスを使えますが、Azureの`azurerm`プロバイダーはサブスクリプション単位が基本となるため、リージョンはリソースの`location`引数で制御する点がAWSと異なります。
+すでに `alias` で動いているなら、急いで変える必要はありません。
 
-```hcl
-resource "azurerm_resource_group" "app_japan" {
-  name     = "rg-app-japaneast"
-  location = "Japan East"
-}
+## おすすめのフォルダ
 
-resource "azurerm_resource_group" "app_europe" {
-  name     = "rg-app-westeurope"
-  location = "West Europe"
-}
+```text
+modules/
+  app/
+    main.tf
+    variables.tf
+    outputs.tf
+live/
+  tokyo/
+    main.tf
+    backend.tf
+  osaka/
+    main.tf
+    backend.tf
+  global/
+    main.tf
+    backend.tf
 ```
 
-## モジュール設計によるリージョン展開の共通化
+- `modules/app`：どちらでも使う部品
+- `tokyo`、`osaka`：場所ごとに違う値
+- `global`：DNSやIAMなど、1つだけのもの
 
-複数リージョンに同一構成を展開する場合、コードの重複を避けるためにモジュール化するのがベストプラクティスです。
+`tokyo` で `apply` しても、`osaka` は変わりません。一度に両方を壊す事故を防げます。
 
-```hcl
-# modules/regional_stack/main.tf
-variable "region" {
-  type = string
-}
-
-variable "instance_count" {
-  type    = number
-  default = 2
-}
-
-resource "aws_vpc" "this" {
-  cidr_block = "10.0.0.0/16"
-  tags = {
-    Name = "vpc-${var.region}"
-  }
-}
-
-resource "aws_instance" "this" {
-  count         = var.instance_count
-  ami           = "ami-0abcd1234efgh5678"
-  instance_type = "t3.medium"
-
-  tags = {
-    Name = "app-${var.region}-${count.index}"
-  }
-}
-```
-
-呼び出し側では、リージョンごとにプロバイダーを切り替えつつモジュールを複数回呼び出します。
-
-```hcl
-module "tokyo_stack" {
-  source          = "./modules/regional_stack"
-  providers       = { aws = aws.tokyo }
-  region          = "ap-northeast-1"
-  instance_count  = 3
-}
-
-module "virginia_stack" {
-  source          = "./modules/regional_stack"
-  providers       = { aws = aws.virginia }
-  region          = "us-east-1"
-  instance_count  = 2
-}
-```
-
-このように`providers`ブロックでモジュールに使用するプロバイダーエイリアスを明示的に渡すことで、モジュール自体はリージョン非依存のまま再利用できます。
-
-## Stateの管理戦略
-
-マルチリージョン構成ではstateファイルの設計が特に重要になります。主な選択肢は以下の3つです。
-
-### 1. 単一state・複数リージョン
-
-全リージョンのリソースを1つのstateファイルで管理する方法です。小〜中規模構成ではシンプルですが、リージョン単位で部分的にapplyできない、stateファイルが肥大化する、といったデメリットがあります。
-
-### 2. リージョンごとにstateを分割
-
-`terraform_remote_state`やワークスペース、あるいはディレクトリ分割によってリージョンごとにstateを独立させる方法です。
+## stateを分ける
 
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "okpy-terraform-state"
-    key            = "app/tokyo/terraform.tfstate"
-    region         = "ap-northeast-1"
-    dynamodb_table = "terraform-locks"
-    encrypt        = true
+    bucket       = "example-terraform-state"
+    key          = "app/osaka/terraform.tfstate"
+    region       = "ap-northeast-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
-バックエンド自体のリージョンとデプロイ先リージョンは分離できますが、実務上は各リージョンのstateバケットをそのリージョン(または一貫したホームリージョン)に置き、`dynamodb_table`によるロックで同時実行の競合を防ぐのが定石です。GCSバックエンド(GCP)やAzure Storage Account(Azure)でも同様にロック機構を意識する必要があります。
+`use_lockfile = true` は、2人が同時に変えるのを防ぎます。前に使われていた `dynamodb_table` は古い方法で、これからなくなる予定です。
 
-### 3. Terraformワークスペースによる分離
+stateを置くリージョンも止まるかもしれません。**大切なstateは、別のリージョンにもコピーします。** 災害のときに、読む場所を決めておきましょう。
 
-```
-terraform workspace new tokyo
-terraform workspace new virginia
-terraform workspace select tokyo
-terraform apply
-```
+## データはTerraformだけでは同じにならない
 
-ワークスペースは同一バックエンド内で状態を論理的に分離しますが、リージョンごとにバックエンド設定(暗号化キーやアクセス制御)を変えたい場合には不向きです。実運用では**リージョンごとにディレクトリとstateファイルを分割する構成**が最も柔軟性が高く、多くのチームで採用されています。
+Terraformは、サーバーやデータベースを作ります。中のデータをいつも同じにする仕事は、別の機能です。
 
-## 依存関係とデータ共有
+| データ | 使う機能の例 |
+| :--- | :--- |
+| S3のファイル | レプリケーション |
+| Auroraのデータ | Global Database |
+| DynamoDBのデータ | グローバルテーブル |
+| コンテナのイメージ | ECRのレプリケーション |
 
-リージョン間でリソースを連携させる場合(例: グローバルロードバランサーがリージョナルなバックエンドを参照する)、`terraform_remote_state`データソースを使って他リージョンのstateを参照します。
+コピーには遅れがあります。止まったときに、何分前のデータまで戻ってよいかを決めます。
 
-```hcl
-data "terraform_remote_state" "tokyo" {
-  backend = "s3"
-  config = {
-    bucket = "okpy-terraform-state"
-    key    = "app/tokyo/terraform.tfstate"
-    region = "ap-northeast-1"
-  }
-}
+## どの形で動かす？
 
-resource "aws_route53_record" "global" {
-  zone_id = var.zone_id
-  name    = "app.okpy.example.com"
-  type    = "A"
+| 形 | 料金 | 戻る速さ |
+| :--- | :--- | :--- |
+| バックアップだけ | 安い | 遅い |
+| 小さく動かして待つ | 中くらい | 速い |
+| 両方でいつも動かす | 高い | とても速い |
 
-  set_identifier = "tokyo"
-  latency_routing_policy {
-    region = "ap-northeast-1"
-  }
+最初から両方で書き込む形にすると、同じデータを同時に変えたときの処理が難しくなります。まず「小さく動かして待つ」を考えましょう。
 
-  alias {
-    name                   = data.terraform_remote_state.tokyo.outputs.alb_dns_name
-    zone_id                = data.terraform_remote_state.tokyo.outputs.alb_zone_id
-    evaluate_target_health = true
-  }
-}
-```
+## 変えるときの順番
 
-GCPではCloud DNSのジオルーティングポリシー、AzureではTraffic ManagerやFront Doorが同様の役割を担い、いずれもTerraformプロバイダーからネイティブに設定可能です。
+1. 開発環境で試す
+2. 使う人が少ないリージョンで `plan` と `apply`
+3. 動きと数字を見る
+4. もう1つのリージョンに同じ版を出す
 
-## 注意点
+2つを同時に変えないでください。同じ間違いで、両方が止まることがあります。
 
-- **グローバルリソースの重複作成に注意**: IAMロールやRoute 53ホストゾーンなど、クラウドによってはグローバルスコープのリソースが存在します。リージョンごとにモジュールを回すと誤って重複作成してしまうことがあるため、グローバルリソースは専用のstate・モジュールに切り出すべきです。
-- **APIレートリミットとapply時間**: リージョン数が増えるほど`terraform apply`の対象リソースも増え、レートリミットやタイムアウトに直面しやすくなります。`-parallelism`オプションの調整や、CI/CDでのリージョン別ジョブ分割が有効です。
-- **プロバイダーバージョンの一貫性**: 複数リージョン・複数モジュールで異なるプロバイダーバージョンが混在すると、微妙な挙動差異が発生します。`required_providers`のバージョン制約をルートモジュールで統一管理しましょう。
-- **DR訓練とドリフト検知**: Active-Passive構成のセカンダリリージョンは普段トラフィックを受けないため、実際のリソース状態と設定がずれていないか`terraform plan`によるドリフト検知を定期的に(CIのスケジュール実行などで)行うことが重要です。
-- **コストの可視化**: リージョンをまたぐデータ転送(Cross-Region Data Transfer)は想定以上にコストがかさむことがあります。設計段階でトラフィックパターンを見積もっておきましょう。
+## 切り替えの練習
 
-## FAQ
+作っただけでは、災害のときに使えません。半年に1回くらい、次のことを試します。
 
-**Q1. マルチリージョン構成では必ずstateをリージョンごとに分割すべきですか?**
+- DNSを変えて、もう1つのリージョンに送る
+- データが読めるか、書けるかを見る
+- かかった時間を記録する
+- 元に戻す
 
-小規模な構成やリソース数が少ない場合は単一stateでも運用可能ですが、リージョンが3つ以上になる、あるいはチームが分かれて作業する場合は分割を強く推奨します。分割することでapply範囲を限定でき、障害時の影響範囲も小さくできます。
+## よくある質問
 
-**Q2. AWS・GCP・Azureを併用するマルチクラウド構成でも同じ考え方が使えますか?**
+### ワークスペースで分けてもよいですか？
 
-基本的な考え方(プロバイダーのエイリアス化、モジュールの再利用、state分割)は共通して使えます。ただし各クラウドでリソースのスコープやネットワークモデルが異なるため、共通モジュールで抽象化しすぎるとかえって複雑になりがちです。実務では「クラウドごとにモジュールを分け、上位のオーケストレーション層(CI/CDやTerragrunt等)でリージョン・クラウドの組み合わせを制御する」構成が扱いやすいです。
+小さなものならできます。でも、今どこを触っているか分かりにくくなります。本番のリージョンは、フォルダとstateを分けるほうが安全です。
 
-**Q3. リージョン追加時の作業を自動化するにはどうすればよいですか?**
+### 東京と大阪で、同じものを全部使えますか？
 
-リージョンごとの差分をvariables(tfvarsファイルなど)として外出しし、モジュール呼び出し自体はコードを変えずに新しいtfvarsファイルとバックエンド設定を追加するだけで済む構成にしておくと、新規リージョン追加はコピー&パラメータ変更だけで完結します。TerragruntやCI/CDのマトリクスビルドと組み合わせると、リージョン追加のPRレビューも容易になります。
+使えないサービスやサーバーの種類があります。作る前に、大阪で使えるか確かめましょう。
+
+### count や for_each で全部のリージョンを回せますか？
+
+リソースの `region` を使えばできます。ただし、stateが1つになり、1回の間違いが広がります。大切なものでは分けてください。
 
 ## まとめ
 
-Terraformによるマルチリージョンデプロイは、プロバイダーエイリアス・モジュール化・state分割という3つの柱を押さえることで、拡張性と保守性の高い構成を実現できます。AWS・GCP・Azureそれぞれのリージョンスコープの違いを理解した上で、グローバルリソースとリージョナルリソースを明確に分離し、CI/CDと組み合わせて運用することが、安定したマルチリージョン基盤構築の鍵となります。
+- 2つのゾーンで足りないか、先に考える
+- リージョンごとにstateを分ける
+- AWSプロバイダー6では、リソースに `region` を書ける
+- データのコピーと、切り替えの練習も用意する
+
+## 参考にした資料
+
+- [AWSプロバイダー：リソースのregion](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/guides/enhanced-region-support)
+- [Terraform公式：S3バックエンド](https://developer.hashicorp.com/terraform/language/backend/s3)
+- [Terraform公式：プロバイダーの設定](https://developer.hashicorp.com/terraform/language/providers/configuration)
+
+※内容は2026年12月に、公式の資料と比べて確認しました。この記事のコードとコマンドは、実際には動かしていません。使う前に、練習用の環境と `terraform plan` で確かめてください。

@@ -4,198 +4,221 @@ date: 2026-08-01
 category: terraform
 slug: terraform-sensitive-data-handling-and-secure-output-management
 summary: 'Terraform でインフラをコード化していく中で、必ず直面するのが「パスワード」「APIキー」「証明書の秘密鍵」といった機密情報（センシティブデータ）の扱いです。うっかり `terraform plan` の実行ログや `terraform show` の出力に平文パスワードが表示されてしまい、CI のログに…'
-cover: 'https://storage.googleapis.com/ok-project-assets/okpy/20260801100457.jpg'
+cover: /static/images/covers/terraform-sensitive-data.png
 lang: ja
 ---
 
-# Terraform における機密情報の扱いとセキュアな Output 管理
+`sensitive = true` は、パスワードを**画面に出さない**だけです。stateには、そのまま残ります。
 
-![cover](https://storage.googleapis.com/ok-project-assets/okpy/20260801100457.jpg)
+Terraform 1.11以上なら、パスワードをstateに残さない方法があります。まず、できることの違いを見ましょう。
 
+## 4つの方法の違い
 
-Terraform でインフラをコード化していく中で、必ず直面するのが「パスワード」「APIキー」「証明書の秘密鍵」といった機密情報（センシティブデータ）の扱いです。うっかり `terraform plan` の実行ログや `terraform show` の出力に平文パスワードが表示されてしまい、CI のログに残ってしまった——という事故は珍しくありません。本記事では、Terraform が提供する `sensitive` 機能の仕組みから、state ファイルにおける機密情報の扱い、モジュール設計上の注意点、AWS/GCP/Azure のシークレット管理サービスとの連携までを実践的に解説します。
+| 方法 | 画面 | stateとplan |
+| :--- | :--- | :--- |
+| 何もしない | 見える | 残る |
+| `sensitive` | 見えない | **残る** |
+| `ephemeral` | 見えない | 残らない |
+| 書き込み専用の引数（`_wo`） | 見えない | 残らない |
 
-## 1. なぜ Terraform で機密情報の扱いが難しいのか
+`ephemeral` はTerraform 1.10、書き込み専用の引数は1.11から使えます。
 
-Terraform はリソースの作成・変更・削除を行うたびに、変数や属性の値を CLI 出力（plan/apply のログ）に表示します。これは差分を人間が確認できるようにするための設計ですが、裏を返せば「パスワードや秘密鍵もそのままログに出力されてしまう」ということです。
+一番よいのは、**Terraformがパスワードを知らなくてもよい形**です。次の順番で考えます。
 
-さらに厄介なのは、Terraform の **state ファイル**（`terraform.tfstate`）です。state には管理対象リソースの属性値がほぼすべて平文で保存されます。DB のマスターパスワードや TLS 秘密鍵をリソース引数として渡した場合、それらは state 内に文字列としてそのまま記録されます。つまり、`sensitive` 属性の指定は「CLI 出力を隠す」ためのものであり、「state を暗号化する」ためのものではないという点を最初に理解しておく必要があります。
+1. IAMなどで、パスワードをなくす
+2. クラウドにパスワードを作らせる
+3. `ephemeral` と `_wo` で渡す
+4. どうしてもできないときだけ、`sensitive` とstateの保護
 
-## 2. `sensitive` 引数の基本
+## AWSにパスワードを作らせる
 
-### 2.1 変数を sensitive にする
+RDSなら、AWSがSecrets Managerにパスワードを作り、管理できます。
 
 ```hcl
-variable "db_password" {
+resource "aws_db_instance" "app" {
+  identifier                  = "app-db"
+  engine                      = "postgres"
+  instance_class              = "db.t4g.micro"
+  allocated_storage           = 20
+  db_name                     = "app"
+  username                    = "app_admin"
+  manage_master_user_password = true
+  storage_encrypted           = true
+  skip_final_snapshot         = false
+  final_snapshot_identifier   = "app-db-final"
+}
+
+output "db_secret_arn" {
+  value = aws_db_instance.app.master_user_secret[0].secret_arn
+}
+```
+
+出しているのは、パスワードではなく**置いてある場所**です。アプリは、この場所から読みます。
+
+AWSは、普通は7日ごとに新しいパスワードに変えます。アプリが新しい値を読み直せるようにしてください。
+
+## stateに残さずに渡す
+
+自分でパスワードを作るなら、`ephemeral` と `password_wo` を使います。
+
+```hcl
+terraform {
+  required_version = ">= 1.11"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
+    }
+  }
+}
+
+ephemeral "random_password" "db" {
+  length  = 32
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "db" {
+  name = "app/db-password"
+}
+
+resource "aws_secretsmanager_secret_version" "db" {
+  secret_id                = aws_secretsmanager_secret.db.id
+  secret_string_wo         = ephemeral.random_password.db.result
+  secret_string_wo_version = 1
+}
+
+ephemeral "aws_secretsmanager_secret_version" "db" {
+  secret_id = aws_secretsmanager_secret_version.db.secret_id
+}
+
+resource "aws_db_instance" "app" {
+  identifier          = "app-db"
+  engine              = "postgres"
+  instance_class      = "db.t4g.micro"
+  allocated_storage   = 20
+  username            = "app_admin"
+  password_wo         = ephemeral.aws_secretsmanager_secret_version.db.secret_string
+  password_wo_version = aws_secretsmanager_secret_version.db.secret_string_wo_version
+  skip_final_snapshot = true
+}
+```
+
+`ephemeral "random_password"` は、動かすたびに新しい値を作ります。そのため、一度Secrets Managerに置き、データベースには置いた値を渡しています。
+
+Terraformはパスワードを覚えていないので、変わったことも分かりません。**変えたいときは、`secret_string_wo_version` を1から2にします。**
+
+この例は練習用なので、最後のスナップショットを残しません。本番では `skip_final_snapshot = false` にします。
+
+## sensitiveを使う場面
+
+古いTerraformや、`_wo` がないリソースでは `sensitive` を使います。
+
+```hcl
+variable "api_token" {
   type      = string
   sensitive = true
 }
-```
 
-`sensitive = true` を指定すると、`terraform plan`/`apply` の実行時にその変数を参照する箇所が `(sensitive value)` としてマスクされます。
-
-```
-  # aws_db_instance.main will be updated in-place
-  ~ password = (sensitive value)
-```
-
-### 2.2 output を sensitive にする
-
-output もセンシティブとして扱うことができます。
-
-```hcl
-output "db_password" {
-  value     = random_password.db.result
+output "endpoint_with_token" {
+  value     = "https://api.example.com/?token=${var.api_token}"
   sensitive = true
 }
 ```
 
-`sensitive = true` を付けない output に機密情報を渡そうとすると、Terraform 0.14 以降ではエラーになります（伝播チェック）。これは「センシティブな値がうっかり非センシティブな output に漏れる」ことを防ぐ仕組みです。
+秘密の値を使って作った文字も、秘密になります。`output` に出すなら、`sensitive = true` が必要です。
 
-### 2.3 リソース属性から派生した値の伝播
+でも、次のコマンドでは見えます。
 
-ある値がセンシティブな変数やリソース属性から計算された場合、その派生値も自動的にセンシティブ扱いになります。
-
-```hcl
-resource "random_password" "db" {
-  length  = 16
-  special = true
-}
-
-locals {
-  connection_string = "postgres://admin:${random_password.db.result}@${aws_db_instance.main.endpoint}/app"
-}
+```sh
+terraform output -raw endpoint_with_token
+terraform output -json
+terraform state pull
 ```
 
-この `local.connection_string` は `random_password.db.result` を含むため、自動的にセンシティブとして扱われ、参照先で明示的に output しようとするとエラーになります。
+CIでこのコマンドを使うと、ログに残ることがあります。`nonsensitive()` も、秘密でないと確かめた値だけに使います。
 
-## 3. HCL での実践例：RDS パスワードのハンドリング
+## stateを守る
 
-AWS RDS を例に、パスワードをコード内にハードコードせず安全に扱う典型パターンを示します。
-
-```hcl
-resource "random_password" "db_master" {
-  length           = 20
-  special          = true
-  override_special = "_%@"
-}
-
-resource "aws_secretsmanager_secret" "db_master" {
-  name = "app/db/master-password"
-}
-
-resource "aws_secretsmanager_secret_version" "db_master" {
-  secret_id     = aws_secretsmanager_secret.db_master.id
-  secret_string = random_password.db_master.result
-}
-
-resource "aws_db_instance" "main" {
-  identifier     = "app-db"
-  engine         = "postgres"
-  instance_class = "db.t3.medium"
-  username       = "admin"
-  password       = random_password.db_master.result
-
-  manage_master_user_password = false # Secrets Manager 自動管理を使う場合は true にして password を省略
-}
-```
-
-`aws_db_instance` には `manage_master_user_password = true` を指定すると、RDS 側が Secrets Manager にパスワードを自動生成・保存してくれるため、Terraform コード上にパスワードを一切書かずに済みます。これは 2022 年以降 AWS プロバイダーでサポートされた機能で、可能な限りこちらを優先すべきです。
-
-```hcl
-resource "aws_db_instance" "main" {
-  identifier                  = "app-db"
-  engine                      = "postgres"
-  instance_class               = "db.t3.medium"
-  username                     = "admin"
-  manage_master_user_password  = true
-}
-```
-
-## 4. state ファイルのセキュリティ
-
-前述の通り `sensitive` はあくまで CLI 出力のマスクであり、state 自体は保護してくれません。state を安全に扱うための基本方針は以下の通りです。
-
-- **リモートバックエンドの暗号化を有効にする**：S3 バックエンドなら SSE-KMS、GCS バックエンドなら CMEK、Azure Storage なら Storage Service Encryption を有効化します。
-- **state へのアクセスを最小権限で制限する**：IAM ポリシーや Cloud IAM で、state を読めるユーザー・サービスを限定します。
-- **state のロックを有効にする**：DynamoDB（AWS）や GCS のネイティブロックなど、同時書き込みによる破損を防ぎます。
-- **state をバージョン管理・監査ログ対象にする**：誰がいつ state を読んだかを追跡できるようにします。
+`sensitive` だけを使うなら、stateをパスワードと同じように守ります。
 
 ```hcl
 terraform {
   backend "s3" {
-    bucket         = "my-org-terraform-state"
-    key            = "prod/network/terraform.tfstate"
-    region         = "ap-northeast-1"
-    encrypt        = true
-    kms_key_id     = "alias/terraform-state-key"
-    dynamodb_table = "terraform-locks"
+    bucket       = "example-terraform-state"
+    key          = "app/terraform.tfstate"
+    region       = "ap-northeast-1"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 ```
 
-また、state をローカルに `terraform.tfstate` として残さないことも重要です。CI パイプラインでローカルバックエンドを使ってしまうと、機密情報がビルドアーティファクトやログに混入するリスクが高まります。
+- 公開をすべて止める
+- 読める人とCIだけに権限を出す
+- バージョニングをオンにする
+- だれが読んだかを記録する
+- `*.tfstate`、`*.tfvars`、`tfplan` をGitに入れない
 
-## 5. モジュール設計における注意点
+**保存した `plan` のファイルにも、秘密の値が入ることがあります。** CIの保存場所に、長く置かないでください。
 
-モジュール化を進める際、機密情報の扱いには以下のような落とし穴があります。
+## 値の渡し方
 
-1. **モジュール内部の output を sensitive にし忘れる**：子モジュールが `sensitive = true` を指定していても、それを呼び出す親モジュール側で再度 output する際に `sensitive = true` を付け忘れると、そこで露出してしまうことがあります（バージョンによって挙動が異なるため、必ず両方に明示すること）。
+環境変数なら、コードに書かずに渡せます。
 
-```hcl
-# child module
-output "api_key" {
-  value     = aws_iam_access_key.app.secret
-  sensitive = true
-}
-
-# root module
-module "app" {
-  source = "./modules/app"
-}
-
-output "app_api_key" {
-  value     = module.app.api_key
-  sensitive = true # 親側でも明示が必要
-}
+```sh
+read -rs TF_VAR_api_token
+export TF_VAR_api_token
+terraform plan
+unset TF_VAR_api_token
 ```
 
-2. **入力変数のデフォルト値に機密情報を書かない**：`variable` の `default` にダミーであってもパスワードらしき文字列を書くと、レビュー時やドキュメント生成時に誤って本番値がコミットされるリスクを生みます。
+`terraform plan -var='api_token=...'` は、コマンドの履歴に残るので使いません。
 
-3. **`for_each`/`count` のキーにセンシティブ値を使わない**：Terraform は `sensitive` な値をリソースの `for_each`/`count` に使うことを許可していません（識別子としてログに出る可能性があるため）。設計段階で気づかず後から修正が必要になるケースが多いです。
+CIでは、GitHub Actionsのsecretなどに置きます。AWSやGoogle Cloudへのログインは、OIDCを使えば長い鍵がいりません。
 
-4. **third-party モジュール（Terraform Registry）を使う場合は output の sensitive 属性を確認する**：外部モジュールが機密情報を非センシティブな output として公開していないか、事前にソースを確認しましょう。
+## もうstateに入ってしまったら
 
-## 6. クラウド別のシークレット管理との連携
+コードを `ephemeral` に変えても、前のstateには残っています。
 
-Terraform 単体で完結させず、クラウドネイティブなシークレット管理サービスと組み合わせるのがベストプラクティスです。
+1. **先に、パスワードや鍵を新しくする**
+2. 古い鍵を使えなくする
+3. コードを、stateに残らない形に変える
+4. 前のstateとバックアップを見られる人を調べる
+5. Gitに入ったなら、履歴も直す
 
-- **AWS**：Secrets Manager / SSM Parameter Store（SecureString）と `aws_secretsmanager_secret_version` や `data "aws_secretsmanager_secret_version"` を組み合わせ、Terraform コードには参照のみを残す。RDS では前述の `manage_master_user_password` が有効。
-- **GCP**：Secret Manager（`google_secret_manager_secret_version`）を利用し、Cloud SQL の場合は `google_sql_user` のパスワードを `random_password` で生成して Secret Manager に保存するパターンが一般的。
-- **Azure**：Key Vault（`azurerm_key_vault_secret`）を利用し、`azurerm_key_vault_secret` の `value` を `sensitive` な output として扱う。Azure AD 経由のマネージド ID と組み合わせることで、Terraform 実行者自身が秘密情報を直接扱わずに済む構成も可能です。
+Gitから消すだけでは足りません。見られたかもしれない鍵は、必ず変えます。
 
-いずれのクラウドでも共通する設計思想は「Terraform に機密情報の生成・注入をさせるのではなく、クラウド側のシークレットストアに保存し、Terraform はその参照（ARN・リソースID）だけを扱う」という点です。これにより state への平文露出リスクを最小化できます。
+## よくある質問
 
-## 7. 運用上のチェックリスト
+### OpenTofuならstateを全部暗号化できますか？
 
-- `sensitive = true` を変数・output の両方で徹底しているか
-- state のバックエンドは暗号化・アクセス制御されているか
-- CI/CD のログに `TF_LOG` を有効にしたまま機密情報が出力されていないか
-- `.tfvars` ファイルに直接パスワードを書いていないか（Git 管理対象から除外されているか）
-- `terraform show`/`terraform state show` の実行結果を誰でも見られる場所に貼り付けていないか
-- Secrets Manager / Key Vault などクラウドネイティブなシークレットストアを優先しているか
+できます。OpenTofuには、stateとplanを暗号化する機能があります。鍵をなくすと読めなくなるので、鍵の管理も必要です。
 
-## FAQ
+### モジュールのoutputでも必要ですか？
 
-**Q1. `sensitive = true` を指定すれば state ファイルも暗号化されますか？**
-A. いいえ。`sensitive` はあくまで CLI の plan/apply 出力をマスクする機能で、state ファイル自体の内容には影響しません。state を保護するには、暗号化対応のリモートバックエンド（S3+KMS、GCS+CMEK、Azure Storage+SSE など）を使い、アクセス制御を別途行う必要があります。
+はい。子のモジュールで `sensitive` にした値を、親でも出すなら、親の `output` にも書きます。
 
-**Q2. `terraform output -json` を実行するとセンシティブな値も見えてしまいますが、これは仕様ですか？**
-A. はい、仕様です。`sensitive = true` の output でも `-json` オプションを付けると値が平文で表示されます。これは自動化ツールが値を後続処理で使う必要があるための設計です。そのため CI ログに `terraform output -json` の結果をそのまま出力しないよう注意し、必要な値だけを抽出してシークレットストアに直接受け渡す構成にすることが推奨されます。
+### random_passwordのresourceは安全ですか？
 
-**Q3. `random_password` で生成した値を Git 管理下の `.tfvars` に書いても大丈夫ですか？**
-A. 避けるべきです。`random_password` はリソースとして state に保存されるため十分ですが、生成結果を手動で `.tfvars` にコピーして Git にコミットすると平文の機密情報がリポジトリ履歴に残ってしまいます。生成した値は Secrets Manager や Key Vault などの外部ストアに保存し、参照だけをコードに残す運用にしましょう。
+`resource "random_password"` の値は、stateに残ります。残したくないなら、`ephemeral "random_password"` を使います。
 
----
+## まとめ
 
-Terraform における機密情報の管理は、`sensitive` 属性による出力マスクだけでは不十分であり、state の暗号化・アクセス制御、モジュール設計での伝播漏れ防止、そしてクラウドネイティブなシークレットストアとの連携という三段構えで初めて実用的なセキュリティレベルに到達します。日々の運用の中で「本当にこの値は Terraform の外に出ていないか」を意識し続けることが、事故を未然に防ぐ最大のポイントです。
+- `sensitive` は画面で隠すだけ
+- できればクラウドにパスワードを作らせる
+- Terraform 1.11以上では、`ephemeral` と `_wo` を使う
+- stateに入った秘密は、先に新しいものに変える
+
+## 参考にした資料
+
+- [Terraform公式：秘密のデータ](https://developer.hashicorp.com/terraform/language/manage-sensitive-data)
+- [Terraform公式：ephemeral](https://developer.hashicorp.com/terraform/language/manage-sensitive-data/ephemeral)
+- [Terraform公式：書き込み専用の引数](https://developer.hashicorp.com/terraform/language/manage-sensitive-data/write-only)
+- [AWSプロバイダー：RDS](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance)
+
+※内容は2026年12月に、公式の資料と比べて確認しました。この記事のコードとコマンドは、実際には動かしていません。使う前に、練習用の環境と `terraform plan` で確かめてください。
