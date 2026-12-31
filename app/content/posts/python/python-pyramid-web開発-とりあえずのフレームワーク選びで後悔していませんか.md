@@ -1,6 +1,6 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20251130082611.png
+cover: /static/images/covers/pyramid-web.png
 date: 2025-12-15
 hatena_path: /entry/2025/12/15/093000
 slug: python-pyramid-web開発-とりあえずのフレームワーク選びで後悔していませんか
@@ -8,268 +8,224 @@ summary: Pyramidは、どんな規模のWebアプリケーションにも対応�
 title: 'Python Pyramid: Web開発、"とりあえず"のフレームワーク選びで後悔していませんか？'
 ---
 
-# Python Pyramid: Web開発、"とりあえず"のフレームワーク選びで後悔していませんか？
+Pyramid（ピラミッド）は、小さく始めて、必要な部品を足していくPythonのWebフレームワークです。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251130082611.png)
+新しくWebを作る人の多くには、**FastAPI、Flask、Djangoのほうが始めやすい**です。使う人と日本語の情報が多いからです。Pyramidは、今のPyramidのアプリを守る人や、URLと権限を細かく決めたい人に向いています。
 
-📝 **TL;DR (3行要約)**
+## どれを選ぶ？
 
-Pyramidは、どんな規模のWebアプリケーションにも対応できる、驚くほど柔軟なPythonフレームワークです。
-小さなプロトタイプから大規模なエンタープライズシステムまで、プロジェクトの成長に合わせてシームレスに拡張できます。
-「設定より規約」の強い制約がなく、開発者がプロジェクトに最適な設計を自由に選べるのが最大の魅力です。
+| 作りたいもの | 合うもの |
+| :--- | :--- |
+| JSONを返すAPI | FastAPI |
+| 小さなWebアプリ | Flask |
+| 管理画面、ログイン、DBが全部必要 | Django |
+| データごとに権限を細かく決めたい | Pyramid |
+| 今あるPyramidのアプリ | Pyramidを続ける |
 
-***
+Pyramidは終わったわけではありません。2026年3月に2.1が出て、Python 3.10から3.14で使えます。
 
-### 1. 🤔 一体Pyramidとは何？（核心的な役割と主な使用例）
+## インストール
 
-PythonでWebアプリを作ろう！と思ったとき、多くの人がDjangoやFlaskといった名前を思い浮かべるでしょう。どちらも素晴らしいフレームワークですが、時には「もっとシンプルに始めたいのに、Djangoは機能が多すぎる…」「Flaskは自由だけど、アプリが大きくなると構造を考えるのが大変…」と感じることもあるかもしれません。
-
-そんな「ちょうどいい」を探しているあなたにこそ知ってほしいのが、**Pyramid**です。
-
-#### 核心的な役割: プロ仕様の"システムキッチン" 🍳
-
-Pyramidの役割を料理に例えてみましょう。
-
-*   **Django**は、メニューが完璧に決まっている「**フルコース専門の高級レストラン**」です。前菜からデザートまで最高の組み合わせが用意されており、シェフ（開発者）はそのレシピに従うだけで、一貫性のある高品質な料理を素早く提供できます。ただし、メニューにない創作料理を急に作りたい、といった自由度は少し低いかもしれません。
-
-*   **Flask**は、美味しい一品料理を提供する「**ミニマルでおしゃれなバー**」のようなものです。基本的なお酒と簡単な調理器具しか置いていません。ジントニックを作るのは簡単ですが、本格的な料理を作るには、自分で調理器具や食材（ライブラリ）を一つひとつ選んで持ち込む必要があります。自由度は最高ですが、店が大きくなるにつれてキッチンが煩雑になりがちです。
-
-では、**Pyramid**は何でしょうか？
-それは、「**最新の調理器具と基本調味料が完璧に揃った、プロ仕様のシステムキッチン**」です。
-
-![システムキッチンのイメージ](https://... "広々としたモダンなキッチン")
-
-このキッチンには、最高のコンロ、オーブン、包丁セット、そして塩・胡椒・オイルといった基本的な調味料がすべて揃っています。しかし、「何を作るか」というメニューは決まっていません。
-
-あなたはシェフとして、このキッチンで何を作りますか？
-最初は簡単な目玉焼き（シンプルなWebページ）から始めるかもしれません。慣れてくれば、パスタ（ブログ機能）を作り、最終的には仲間を呼んでフルコース（大規模なECサイト）を振る舞うこともできます。
-
-Pyramidは、この「**始めるのは簡単、でもどこまでも本格的にスケールできる**」という思想で設計されています。最小限の構成からスタートし、プロジェクトの成長に合わせて、認証、データベース、テンプレートエンジンといった機能を「アドオン」のように追加していくことができます。開発者に決定権を委ね、プロジェクトに最適なアーキテクチャを自由に構築させてくれる、まさにプロフェッショナルのための"作業場"なのです。
-
-#### 主な使用例: Pyramidが真価を発揮する場面 🚀
-
-この「システムキッチン」のような柔軟性は、具体的にどんな場面で役立つのでしょうか？
-
-1.  **スタートアップのMVP開発**
-    新しいWebサービスのアイデアを形にする際、最初は必要最小限の機能（MVP: Minimum Viable Product）で素早くリリースし、ユーザーの反応を見ながら改善していくアプローチが一般的です。Pyramidは、まさにこのスタイルに最適です。最初はたった1つのファイルでAPIを公開し、サービスが軌道に乗ってきたら、テンプレートエンジンを導入してUIを整え、ユーザー管理機能を追加し…といった段階的な成長にスムーズに対応できます。フレームワークの制約によって開発の方向性が縛られることがありません。
-
-2.  **柔軟性が求められるAPIサーバー構築**
-    モダンなWeb開発では、フロントエンド（ReactやVue.jsなど）とバックエンド（APIサーバー）を分離することがよくあります。Pyramidは、このようなRESTful APIを構築するのに非常に強力です。強力なルーティング機能、柔軟なビューの仕組み、そして拡張可能な認証・認可ポリシーにより、セキュアでメンテナンス性の高いAPIを効率的に開発できます。特定のデータベースやライブラリに依存しないため、「認証はOAuth2、データベースはPostgreSQLとMongoDBを両方使いたい」といった複雑な要件にもエレガントに対応可能です。
-
-3.  **大企業の既存システムとの連携**
-    大企業では、古くから稼働している社内システムや特殊なデータベースと連携する新しいWebアプリケーションを開発する、といった案件がよくあります。Djangoのように多くの機能が一体化しているフレームワークでは、こうした特殊な環境に合わせるのが難しい場合があります。Pyramidはコンポーネントが疎結合（そけつごう）に設計されているため、認証部分だけを社内のLDAP認証に差し替えたり、特定のコンポーネントだけを既存のシステムと繋ぎこんだりといったカスタマイズが容易です。まるでレゴブロックのように、必要な部品を自由に組み替えられる感覚です。
-
-このようにPyramidは、「決まったレールの上を走る」のではなく、「自分で最適なレールを敷いて走る」ためのフレームワークなのです。
-
-***
-
-### 2. 💻 インストール方法
-
-Pyramidを始めるのはとても簡単です。まずは、プロジェクト用の仮想環境を用意することをお勧めします。
-
-```bash
-# 仮想環境を作成 (myproject は好きな名前に)
-python -m venv myproject_env
-
-# 仮想環境を有効化
-# Windowsの場合
-# myproject_env\Scripts\activate
-# macOS/Linuxの場合
-source myproject_env/bin/activate
+```sh
+python -m venv .venv
+source .venv/bin/activate
+pip install "pyramid>=2.1"
 ```
 
-仮想環境に入ったら、pipを使ってPyramidをインストールしましょう。
+## 本のAPIを作る
 
-```bash
-pip install pyramid
-```
-
-たったこれだけです！ これであなたの"システムキッチン"の準備が整いました。
-
-***
-
-### 3. 🛠️ 実際に動作するサンプルコード
-
-早速、Pyramidで世界一有名な挨拶、「Hello World」を表示するWebアプリケーションを動かしてみましょう。
-以下のコードを `app.py` という名前で保存してください。このコードは、コピー＆ペーストするだけで、すぐに実行できます。
+次のコードを `app.py` に保存します。本の一覧を見る、足す、1冊だけ見る、の3つができます。
 
 ```python
 from wsgiref.simple_server import make_server
+
 from pyramid.config import Configurator
-from pyramid.response import Response
+from pyramid.httpexceptions import HTTPBadRequest, HTTPNotFound
 from pyramid.view import view_config
 
-# -------------------------------------------------
-# 1. ビュー (View) の定義
-# -------------------------------------------------
-# @view_configデコレータを使って、この関数がビューであることを示す
-# route_name='home' は、後で定義するルート名 'home' と紐付ける
-# renderer='string' は、戻り値がプレーンな文字列であることを示す
-@view_config(
-    route_name='home',
-    renderer='string'
-)
-def hello_world(request):
-    """
-    リクエストを受け取り、レスポンスとして文字列を返すビュー関数。
-    """
-    print('Incoming request')
-    return 'Hello World! Welcome to the Pyramid Kitchen!'
+BOOKS = {1: {"id": 1, "title": "Python入門"}}
 
-# -------------------------------------------------
-# 2. メインの実行ブロック
-# -------------------------------------------------
-if __name__ == '__main__':
-    # Configuratorを使ってアプリケーションの設定を開始
-    with Configurator() as config:
-        # ルートの追加: URLパス '/' に 'home' という名前を付ける
-        config.add_route('home', '/')
-        
-        # ビューのスキャン: @view_configデコレータが付いた関数を探して登録する
-        config.scan('.')
-        
-        # 設定を元にWSGIアプリケーションを作成
-        app = config.make_wsgi_app()
 
-    # 開発用のシンプルなWebサーバーを起動
-    server = make_server('0.0.0.0', 6543, app)
-    print("Serving on http://0.0.0.0:6543")
-    
-    # サーバーを起動し、リクエストを待ち続ける
-    server.serve_forever()
+@view_config(route_name="books", request_method="GET", renderer="json")
+def list_books(request):
+    return list(BOOKS.values())
+
+
+@view_config(route_name="books", request_method="POST", renderer="json")
+def add_book(request):
+    try:
+        title = request.json_body["title"].strip()
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise HTTPBadRequest("titleを送ってください")
+    if not title:
+        raise HTTPBadRequest("titleが空です")
+
+    book = {"id": max(BOOKS, default=0) + 1, "title": title}
+    BOOKS[book["id"]] = book
+    request.response.status_code = 201
+    return book
+
+
+@view_config(route_name="book", request_method="GET", renderer="json")
+def show_book(request):
+    book = BOOKS.get(int(request.matchdict["id"]))
+    if book is None:
+        raise HTTPNotFound("本がありません")
+    return book
+
+
+def main(global_config=None, **settings):
+    with Configurator(settings=settings) as config:
+        config.add_route("books", "/books")
+        config.add_route("book", r"/books/{id:\d+}")
+        config.scan(__name__)
+        return config.make_wsgi_app()
+
+
+if __name__ == "__main__":
+    with make_server("127.0.0.1", 6543, main()) as server:
+        print("http://127.0.0.1:6543/books")
+        server.serve_forever()
 ```
 
-ターミナルでこのファイルがあるディレクトリに移動し、以下のコマンドを実行してください。
+動かします。
 
-```bash
+```sh
 python app.py
 ```
 
-ターミナルに `Serving on http://0.0.0.0:6543` と表示されたら成功です！
-Webブラウザを開き、アドレスバーに `http://localhost:6543` と入力してみてください。画面に「Hello World! Welcome to the Pyramid Kitchen!」と表示されるはずです。
+別の画面から試します。
 
-***
+```sh
+curl http://127.0.0.1:6543/books
 
-### 4. 🔍 コードの詳細説明
+curl -X POST http://127.0.0.1:6543/books \
+  -H 'Content-Type: application/json' \
+  -d '{"title": "Web入門"}'
+```
 
-「動いたけど、何が起きているのかさっぱり…」という方のために、上のコードをいくつかのブロックに分けて、それぞれの役割を解説します。
+```text
+[{"id": 1, "title": "Python\u5165\u9580"}]
+{"id": 2, "title": "Web\u5165\u9580"}
+```
 
-#### ① ビューの定義 (`hello_world` 関数) 🍽️
+`\u5165` は「入」という字です。JSONの書き方の1つで、受け取った側では普通の日本語になります。
+
+本はメモリの中だけにあります。止めると消えるので、本当のアプリではデータベースに入れます。
+
+## コードの意味
+
+| 部分 | すること |
+| :--- | :--- |
+| `add_route` | URLに名前を付ける |
+| `@view_config` | そのURLで動く関数を決める |
+| `renderer="json"` | 返した値をJSONにする |
+| `config.scan` | `@view_config` を探して登録する |
+| `HTTPNotFound` | 404を返す |
+
+URLの場所と、動く関数が分かれています。1つのURLに、GETとPOSTで別の関数を付けられます。
+
+`{id:\d+}` は、数字だけを受け取るという意味です。`/books/abc` は、関数に届く前に404になります。
+
+**`config.scan` を忘れると、URLがあっても404になります。** 最初によくある間違いです。
+
+## テストする
+
+```sh
+pip install pytest webtest
+```
+
+`test_app.py` に保存します。
 
 ```python
-@view_config(
-    route_name='home',
-    renderer='string'
-)
-def hello_world(request):
-    print('Incoming request')
-    return 'Hello World! Welcome to the Pyramid Kitchen!'
+from webtest import TestApp
+
+from app import main
+
+
+def test_books():
+    client = TestApp(main())
+
+    assert client.get("/books").json[0]["title"] == "Python入門"
+
+    response = client.post_json("/books", {"title": "Web入門"}, status=201)
+    assert response.json == {"id": 2, "title": "Web入門"}
+
+    client.get("/books/99", status=404)
+    client.post_json("/books", {}, status=400)
 ```
 
-*   **`hello_world(request)`**: これが**ビュー関数**です。Webの世界では、ユーザーからのアクセス（リクエスト）に対して、何らかの応答（レスポンス）を返すのが基本です。この関数がその「応答」を作る役割を担います。引数の `request` には、アクセスしてきたユーザーに関する情報などが詰まっていますが、今回は使っていません。
-*   **`@view_config(...)`**: これは**デコレータ**と呼ばれるPythonの機能で、関数の働きを装飾（拡張）するものです。Pyramidでは、このデコレータを使って「この関数はただの関数じゃなくて、Webページを表示するための特別なビュー関数ですよ」と教えてあげます。
-    *   `route_name='home'`: 「このビューは、`home` という名前のURLにアクセスがあったときに呼び出してください」という指定です。この `home` という名前は、後で設定ブロックで定義します。
-    *   `renderer='string'`: 「この関数が返す値は、特別な加工をせず、そのまま文字列として画面に表示してください」という意味です。ここを `json` にすればAPIになったり、`templates/mytemplate.jinja2` のようにすればHTMLテンプレートを使えたりします。
+```sh
+pytest -q
+```
 
-#### ② アプリケーションの設定 (`if __name__ == '__main__':` ブロック内) ⚙️
+サーバーを動かさずに、URLの動きを確かめられます。よい場合だけでなく、本がないときと、送る内容が足りないときも試しています。
+
+## 大きなアプリにするとき
+
+公式の「cookiecutter」を使うと、設定、テスト、データベースの形ができます。最初から全部を自分で作らなくて済みます。
+
+本番では、`wsgiref` ではなく、WaitressやGunicornなどのサーバーを使います。`wsgiref` は練習用です。
+
+秘密の値は `.ini` ファイルに直接書かず、環境変数などから渡します。画面にエラーの中身を出す `pyramid_debugtoolbar` も、本番では使いません。
+
+## 権限の決め方
+
+Pyramidでは、データに「だれが、何をできるか」を付けられます。
 
 ```python
-if __name__ == '__main__':
-    with Configurator() as config:
-        # ... 設定処理 ...
-        app = config.make_wsgi_app()
-    # ... サーバー起動処理 ...
+from pyramid.authorization import Allow, Everyone
+
+
+class Book:
+    def __init__(self, owner):
+        self.owner = owner
+
+    def __acl__(self):
+        return [
+            (Allow, Everyone, "view"),
+            (Allow, f"user:{self.owner}", "edit"),
+        ]
 ```
 
-このブロックが、Pyramidアプリケーションの心臓部です。
+「見るのは全員、直すのは持ち主だけ」という決まりです。ログインした人を確かめる部分は、`ISecurityPolicy` で別に作ります。
 
-*   **`with Configurator() as config:`**: Pyramidアプリケーションの「設計図」を作るための準備です。この `config` オブジェクトに対して、「このURLが来たらこの関数を呼んで」といった指示を追加していきます。
-*   **`config.add_route('home', '/')`**: これが**ルート定義**です。ここでは、「Webサイトのトップページ (`/`) へのアクセスに、`home` という名前を付けます」と宣言しています。先ほどのビュー定義 `@view_config(route_name='home', ...)` と、この名前で結びついているわけです。これにより、「URLの構造」と「実行される処理」を分離でき、後からURLを変更したくなっても、ビュー関数を修正する必要がなくなります。
-*   **`config.scan('.')`**: 「カレントディレクトリ (`.`) の中を探して、`@view_config` デコレータが付いている関数を自動で見つけて、設定に登録してください」という便利な命令です。これにより、ビュー関数が増えても、いちいち手動で登録する必要がなくなります。
-*   **`app = config.make_wsgi_app()`**: すべての設定が終わったら、この命令で最終的なWebアプリケーション（WSGIアプリケーション）を生成します。
+2.0より前の記事では、`AuthTktAuthenticationPolicy` などを使っています。新しく作るなら、2.0からの「Security Policy」を見てください。
 
-#### ③ サーバーの起動 🚀
+## よくあるエラー
 
-```python
-server = make_server('0.0.0.0', 6543, app)
-server.serve_forever()
-```
+| 困ったこと | 見る所 |
+| :--- | :--- |
+| いつも404 | `config.scan` があるか、`route_name` が同じか |
+| 別のURLが動く | `add_route` は上から順に見る |
+| 値が文字になる | URLの値は文字。`int()` で変える |
+| `pkg_resources` のエラー | `setuptools` が82より前の版か |
 
-*   `make_server(...)`: Pythonに標準で付属している、開発用のシンプルなWebサーバーを準備します。`'0.0.0.0'` はどのネットワークからでもアクセス可能にし、`6543` はポート番号（アクセスするためのドア番号のようなもの）、`app` は先ほど作成したPyramidアプリケーション本体です。
-*   `server.serve_forever()`: サーバーを起動し、ブラウザからのアクセスを待ち受け状態にします。この行が実行されると、プログラムは終了せず、あなたが `Ctrl+C` で停止するまで動き続けます。
+## よくある質問
 
-このように、Pyramidは「**ルート（URL）**」と「**ビュー（処理）**」を明確に分けて設定していくのが基本スタイルです。この構造が、アプリケーションが大きくなっても見通しを良く保つ秘訣なのです。
+### FastAPIに移ったほうがよいですか？
 
-***
+今のアプリが問題なく動き、直せる人がいるなら、急ぐ必要はありません。新しいAPIだけを別に作り、少しずつ移す方法もあります。
 
-### 5. ⚠️ 注意点またはヒント
+### asyncは使えますか？
 
-Pyramidを使い始める初心者がつまずきやすい点や、知っておくと便利なヒントを一つだけ紹介します。
+普通のPyramidは、`async` を使う形ではありません。たくさんの人とずっとつなぐチャットなどでは、FastAPIなどを考えます。
 
-#### 罠: 「何でもできる」が故の"決定疲れ" 🤯
+### データベースはどれを使いますか？
 
-Pyramidの最大の長所である「柔軟性」は、裏を返せば「自分で決めなければならないことが多い」ということでもあります。Djangoなら決まっているフォルダ構成、データベースの選び方、テンプレートエンジンの種類など、Pyramidではすべてが開発者の選択に委ねられます。
+決まっていません。SQLAlchemyを使う例が多く、公式の作り方にもあります。
 
-初心者のうちは、「どのライブラリを選べばいいの？」「どんなディレクトリ構成がベストなの？」と、選択肢の多さに圧倒されてしまうかもしれません。これは「決定疲れ」と呼ばれる状態で、前に進めなくなる原因になりがちです。
+## まとめ
 
-**ヒント: 公式チュートリアルとCookiecutterを羅針盤にしよう！** 🧭
+- 初めてなら、FastAPI、Flask、Djangoから考える
+- Pyramidは、URLと権限を細かく決められる
+- `config.scan` を忘れない
+- 2.0より前の、ログインの古い書き方に気をつける
 
-この罠を避けるための最善策は、**まずは「お作法」を真似る**ことです。Pyramidには非常に質の高い公式チュートリアルが用意されています。まずはこれを一通りなぞってみることで、「Pyramidらしい」プロジェクトの構成や考え方を学ぶことができます。
+## 参考にした資料
 
-また、**Cookiecutter** というプロジェクトテンプレート生成ツールを使うのも非常におすすめです。Pyramidコミュニティは、様々な用途に合わせたCookiecutterテンプレートを提供しています。
+- [Pyramid公式ドキュメント](https://docs.pylonsproject.org/projects/pyramid/en/latest/)
+- [Pyramid 2.1で変わったこと](https://docs.pylonsproject.org/projects/pyramid/en/latest/whatsnew-2.1.html)
+- [Pyramid公式：セキュリティ](https://docs.pylonsproject.org/projects/pyramid/en/latest/narr/security.html)
 
-```bash
-# Cookiecutterをインストール
-pip install cookiecutter
-
-# Pyramidの公式テンプレートを使ってプロジェクトを生成
-cookiecutter gh:Pylons/pyramid-cookiecutter-starter
-```
-これを実行すると、プロジェクト名などをいくつか質問され、推奨されるディレクトリ構成や設定ファイルが自動で生成されます。最初はこの"型"に沿って開発を進めることで、迷うことなくPyramidの世界に飛び込めるでしょう。
-
-***
-
-### 6. 🔗 一緒に見ておくと良いライブラリ
-
-#### SQLAlchemy (データベース操作の達人) 🗃️
-
-Pyramidで本格的なWebアプリケーションを作るなら、データベースとの連携は避けて通れません。Pyramidは特定のデータベースライブラリを強制しませんが、コミュニティで最も広く使われ、事実上の標準となっているのが **SQLAlchemy** です。
-
-SQLAlchemyは、Pythonのオブジェクトとデータベースのテーブルを対応付ける**ORM (Object-Relational Mapper)** です。これを使うと、SQLを直接書かなくても、Pythonのクラスやメソッドを操作するだけで、直感的にデータベースの読み書きができます。
-
-```python
-# SQLAlchemyのモデル定義の例
-class User(Base):
-    __tablename__ = 'users'
-    id = Column(Integer, primary_key=True)
-    name = Column(String)
-    email = Column(String)
-
-# データの追加 (SQLを書かなくてよい)
-new_user = User(name='Taro', email='taro@example.com')
-session.add(new_user)
-session.commit()
-```
-
-PyramidとSQLAlchemyは非常に親和性が高く、`pyramid_tm` や `zope.sqlalchemy` といったライブラリを組み合わせることで、リクエストごとにデータベース接続を管理する、といった面倒な処理を自動化できます。Pyramidの次に学ぶべき技術として、SQLAlchemyは間違いなく筆頭候補です。
-
-***
-
-### 7. 🎉 まとめ
-
-今回は、柔軟でスケーラブルなPython Webフレームワーク「Pyramid」について、その魅力と基本的な使い方を解説しました。
-
-*   **Pyramidは、プロ仕様の"システムキッチン"**: 小さく始めて、プロジェクトの成長に合わせてどこまでも拡張できる。
-*   **「ルート」と「ビュー」の分離**: URLの定義と処理内容を分けて管理することで、メンテナンス性の高いコードが書ける。
-*   **自由度の高さ**: テンプレートエンジン、ORM、認証方式など、プロジェクトに最適なツールを自分で選択できる。
-*   **最初は「型」を真似る**: 公式チュートリアルやCookiecutterを活用して、"決定疲れ"を避けよう。
-
-Pyramidは、あなたを「フレームワークの利用者に甘んじさせる」のではなく、「アプリケーションの設計者へと成長させてくれる」フレームワークです。
-
-さあ、今日学んだことを使って、あなたの"キッチン"で料理を始めてみませんか？
-
-**【今日の挑戦課題】** 💻
-
-1.  **メッセージの変更**: サンプルコードの `hello_world` 関数が返すメッセージを、`'Hello, [あなたの名前]!'` に変更してみましょう。
-2.  **新しいページの追加**: `/about` というURLでアクセスしたら、「これは私についてのページです。」と表示されるように、新しいルートとビュー関数を追加してみましょう。（ヒント: `config.add_route` と `@view_config` のセットをもう一つ作ります）
-3.  **URLから情報を受け取る**: 少し発展課題です。`/user/{username}` のようにアクセスしたら、「こんにちは、{username}さん！」と表示される動的なページを作ってみましょう。公式ドキュメントで「URL Dispatch」の項目を調べると、やり方が見つかりますよ！
+※2026年12月に、Python 3.14で例を動かして確認しました。

@@ -1,288 +1,181 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20260104173741.png
+cover: /static/images/covers/playwright-python.png
 date: 2026-02-18
 hatena_path: /entry/2026/02/18/090000
 slug: webサイトを自動操作-pythonのpyppeteer-まだ手作業でやってますか
-summary: Pyppeteerは、PythonからChrome/Chromiumブラウザを操作できるライブラリです。WebスクレイピングやE2Eテスト、ブラウザ操作の自動化に便利で、JavaScriptが動く動的なWebサイトも簡単に扱えます。
-title: "\U0001F916 Webサイトを自動操作！PythonのPyppeteer、まだ手作業でやってますか？"
+summary: Pyppeteerは今、手入れされていません。代わりのPlaywrightで、ボタンを押す、文字を入れる、画面を保存する方法を説明します。
+title: Pyppeteerは終了？Playwrightへ移る方法｜Pythonでブラウザを自動操作
+seo_title: Pyppeteerは終了？Playwrightへ移る方法｜Pythonでブラウザを自動操作
+description: Pyppeteerは更新が止まり、公式ページもPlaywrightをすすめています。Playwrightのインストール、クリック・入力・スクリーンショット・PDFの動くコード、Pyppeteerからの書き換え表、よくあるエラーを説明します。
+seo_description: Pyppeteerは更新が止まり、公式ページもPlaywrightをすすめています。Playwrightのインストール、クリック・入力・スクリーンショット・PDFの動くコード、Pyppeteerからの書き換え表、よくあるエラーを説明します。
 ---
 
-# 🤖 Webサイトを自動操作！PythonのPyppeteer、まだ手作業でやってますか？
+Pyppeteer（パペティア）は、PythonからChromeを動かすライブラリです。でも、**今は手入れされていません。** 公式のページも、代わりにPlaywrightを使うようにすすめています。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20260104173741.png)
+これから始める人は、Playwright（プレイライト）を選びましょう。この記事では、Playwrightの使い方と、前のコードの直し方を説明します。
 
-📝 **TL;DR**
-Pyppeteerは、PythonからChrome/Chromiumブラウザを操作できるライブラリです。WebスクレイピングやE2Eテスト、ブラウザ操作の自動化に便利で、JavaScriptが動く動的なWebサイトも簡単に扱えます。
+## 違い
 
-***
+| 比べること | Pyppeteer | Playwright |
+| :--- | :--- | :--- |
+| 今の状態 | 手入れされていない | 続けて更新されている |
+| 最後の版 | 2.0.0（2024年2月） | 1.66.1（2026年12月） |
+| ブラウザ | Chrome、Chromium | Chromium、Firefox、WebKit |
+| 書き方 | `async` だけ | 普通の書き方と `async` |
+| 待つ処理 | 自分で書くことが多い | 自動で待つ |
 
-### 1. 🤔 一体Pyppeteerとは何？（核心的な役割と主な使用例）
+## インストール
 
-PythonでWebサイトを自動操作したいと思ったことはありませんか？例えば、ログインして情報を取得したり、ボタンをクリックして次のページに進んだり…。そんな時、普通ならブラウザを開いて手作業で行うところを、Pythonのコードで代わりにやってもらえたら、どれだけ効率的でしょう！
-
-Pyppeteerは、まさにその「Webブラウザの自動操作」を実現してくれる強力なPythonライブラリです。
-
-#### 核心的な役割：ブラウザの「影武者」になる！
-
-Pyppeteerは、まるでブラウザの「影武者」のような存在です。あなたがPythonコードで指示した通りに、実際のChromeやChromiumブラウザを裏側で操作してくれます。
-
-*   **比喩で理解！**
-    Imagine you have a very smart robot butler 🤖 for your web browser. You can tell this butler, "Go to this website," "Click this button," "Fill in this form," and "Take a screenshot." The butler then goes and does exactly what you said using a real browser, but you don't even need to see the browser window yourself! That's essentially what Pyppeteer does for your Python scripts.
-
-    Pyppeteerは、あなたが「このウェブサイトに行って」「このボタンをクリックして」「このフォームに情報を入力して」「スクリーンショットを撮って」といった指示をPythonコードで与えると、それを忠実に実行してくれる「賢いロボット執事」のようなものです。そして、この執事は実際のブラウザを裏側で動かしてくれるので、あなたはブラウザの画面を見ている必要すらありません。
-
-    Webサイトの中には、JavaScriptというプログラムで動的にコンテンツが表示されたり、ユーザーの操作に応じて変化したりするものがあります。このような「生きた」Webサイトから情報を取得したい場合、単にHTMLソースコードをダウンロードするだけでは不十分なことがあります。Pyppeteerを使えば、ブラウザが実際にJavaScriptを実行し、レンダリングした後の「完成された」Webページを操作できるため、これらの課題を解決できます。
-
-#### 主な使用例：こんな時に大活躍！✨
-
-Pyppeteerが真価を発揮するのは、以下のような場面です。
-
-1.  **Webスクレイピング (Web Scraping) 🕸️**:
-    動的なWebサイトから情報を収集したいときに非常に強力です。例えば、ECサイトの商品情報（価格、レビュー、在庫）、ニュースサイトの記事一覧、SNSの投稿など、JavaScriptによって生成されるコンテンツも、ブラウザが実際に描画した状態を元に取得できます。`requests`ライブラリなどで単純にHTMLを取得するだけでは難しい、ログインが必要なサイトや、クリック操作をしないと表示されない情報も、Pyppeteerなら楽々です。
-
-2.  **WebアプリケーションのE2Eテスト (End-to-End Testing) 🧪**:
-    開発したWebアプリケーションが、実際にブラウザ上で意図した通りに動作するかを確認するためのテスト（E2Eテスト）に利用されます。ユーザーが実際に行う操作（例：フォーム入力、ボタンクリック、画面遷移）をコードでシミュレートし、期待通りの結果が得られるかを検証します。これにより、バグの早期発見や品質向上に貢献します。
-
-3.  **ブラウザ操作の自動化 (Browser Automation) 🚀**:
-    日々のルーチンワークで、毎回同じようなブラウザ操作を繰り返していませんか？例えば、特定のWebサイトに定期的にアクセスしてレポートをダウンロードする、Webフォームに自動でデータを入力する、といった作業をPyppeteerで自動化できます。これにより、作業時間を大幅に削減し、ヒューマンエラーを防ぐことができます。
-
-Pyppeteerは、これらのタスクをPythonのコードで、より柔軟かつ強力に、そして効率的に実行するための強力なツールなのです。
-
-***
-
-### 2. 💻 インストール方法
-
-Pyppeteerのインストールは、Pythonのパッケージ管理システムである`pip`を使えば非常に簡単です。ターミナル（WindowsならコマンドプロンプトやPowerShell、macOS/Linuxならターミナル）を開いて、以下のコマンドを実行してください。
-
-```bash
-pip install pyppeteer
+```sh
+pip install playwright
+playwright install chromium
 ```
 
-このコマンドを実行すると、Pyppeteer本体と、それが動作するために必要なChromiumブラウザ（軽量版Chrome）のダウンロードが行われます。初回実行時には、Chromiumのダウンロードに少し時間がかかる場合があります。
+2行目で、Playwright用のブラウザを入れます。パソコンにあるGoogle Chromeを使うなら、2行目はなくても動きます。その場合は、コードに `channel="chrome"` と書きます。
 
-***
+## 文字を入れて、ボタンを押す
 
-### 3. 🛠️ 実際に動作するサンプルコード
-
-Pyppeteerの基本的な使い方を理解するために、まずは「Googleのトップページを開いて、検索ボックスに「Python」と入力し、検索ボタンをクリックして、結果ページのタイトルを取得する」という簡単なサンプルコードを見てみましょう。
+ほかの会社のサイトに迷惑をかけないように、コードの中に小さなページを作って試します。
 
 ```python
-import asyncio
-from pyppeteer import launch
+from playwright.sync_api import expect, sync_playwright
 
-async def main():
-    # 1. ブラウザを起動する
-    # headless=True でブラウザ画面を表示せずに実行 (デフォルト)
-    # headless=False でブラウザ画面を表示して実行
-    browser = await launch(headless=False) 
-    
-    # 2. 新しいページを開く
-    page = await browser.newPage()
-    
-    # 3. Googleのトップページにアクセスする
-    await page.goto('https://www.google.com')
-    
-    # 4. ページが完全に読み込まれるのを待つ（必要に応じて）
-    # await page.waitForNavigation() # ページ遷移が発生した場合に使う
-    
-    # 5. 検索ボックスのセレクタを指定して、テキストを入力する
-    # Googleの検索ボックスは 'textarea[name="q"]' というCSSセレクタで特定できます。
-    await page.type('textarea[name="q"]', 'Python')
-    
-    # 6. Enterキーを押して検索を実行する
-    await page.press('textarea[name="q"]', 'Enter')
-    
-    # 7. 検索結果ページが読み込まれるのを待つ
-    # 検索結果が表示されるまで少し待つ（セレクタの出現を待つのがより確実）
-    await page.waitForSelector('h3') # 検索結果のタイトルによく使われるh3タグを待つ
-    
-    # 8. 検索結果ページのタイトルを取得する
-    page_title = await page.title()
-    print(f"検索結果ページのタイトル: {page_title}")
-    
-    # 9. スクリーンショットを撮る (任意)
-    await page.screenshot(path='google_search_results.png')
-    print("スクリーンショットを保存しました: google_search_results.png")
-    
-    # 10. ブラウザを閉じる
-    await browser.close()
+HTML = """
+<h1>買い物リスト</h1>
+<label>品名 <input id="item"></label>
+<button onclick="add()">追加</button>
+<ul></ul>
+<script>
+function add() {
+  setTimeout(() => {
+    const li = document.createElement("li");
+    li.textContent = document.querySelector("#item").value;
+    document.querySelector("ul").append(li);
+  }, 500);
+}
+</script>
+"""
 
-# 非同期関数を実行する
-if __name__ == "__main__":
-    asyncio.get_event_loop().run_until_complete(main())
+with sync_playwright() as p:
+    browser = p.chromium.launch(channel="chrome")
+    page = browser.new_page()
+    page.set_content(HTML)
+
+    page.get_by_label("品名").fill("りんご")
+    page.get_by_role("button", name="追加").click()
+
+    expect(page.get_by_role("listitem")).to_have_text("りんご")
+    print(page.get_by_role("heading").inner_text())
+    print(page.get_by_role("listitem").all_inner_texts())
+
+    page.screenshot(path="list.png", full_page=True)
+    page.pdf(path="list.pdf", format="A4")
+    browser.close()
 ```
 
-このコードを`pyppeteer_sample.py`のような名前で保存し、Pythonで実行してみてください。ブラウザが起動し、Googleで「Python」と検索し、結果ページのタイトルが出力され、スクリーンショットが保存されるはずです。
+```text
+買い物リスト
+['りんご']
+```
 
-***
+`list.png` と `list.pdf` もできました。
 
-### 4. 🔍 コードの詳細説明
+ボタンを押してから、りんごが出るまで0.5秒かかるページです。`sleep` は書いていません。`expect` が、出るまで待ってくれます。
 
-上記のサンプルコードが、具体的に何をしているのかを、初心者の方にも分かりやすく解説します。
+`playwright install chromium` をした人は、`launch(channel="chrome")` を `launch()` に変えても動きます。
 
-#### `import asyncio` と `from pyppeteer import launch`
+### 画面を見ながら動かす
 
 ```python
-import asyncio
-from pyppeteer import launch
+browser = p.chromium.launch(headless=False, slow_mo=500)
 ```
 
-*   **`import asyncio`**: Pyppeteerは非同期処理（async/await）という特別な仕組みで動きます。`asyncio`は、この非同期処理をPythonで扱うための標準ライブラリです。Webサイトの読み込みや操作は時間がかかることがあるため、その間に他の処理を進められるように非同期処理が使われています。
-*   **`from pyppeteer import launch`**: Pyppeteerライブラリの中から、ブラウザを起動するための`launch`関数をインポートしています。
+`slow_mo=500` は、1つの動きごとに0.5秒待ちます。どこで止まるか、目で見られます。
 
-#### `async def main():`
+## ボタンや入力の場所を探す
 
-```python
-async def main():
-    # ... ここに処理が続きます ...
+| 探し方 | 例 |
+| :--- | :--- |
+| 役割と名前 | `get_by_role("button", name="追加")` |
+| 入力の名前 | `get_by_label("品名")` |
+| 見える文字 | `get_by_text("買い物")` |
+| CSS | `locator(".item")` |
+
+**上から順に使うのがおすすめです。** `.css-1a2b3c` のようなクラスの名前は、サイトが変わるとすぐ動かなくなります。
+
+自分の操作からコードを作る方法もあります。
+
+```sh
+playwright codegen https://example.com
 ```
 
-*   **`async def main():`**: 非同期処理を行う関数は、`async def`という形で定義します。`main`という名前は、プログラムのエントリーポイント（開始地点）としてよく使われる慣習です。
+開いたブラウザで操作すると、Pythonのコードが出ます。
 
-#### ブラウザの起動とページ操作
+## Pyppeteerから書き換える
 
-```python
-    # 1. ブラウザを起動する
-    browser = await launch(headless=False) 
-    
-    # 2. 新しいページを開く
-    page = await browser.newPage()
-    
-    # 3. Googleのトップページにアクセスする
-    await page.goto('https://www.google.com')
-```
+| Pyppeteer | Playwright |
+| :--- | :--- |
+| `launch()` | `p.chromium.launch()` |
+| `newPage()` | `new_page()` |
+| `page.type("#id", "文字")` | `page.fill("#id", "文字")` |
+| `page.waitForSelector(".a")` | `page.locator(".a").wait_for()` |
+| `page.evaluate(...)` | `page.evaluate(...)` |
+| `setViewport(...)` | `set_viewport_size(...)` |
+| `screenshot({"path": "a.png"})` | `screenshot(path="a.png")` |
 
-*   **`browser = await launch(headless=False)`**:
-    *   `launch()`関数で、Chromiumブラウザを起動します。
-    *   `headless=False`を指定すると、実際にブラウザのウィンドウが表示されて操作される様子を見ることができます。学習目的ではこちらの方が分かりやすいです。`True`にすると、画面表示なしでバックグラウンドで実行されます（サーバーサイドなどでよく使われます）。
-    *   `await`は、非同期処理が終わるのを待つためのキーワードです。ブラウザの起動には時間がかかるため、完了するまでここで待ちます。
-    *   起動したブラウザは`browser`変数に格納されます。
+`async` のコードをそのまま残したいなら、`playwright.async_api` を使います。初めてなら、普通の書き方のほうが簡単です。
 
-*   **`page = await browser.newPage()`**:
-    *   起動したブラウザの中に、新しいタブ（ページ）を作成します。
-    *   作成されたページは`page`変数に格納されます。この`page`オブジェクトを使って、Webページ上での様々な操作を行います。
+一度に全部を変えず、1つのファイルずつ動かして確かめましょう。
 
-*   **`await page.goto('https://www.google.com')`**:
-    *   `page.goto()`メソッドで、指定したURLにアクセスします。
-    *   この処理が完了するまで（ページが読み込まれるまで）`await`で待ちます。
+## 使う前のきまり
 
-#### 要素の特定と操作
+- サイトの利用規約で、自動の操作が禁止されていないか見る
+- APIがあるなら、APIを使う
+- 短い時間に何回も開かない
+- パスワードをコードに書かない
+- 「ロボットではありません」の確認を、破ろうとしない
 
-```python
-    # 5. 検索ボックスのセレクタを指定して、テキストを入力する
-    await page.type('textarea[name="q"]', 'Python')
-    
-    # 6. Enterキーを押して検索を実行する
-    await page.press('textarea[name="q"]', 'Enter')
-    
-    # 7. 検索結果ページが読み込まれるのを待つ
-    await page.waitForSelector('h3') # 検索結果のタイトルによく使われるh3タグを待つ
-```
+自分のサイトのテストや、自分の仕事の画面を保存することから始めるのが安心です。
 
-*   **`await page.type('textarea[name="q"]', 'Python')`**:
-    *   `page.type()`メソッドは、指定した要素にテキストを入力します。
-    *   第一引数 `'textarea[name="q"]'` は、**CSSセレクタ**と呼ばれるもので、Webページ上の特定の要素を指し示すための「住所」のようなものです。この場合、「`name`属性が`q`である`textarea`タグ」を意味します。Googleの検索ボックスはこのセレクタで特定できます。
-    *   第二引数 `'Python'` が、入力したいテキストです。
+動かない普通のページから文字を読むだけなら、ブラウザはいりません。[lxml](/blog/python-lxml-webスクレイピング-もっと楽にできますよ)などのほうが、軽くて速いです。
 
-*   **`await page.press('textarea[name="q"]', 'Enter')`**:
-    *   `page.press()`メソッドは、指定した要素でキーボードのキーを押します。
-    *   ここでは、検索ボックス（`textarea[name="q"]`）に対して`Enter`キーを押しています。これにより、検索が実行されます。
+## よくあるエラー
 
-*   **`await page.waitForSelector('h3')`**:
-    *   Webサイトは、JavaScriptによって動的にコンテンツが生成されることがあります。検索結果が表示されるまでには少し時間がかかる場合があります。
-    *   `page.waitForSelector()`は、指定したCSSセレクタに一致する要素がページ上に現れるまで待機します。ここでは、検索結果のタイトルがよく`h3`タグで表示されることを利用して、結果が表示され始めたことを確認しています。これにより、検索結果のタイトルを取得する前に、ページが準備できていることを保証します。
+| エラー | 直し方 |
+| :--- | :--- |
+| `Executable doesn't exist` | `playwright install chromium` |
+| `Timeout 30000ms exceeded` | 探す名前が合っているか、`headless=False` で見る |
+| `strict mode violation` | 同じものが2つ以上ある。もっと細かく選ぶ |
+| Jupyterでエラーになる | `async_playwright` を使う |
 
-#### 情報の取得と終了処理
+`time.sleep(10)` を増やす前に、何を待てばよいか考えます。
 
-```python
-    # 8. 検索結果ページのタイトルを取得する
-    page_title = await page.title()
-    print(f"検索結果ページのタイトル: {page_title}")
-    
-    # 9. スクリーンショットを撮る (任意)
-    await page.screenshot(path='google_search_results.png')
-    print("スクリーンショットを保存しました: google_search_results.png")
-    
-    # 10. ブラウザを閉じる
-    await browser.close()
-```
+## よくある質問
 
-*   **`page_title = await page.title()`**:
-    *   `page.title()`メソッドは、現在のページの`<title>`タグの内容を取得します。
-    *   取得したタイトルは`page_title`変数に格納され、`print()`関数でコンソールに出力しています。
+### Seleniumと、どちらがよいですか？
 
-*   **`await page.screenshot(path='google_search_results.png')`**:
-    *   `page.screenshot()`メソッドで、現在のページのスクリーンショットを撮り、指定したファイルパス（ここでは`google_search_results.png`）に保存します。
-    *   これは、Webスクレイピングの結果を確認したり、E2Eテストで画面の様子を記録したりするのに便利です。
+新しく作るなら、待つ処理が簡単なPlaywrightがおすすめです。今あるSeleniumのテストが問題なく動いているなら、急いで変える必要はありません。
 
-*   **`await browser.close()`**:
-    *   最後に、`browser.close()`で起動したブラウザを閉じます。
-    *   これにより、リソース（メモリなど）が解放されます。
+### サーバーでも動きますか？
 
-#### 非同期関数の実行部分
+動きます。Linuxでは、`playwright install --with-deps chromium` で、足りない部品も一緒に入れられます。日本語が四角になるときは、日本語のフォントも必要です。
 
-```python
-# 非同期関数を実行する
-if __name__ == "__main__":
-    asyncio.get_event_loop().run_until_complete(main())
-```
+### ログインした状態を使えますか？
 
-*   **`if __name__ == "__main__":`**: このブロックは、このPythonスクリプトが直接実行された場合にのみ実行されます。他のスクリプトからインポートされた場合は実行されません。
-*   **`asyncio.get_event_loop().run_until_complete(main())`**:
-    *   `asyncio`のイベントループを取得し、その中で`main()`という非同期関数を実行します。
-    *   `run_until_complete()`は、指定した非同期関数が完了するまで、イベントループを動かし続けます。
+`context.storage_state(path="state.json")` で保存できます。このファイルがあると、ほかの人もログインできることがあります。Gitに入れないでください。
 
-この一連の流れで、Pyppeteerを使った基本的なWebブラウザ操作が実現できています。
+## まとめ
 
-***
+- Pyppeteerは手入れされていないので、新しく使わない
+- Playwrightは、出るまで自動で待ってくれる
+- 役割や名前でボタンを探すと、壊れにくい
+- 相手のサイトの決まりを守る
 
-### 5. ⚠️ 注意点またはヒント
+## 参考にした資料
 
-Pyppeteerを使い始めるときに、初心者がつまずきやすいポイントや、知っておくと便利なヒントを2つご紹介します。
+- [Pyppeteer（GitHub）](https://github.com/pyppeteer/pyppeteer)
+- [Playwright公式：Python](https://playwright.dev/python/docs/intro)
+- [Playwright公式：場所の探し方](https://playwright.dev/python/docs/locators)
 
-1.  **セレクタの重要性と取得方法 🧐**:
-    Pyppeteerで最も頻繁に使うことになるのが「CSSセレクタ」です。`page.type()`や`page.click()`などのメソッドで、どの要素を操作するかを指定するために使います。Google Chromeなどのブラウザには、開発者ツール（F12キーなどで開けます）という便利な機能があり、これを使うとWebページ上の要素のCSSセレクタを簡単に調べることができます。
-    *   **ヒント**: 操作したい要素を右クリックし、「検証」または「要素を調査」を選択すると、開発者ツールでその要素のHTMLが表示されます。その要素を右クリックして「Copy」→「Copy selector」を選ぶと、その要素のCSSセレクタがクリップボードにコピーされます。これをPyppeteerのコードに貼り付けて使ってみましょう。ただし、サイトによってはセレクタが頻繁に変わったり、複数要素で同じセレクタが使われたりすることもあるので、注意が必要です。
-
-2.  **非同期処理（async/await）の理解 🧠**:
-    Pyppeteerは非同期処理で動作するため、Pythonの`async`と`await`の概念を理解することが重要です。最初は少し難しく感じるかもしれませんが、Webサイトの操作は時間がかかることが多いため、非同期処理によってプログラム全体がブロックされる（止まってしまう）のを防ぎ、効率的に処理を進めることができます。
-    *   **ヒント**: サンプルコードの`await`がついている行は、「この処理が終わるまで待ってください」という意味です。`await`がついている関数（`launch`, `newPage`, `goto`, `type`, `waitForSelector`など）は、非同期関数であり、必ず`await`を付けて呼び出す必要があります。また、これらの非同期関数を呼び出す関数自体も`async def`で定義する必要があります。最初は「`await`がついているものは、時間がかかる処理が終わるのを待ってくれるものだ」と覚えておけば大丈夫です。
-
-***
-
-### 6. 🔗 一緒に見ておくと良いライブラリ
-
-Pyppeteerと組み合わせて使うと、さらに強力になるライブラリがいくつかありますが、次の一歩として特におすすめなのは **Pandas** です。
-
-*   **Pandas (パンダス) 📊**:
-    Pandasは、Pythonでデータ分析を行うための非常に人気のあるライブラリです。PyppeteerでWebサイトから収集したデータを、PandasのDataFrameという表形式のデータ構造に変換することで、データの整理、加工、集計、可視化などが非常に容易になります。
-    例えば、PyppeteerでECサイトから商品名、価格、評価などの情報を集めてきたとします。これらの情報をPandas DataFrameに格納すれば、価格の高い順に並べ替えたり、平均価格を計算したり、CSVファイルとして保存したりといったことが、数行のコードで実現できます。Webスクレイピングで収集したデータを「使える形」にするために、Pandasは欠かせない存在と言えるでしょう。
-
-***
-
-### 7. 🎉 まとめ
-
-今日は、PythonでWebブラウザを自動操作できるライブラリ「Pyppeteer」について学びました。
-
-*   Pyppeteerは、Chrome/ChromiumブラウザをPythonコードから制御し、Webスクレイピング、E2Eテスト、ブラウザ操作の自動化などに活用できます。
-*   `pip install pyppeteer`で簡単にインストールでき、`launch`, `newPage`, `goto`, `type`, `waitForSelector`といったメソッドを使ってブラウザ操作を行います。
-*   非同期処理（async/await）が使われている点と、CSSセレクタの理解が重要です。
-
-さあ、今日学んだことを活かして、ぜひ次の「挑戦課題」に取り組んでみてください！
-
-#### 🚀 あなたへの挑戦課題！
-
-1.  **「今日の天気」を自動取得**:
-    お住まいの地域の天気予報サイト（例: Yahoo!天気、tenki.jpなど）にアクセスし、今日の天気（例: 晴れ、最高気温、最低気温）をPyppeteerで取得して、コンソールに表示させてみましょう。2.  **「Python 入門」でWikipediaを検索**:
-    Googleで「Python 入門」と検索し、表示された検索結果の最初の3つの記事のタイトルとURLをPyppeteerで取得し、リスト形式で表示させてみましょう。3.  **収集したデータをCSVに保存**:
-    上記の課題で取得した情報を、Pandasを使ってDataFrameに格納し、CSVファイルとして保存する練習をしてみましょう。
-
-これらの課題を通して、Pyppeteerの操作に慣れ、Web自動化の楽しさを体験してみてください！Happy coding! 🎉
-
-***
-
-### 🔖 推奨タグ
-
-#スクレイピング
-#Pyppeteer
+※2026年12月に、Python 3.14で例を動かして確認しました。

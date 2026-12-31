@@ -1,6 +1,6 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250324104601.png
+cover: /static/images/covers/xlwt-xls.png
 date: 2025-03-28
 hatena_path: /entry/2025/03/28/090040
 slug: xlwt-ライブラリの基本的な使い方と書式設定
@@ -9,159 +9,190 @@ summary: Python の xlwt ライブラリは、Excel 2003 形式（.xls）のフ�
 title: xlwt ライブラリの基本的な使い方と書式設定
 ---
 
-# xlwt ライブラリの基本的な使い方と書式設定
+xlwtは、**古いExcelの形（`.xls`）を作る**Pythonライブラリです。
 
-# Python `xlwt` ライブラリ完全ガイド
+今のExcelの形（`.xlsx`）は作れません。最後の版は2017年のものです。**新しく作るなら、openpyxlを使ってください。** この記事では、`.xls` がどうしても必要な人の書き方と、`.xlsx` に変える方法を説明します。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250324104601.png)
+## どれを使う？
 
-Python の `xlwt` ライブラリは、Excel 2003 形式（.xls）のファイルを書き込むための専用ライブラリです。`openpyxl` が `.xlsx` に対応しているのに対し、`xlwt` は `.xls` を対象としています。本記事では `xlwt` の基本的な使い方と書式設定の方法などを紹介します。
+| したいこと | 使うもの |
+| :--- | :--- |
+| `.xlsx` を読む、書く | openpyxl |
+| 飾りやグラフの多い `.xlsx` を新しく作る | XlsxWriter |
+| 表のデータを `.xlsx` にする | pandas |
+| 古いシステムに `.xls` を渡す | xlwt |
+| `.xls` を読む | python-calamine、xlrd |
 
-## 1. `xlwt` ライブラリの概要
-
-- `.xls`（Excel 97-2003）形式のファイル出力に特化。
-- セルへの文字列、数値、日付、スタイルの書き込みが可能。
-- 読み込みは非対応（読み込みには `xlrd` を使用）。
-- `.xlsx`（Excel 2007 以降）形式には対応していません。
-
-### **インストール方法**
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## xlwtで .xls を作る
 
 ```sh
 pip install xlwt
 ```
-</div>
-
----
-
-## 2. 主な機能と使用例
-
-### (1) 新しい Excel ファイルの作成と保存
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
 
 ```python
+from datetime import date
+
 import xlwt
 
-wb = xlwt.Workbook()
-ws = wb.add_sheet("Sheet1")
-ws.write(0, 0, "こんにちは")
-wb.save("output.xls")
+book = xlwt.Workbook(encoding="utf-8")
+sheet = book.add_sheet("売上")
+
+header = xlwt.easyxf(
+    "font: bold on, colour white;"
+    "pattern: pattern solid, fore_colour dark_blue;"
+    "align: horiz center;"
+    "borders: bottom thin"
+)
+money = xlwt.easyxf(num_format_str="#,##0")
+day = xlwt.easyxf(num_format_str="YYYY-MM-DD")
+
+for column, name in enumerate(["日付", "品名", "金額"]):
+    sheet.write(0, column, name, header)
+
+rows = [(date(2026, 12, 1), "りんご", 1200), (date(2026, 12, 2), "みかん", 800)]
+for number, (when, item, price) in enumerate(rows, start=1):
+    sheet.write(number, 0, when, day)
+    sheet.write(number, 1, item)
+    sheet.write(number, 2, price, money)
+
+sheet.write(3, 1, "合計")
+sheet.write(3, 2, xlwt.Formula("SUM(C2:C3)"), money)
+
+sheet.col(0).width = 256 * 14
+sheet.col(1).width = 256 * 16
+sheet.set_panes_frozen(True)
+sheet.set_horz_split_pos(1)
+
+book.save("sales.xls")
 ```
-</div>
 
-### (2) 数値や日付の書き込み
+| 書き方 | すること |
+| :--- | :--- |
+| `add_sheet` | シートを作る |
+| `write(行, 列, 値, 形)` | 値を入れる。番号は0から |
+| `easyxf` | 太字、色、線などを決める |
+| `num_format_str` | 数字や日付の見せ方 |
+| `Formula` | 計算の式を入れる |
+| `col(0).width` | 列の幅。1文字が約256 |
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+形（`easyxf`）は、**先に1回だけ作り、何度も使います。** 1つのセルごとに作ると、多くなりすぎて `More than 4094 XFs (styles)` というエラーになります。
+
+## openpyxlで同じ .xlsx を作る
+
+```sh
+pip install openpyxl
+```
 
 ```python
-import datetime
+from datetime import date
 
-ws.write(1, 0, 123.45)
-ws.write(2, 0, datetime.datetime.now().strftime("%Y-%m-%d"))
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+
+book = Workbook()
+sheet = book.active
+sheet.title = "売上"
+
+sheet.append(["日付", "品名", "金額"])
+sheet.append([date(2026, 12, 1), "りんご", 1200])
+sheet.append([date(2026, 12, 2), "みかん", 800])
+sheet.append([None, "合計", "=SUM(C2:C3)"])
+
+for cell in sheet[1]:
+    cell.font = Font(bold=True, color="FFFFFF")
+    cell.fill = PatternFill("solid", fgColor="1F3864")
+    cell.alignment = Alignment(horizontal="center")
+
+for row in range(2, 5):
+    sheet.cell(row, 1).number_format = "yyyy-mm-dd"
+    sheet.cell(row, 3).number_format = "#,##0"
+
+sheet.column_dimensions["A"].width = 14
+sheet.column_dimensions["B"].width = 16
+sheet.freeze_panes = "A2"
+
+book.save("sales.xlsx")
 ```
-</div>
 
-### (3) フォントのスタイル変更（太字・色）
+番号の数え方が違います。**xlwtは0から、openpyxlは1から**です。書き換えるときに間違えやすい所です。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## .xls を .xlsx に変える
+
+値だけでよいなら、pandasで変えられます。
+
+```sh
+pip install pandas openpyxl python-calamine
+```
 
 ```python
-style = xlwt.easyxf('font: bold 1, color red;')
-ws.write(3, 0, "太字の赤文字", style)
+import pandas as pd
+
+sheets = pd.read_excel("sales.xls", sheet_name=None, engine="calamine")
+
+with pd.ExcelWriter("converted.xlsx", engine="openpyxl") as writer:
+    for name, frame in sheets.items():
+        frame.to_excel(writer, sheet_name=name, index=False)
+
+print(sheets["売上"])
 ```
-</div>
 
-### (4) 列幅の調整
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-ws.col(0).width = 256 * 20  # 20文字分の幅に設定
+```text
+          日付   品名      金額
+0 2026-12-01  りんご  1200.0
+1 2026-12-02  みかん   800.0
+2        NaT   合計     NaN
 ```
-</div>
 
-### (5) 行の高さの調整
+**合計が `NaN` になりました。** xlwtは式を書くだけで、計算の答えは入れないからです。Excelで一度開いて保存すると、答えも入ります。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+この方法では、色、線、列の幅、式はなくなります。見た目も残したいなら、ExcelかLibreOfficeで開き、`.xlsx` で保存し直します。
 
-```python
-ws.row(0).height_mismatch = True
-ws.row(0).height = 20 * 20  # 高さを設定（20pt）
-```
-</div>
+pandas 3では、`engine="xlrd"` に「これからなくなる」という注意が出ます。今から書くなら `calamine` を使いましょう。
 
-### (6) セルの罫線設定
+## .xls の限界
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+- 1つのシートは65,536行、256列まで
+- 形の種類は約4,000まで
+- 同じセルに2回書くと、エラーになる
 
-```python
-borders = xlwt.Borders()
-borders.left = xlwt.Borders.THIN
-borders.right = xlwt.Borders.THIN
-borders.top = xlwt.Borders.THIN
-borders.bottom = xlwt.Borders.THIN
+65,537行目に書くと、`row index was 65536, not allowed by .xls format` と出ます。
 
-style = xlwt.XFStyle()
-style.borders = borders
-ws.write(4, 0, "罫線付きセル", style)
-```
-</div>
+同じセルに書き直したいときは、`add_sheet("売上", cell_overwrite_ok=True)` にします。でも、間違いに気づきにくくなるので、値を先に決めてから書くほうが安全です。
 
-### (7) 複数シートの作成
+## よくあるエラー
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+| 困ったこと | 直し方 |
+| :--- | :--- |
+| `.xlsx` で保存したら開けない | 名前を変えても中は `.xls`。openpyxlで作る |
+| `Attempt to overwrite cell` | 同じ場所に2回書いていないか見る |
+| 日付が数字に見える | `num_format_str="YYYY-MM-DD"` を付ける |
+| 今あるファイルを直したい | xlwtではできない。openpyxlを使う |
 
-```python
-sheet2 = wb.add_sheet("分析")
-sheet2.write(0, 0, "分析用データ")
-```
-</div>
+## よくある質問
 
-### (8) 書式を複数適用（結合スタイル）
+### xlwtはPython 3.14で動きますか？
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+この記事の例は動きました。でも、更新は止まっているので、これからのPythonで動くとは限りません。
 
-```python
-style = xlwt.easyxf('font: bold 1; pattern: pattern solid, fore_color yellow;')
-ws.write(5, 0, "強調表示", style)
-```
-</div>
+### グラフや写真を入れられますか？
 
-### (9) 数値書式（通貨・小数点）
+グラフは作れません。写真もBMPだけです。グラフが必要ならXlsxWriterかopenpyxlを使います。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### マクロは残りますか？
 
-```python
-style = xlwt.XFStyle()
-style.num_format_str = '#,##0.00'
-ws.write(6, 0, 1234567.89, style)
-```
-</div>
-
-### (10) 保存してファイルを閉じる
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-wb.save("styled_output.xls")
-```
-</div>
-
----
-
-## 3. `xlwt` の主な機能まとめ
-
-| 機能 | 説明 |
-|------|------|
-| `.xls` 出力対応 | Excel 2003 形式の書き込み専用ライブラリ |
-| セル書き込み | 文字列、数値、日付、スタイルの書き込み |
-| 書式設定 | フォント、罫線、背景色、数値フォーマットなど |
-| 複数シート | 複数のシートを1つのブックに追加可能 |
-
----
+xlwtは新しいファイルを作るだけなので、マクロは扱えません。
 
 ## まとめ
 
-`xlwt` はレガシー Excel ファイルへの書き込みに最適なライブラリです。現在では `.xlsx` 形式の利用が主流ですが、旧システムとの連携やレガシーファイルの自動出力には `xlwt` の知識が役立ちます！
+- xlwtは、古い `.xls` を作るためのもの
+- 新しく作るなら、openpyxlで `.xlsx` にする
+- 番号は、xlwtが0から、openpyxlが1から
+- 式の答えは、Excelで開くまで入らない
+
+## 参考にした資料
+
+- [xlwt公式ドキュメント](https://xlwt.readthedocs.io/)
+- [openpyxl公式ドキュメント](https://openpyxl.readthedocs.io/)
+- [Microsoft公式：Excelの上限](https://support.microsoft.com/ja-jp/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。

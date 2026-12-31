@@ -1,365 +1,216 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20260104173439.png
+cover: /static/images/covers/lxml-guide.png
 date: 2026-01-14
 hatena_path: /entry/2026/01/14/090000
 slug: python-lxml-webスクレイピング-もっと楽にできますよ
-summary: PythonでWebからデータを取得したいと思ったことはありませんか？ そんな時、強力な味方になってくれるのが「lxml」というライブラリです。この記事では、Python初心者の方でもlxmlを理解し、すぐに使えるようになるように、分かりやすく解説していきます。
-title: "Python lxml: Webスクレイピング、もっと楽にできますよ？ \U0001F680"
+summary: lxmlで、HTMLから名前・値段・リンクを取り出し、XMLを読む方法を説明します。XPathの書き方と、空の結果になる原因も分かります。
+title: Python lxmlの使い方｜HTMLとXMLから必要な情報を取り出す
+seo_title: Python lxmlの使い方｜HTMLとXMLから必要な情報を取り出す
+description: Python lxmlの使い方を、動かしたコードで説明します。XPathの書き方、HTMLの一覧から値を取る例、名前空間のあるXML、大きなXMLを少しずつ読む方法、BeautifulSoupとの違い、よくあるエラーも分かります。
+seo_description: Python lxmlの使い方を、動かしたコードで説明します。XPathの書き方、HTMLの一覧から値を取る例、名前空間のあるXML、大きなXMLを少しずつ読む方法、BeautifulSoupとの違い、よくあるエラーも分かります。
 ---
 
-# Python lxml: Webスクレイピング、もっと楽にできますよ？ 🚀
+lxmlは、HTMLやXMLから、必要な文字やリンクを取り出すPythonライブラリです。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20260104173439.png)
+ページを取ってくる機能ではありません。**取ってきたHTMLを読み、欲しい所を選ぶ**のが仕事です。
 
-PythonでWebからデータを取得したいと思ったことはありませんか？ そんな時、強力な味方になってくれるのが「lxml」というライブラリです。この記事では、Python初心者の方でもlxmlを理解し、すぐに使えるようになるように、分かりやすく解説していきます。
+## BeautifulSoupとの違い
 
-***
+| 比べること | lxml | BeautifulSoup |
+| :--- | :--- | :--- |
+| 探し方 | XPathが使える | `find` やCSS |
+| 始めやすさ | XPathを覚える | 簡単 |
+| 大きなXML | 少しずつ読める | 向いていない |
+| 速さ | 速い | 選ぶ部品で変わる |
 
-📝 **TL;DR (3行要約)**
-lxmlは、HTMLやXMLを高速かつ柔軟に解析するためのPythonライブラリです。Webスクレイピングや設定ファイルの読み込みなど、構造化されたテキストデータを効率的に扱いたい場合に役立ちます。XPathやCSSセレクタを使って、目的のデータをピンポイントで取得できるのが大きな利点です。
+小さなHTMLを初めて読むなら、BeautifulSoupが簡単です。XML、細かい条件、たくさんのページならlxmlが向いています。
 
-***
+## インストール
 
-### 1. 🤔 一体lxmlとは何？（核心的な役割と主な使用例）
-
-PythonでWebサイトから情報を集めたり、XML形式の設定ファイルを読み込んだりする際、その中身をコンピュータが理解できる形に「解析」する必要があります。lxmlは、この「解析」を驚くほど速く、そして便利に行ってくれるライブラリなのです。
-
-例えるなら、lxmlは**「構造化された文章の達人」**のような存在です。
-
-*   **核心的な役割**:
-    WebページやXMLファイルは、人間が読みやすいように「タグ」という目印で構造化されています。lxmlは、このタグの並びや関係性を理解し、コンピュータが扱いやすい「ツリー構造」という形に変換してくれます。これにより、私たちは「このタグの中にあるテキストが欲しい」「このタグの属性値を知りたい」といった要求を、プログラムで簡単に実現できるようになるのです。まるで、分厚い専門書の中から、ピンポイントで欲しい情報だけを素早く抜き出してくれる優秀なアシスタントのようなものです。
-
-*   **主な使用例**:
-    lxmlが真価を発揮するのは、主に以下のような場面です。
-
-    1.  **Webスクレイピング**: WebサイトのHTMLを解析し、商品情報、ニュース記事、価格情報などを自動的に収集する際に使われます。例えば、ECサイトから特定の商品の価格だけを抜き出したり、ニュースサイトから最新の見出し一覧を取得したりするのに非常に強力です。
-    2.  **XML/HTML設定ファイルの読み込み**: アプリケーションの設定情報などがXML形式で保存されている場合、lxmlを使えばその設定値を簡単に読み込み、プログラムで利用できます。
-    3.  **データ変換**: 異なるフォーマット（例えば、HTMLからJSONへ、あるいはXMLからCSVへ）へのデータ変換を行う際の中間処理としても活用できます。
-
-***
-
-### 2. 💻 インストール方法
-
-lxmlはPythonの標準ライブラリではないため、別途インストールが必要です。幸い、pipというPythonのパッケージ管理システムを使えば、数秒でインストールできます。
-
-ターミナル（コマンドプロンプトやPowerShellなど）を開いて、以下のコマンドを実行してください。
-
-```bash
+```sh
 pip install lxml
 ```
 
-これで、lxmlライブラリがあなたのPython環境に導入され、すぐに使えるようになります。
+普通は、これだけで入ります。
 
-***
+## HTMLから本の一覧を取る
 
-### 3. 🛠️ 実際に動作するサンプルコード
-
-さて、lxmlがどのように動作するのか、実際のコードを見てみましょう。ここでは、簡単なHTML文字列を解析し、特定の要素のテキストを取得する例を示します。
+インターネットを使わず、コードの中のHTMLで試します。
 
 ```python
 from lxml import html
 
-# 解析したいHTML文字列
-html_content = """
-<html>
-<head>
-    <title>サンプルページ</title>
-</head>
-<body>
-    <h1>これは見出しです</h1>
-    <p class="content">これは最初の段落です。lxmlは便利！</p>
-    <div id="main-area">
-        <p>これはdivの中の段落です。</p>
-        <ul>
-            <li>リストアイテム1</li>
-            <li>リストアイテム2</li>
-        </ul>
-    </div>
-    <p class="content">これは2番目の段落です。</p>
-</body>
-</html>
+PAGE = """
+<html><body>
+  <h1>本の一覧</h1>
+  <ul>
+    <li class="book"><a href="/books/1">Python入門</a> <span class="price">2,200円</span></li>
+    <li class="book"><a href="/books/2">Web入門</a> <span class="price">1,980円</span></li>
+    <li class="book"><a href="/books/3">準備中の本</a></li>
+  </ul>
+</body></html>
 """
 
-# HTML文字列をlxmlのElementオブジェクトに変換（解析）
-tree = html.fromstring(html_content)
+tree = html.fromstring(PAGE, base_url="https://books.example/")
+tree.make_links_absolute()
 
-# XPathを使って、class属性が"content"の最初の<p>タグのテキストを取得
-first_content_paragraph = tree.xpath('//p[@class="content"]/text()')
-print(f"最初のコンテンツ段落のテキスト: {first_content_paragraph[0]}")
-
-# CSSセレクタを使って、id属性が"main-area"の<div>の中にある<ul>の<li>要素をすべて取得
-list_items = tree.cssselect('#main-area ul li')
-print("\nリストアイテム:")
-for item in list_items:
-    print(f"- {item.text_content()}")
-
-# タイトルタグのテキストを取得
-title = tree.xpath('//title/text()')
-print(f"\nページのタイトル: {title[0]}")
+for book in tree.xpath('//li[@class="book"]'):
+    title = book.xpath("string(./a)").strip()
+    link = book.xpath("string(./a/@href)")
+    price = book.xpath('string(.//span[@class="price"])').strip() or "なし"
+    print(title, price, link)
 ```
 
-このコードをコピーして、Pythonファイル（例: `lxml_example.py`）として保存し、実行してみてください。
-
-***
-
-### 4. 🔍 コードの詳細説明
-
-上記のサンプルコードが何をしているのか、部分ごとに見ていきましょう。
-
-*   **`from lxml import html`**:
-    これは、lxmlライブラリの中から、HTMLやXMLの解析に特化した`html`モジュールをインポートしています。これにより、`html.fromstring()`のような関数が使えるようになります。
-
-*   **`html_content = """..."""`**:
-    解析したいHTMLの構造を持った文字列を定義しています。実際のWebスクレイピングでは、`requests`ライブラリなどを使ってWebサイトからHTMLを取得してここに格納することになります。
-
-*   **`tree = html.fromstring(html_content)`**:
-    これがlxmlの出番です。定義した`html_content`文字列を`html.fromstring()`関数に渡すことで、lxmlがHTMLを解析し、ツリー構造（木の枝のような階層構造）として表現した`Element`オブジェクト（ここでは`tree`という変数名）を生成します。この`tree`オブジェクトを通じて、HTMLの各要素にアクセスできるようになります。
-
-*   **`tree.xpath('//p[@class="content"]/text()')`**:
-    これはlxmlの強力な機能の一つである**XPath**を使った検索です。
-    *   `//p`は、ドキュメント内のすべての`<p>`タグを探します。
-    *   `[@class="content"]`は、その中でも`class`属性が`"content"`であるものだけに絞り込みます。
-    *   `/text()`は、見つかった`<p>`タグの直下にあるテキストノードを取得します。
-    `xpath()`メソッドは、条件に合う要素のリストを返します。ここでは、最初の要素のテキストを取得するために`[0]`を使っています。
-
-*   **`tree.cssselect('#main-area ul li')`**:
-    こちらは、Web開発でお馴染みの**CSSセレクタ**を使って要素を検索するメソッドです。
-    *   `#main-area`は、`id`属性が`"main-area"`である要素を選択します。
-    *   `ul`は、その要素の直下にある`<ul>`タグを選択します。
-    *   `li`は、さらにその直下にある`<li>`タグを選択します。
-    `cssselect()`メソッドも、条件に合う要素のリストを返します。
-
-*   **`for item in list_items: print(f"- {item.text_content()}")`**:
-    `cssselect()`で取得した`<li>`要素のリストをループ処理しています。
-    *   `item.text_content()`は、その要素（この場合は`<li>`）とその子孫要素に含まれるすべてのテキストを結合して返します。これにより、リストアイテムのテキストをきれいに取得できます。
-
-*   **`tree.xpath('//title/text()')`**:
-    先ほどのXPathの例と同様に、`//title`で`<title>`タグを検索し、その中のテキストを取得しています。
-
-***
-
-### 5. ⚠️ 注意点またはヒント
-
-lxmlは非常に便利ですが、初心者がつまずきやすい点や、知っておくと役立つヒントがいくつかあります。
-
-*   **ヒント1: XPathとCSSセレクタの使い分け**
-    lxmlはXPathとCSSセレクタの両方で要素を検索できます。XPathはより強力で複雑な条件指定が可能ですが、CSSセレクタの方が直感的で書きやすい場合が多いです。どちらか一方に慣れるより、両方を理解しておくと、より柔軟に、そして効率的に目的のデータにたどり着けるようになります。どちらもWeb開発の学習でも役立つスキルなので、ぜひ両方試してみてください。
-
-*   **ヒント2: テキスト取得のメソッドを理解する**
-    要素からテキストを取得する際に、`.text`と`.text_content()`のどちらを使うかで結果が変わることがあります。
-    *   `.text`: 要素直下のテキストノードのみを取得します。子要素に含まれるテキストは取得しません。
-    *   `.text_content()`: 要素とそのすべての子孫要素に含まれるテキストをすべて結合して取得します。
-    多くの場合、`.text_content()`の方が、要素内のすべてのテキストをまとめて取得できるため便利です。
-
-***
-
-### 6. 🔗 一緒に見ておくと良いライブラリ
-
-lxmlでHTMLやXMLを解析する準備が整ったら、次に一緒に学ぶと学習効果が高いのが、WebサイトからHTMLを取得するためのライブラリ「**Requests**」です。
-
-*   **Requests**: PythonでHTTPリクエストを送信するための、非常にシンプルで使いやすいライブラリです。WebサイトのURLを指定するだけで、そのページのHTMLコンテンツを簡単に取得できます。lxmlとRequestsを組み合わせることで、Webスクレイピングの基本的な流れ（HTML取得 → 解析 → データ抽出）をスムーズに実装できるようになります。
-
-***
-
-### 7. 🎉 まとめ
-
-今回は、PythonでHTMLやXMLを効率的に解析するための強力なライブラリ「lxml」についてご紹介しました。
-
-*   lxmlは、HTML/XMLを**高速に解析**し、ツリー構造として扱えるようにします。
-*   **XPath**や**CSSセレクタ**を使って、目的のデータをピンポイントで抽出できます。
-*   Webスクレイピングや設定ファイルの読み込みなど、様々な場面で活躍します。
-
-lxmlを使いこなせば、Web上の情報をプログラムで自在に操れるようになります。まずは、今日紹介したサンプルコードを動かしてみて、lxmlの便利さを体感してみてください。
-
-**【挑戦課題】**
-
-あなたの好きなWebサイト（例えば、ニュースサイト、ブログ、ショッピングサイトなど）を選び、lxmlとRequestsを使って、以下のいずれかの情報を取得してみましょう。
-
-1.  サイトのタイトル
-2.  サイトの見出し（`<h1>`タグなど）のリスト
-3.  特定のクラス名を持つ要素のテキスト
-
-ぜひ、lxmlを使ったデータ収集の第一歩を踏み出してみてください！ 💪
-
----
-
-### 🔖 推奨タグ
-#スクレイピング
-#lxml
-
-PythonでWebからデータを取得したいと思ったことはありませんか？ そんな時、強力な味方になってくれるのが「lxml」というライブラリです。この記事では、Python初心者の方でもlxmlを理解し、すぐに使えるようになるように、分かりやすく解説していきます。
-
-***
-
-📝 **TL;DR (3行要約)**
-lxmlは、HTMLやXMLを高速かつ柔軟に解析するためのPythonライブラリです。Webスクレイピングや設定ファイルの読み込みなど、構造化されたテキストデータを効率的に扱いたい場合に役立ちます。XPathやCSSセレクタを使って、目的のデータをピンポイントで取得できるのが大きな利点です。
-
-***
-
-### 1. 🤔 一体lxmlとは何？（核心的な役割と主な使用例）
-
-PythonでWebサイトから情報を集めたり、XML形式の設定ファイルを読み込んだりする際、その中身をコンピュータが理解できる形に「解析」する必要があります。lxmlは、この「解析」を驚くほど速く、そして便利に行ってくれるライブラリなのです。
-
-例えるなら、lxmlは**「構造化された文章の達人」**のような存在です。
-
-*   **核心的な役割**:
-    WebページやXMLファイルは、人間が読みやすいように「タグ」という目印で構造化されています。lxmlは、このタグの並びや関係性を理解し、コンピュータが扱いやすい「ツリー構造」という形に変換してくれます。これにより、私たちは「このタグの中にあるテキストが欲しい」「このタグの属性値を知りたい」といった要求を、プログラムで簡単に実現できるようになるのです。まるで、分厚い専門書の中から、ピンポイントで欲しい情報だけを素早く抜き出してくれる優秀なアシスタントのようなものです。
-
-*   **主な使用例**:
-    lxmlが真価を発揮するのは、主に以下のような場面です。
-
-    1.  **Webスクレイピング**: WebサイトのHTMLを解析し、商品情報、ニュース記事、価格情報などを自動的に収集する際に使われます。例えば、ECサイトから特定の商品の価格だけを抜き出したり、ニュースサイトから最新の見出し一覧を取得したりするのに非常に強力です。
-    2.  **XML/HTML設定ファイルの読み込み**: アプリケーションの設定情報などがXML形式で保存されている場合、lxmlを使えばその設定値を簡単に読み込み、プログラムで利用できます。
-    3.  **データ変換**: 異なるフォーマット（例えば、HTMLからJSONへ、あるいはXMLからCSVへ）へのデータ変換を行う際の中間処理としても活用できます。
-
-***
-
-### 2. 💻 インストール方法
-
-lxmlはPythonの標準ライブラリではないため、別途インストールが必要です。幸い、pipというPythonのパッケージ管理システムを使えば、数秒でインストールできます。
-
-ターミナル（コマンドプロンプトやPowerShellなど）を開いて、以下のコマンドを実行してください。
-
-```bash
-pip install lxml
+```text
+Python入門 2,200円 https://books.example/books/1
+Web入門 1,980円 https://books.example/books/2
+準備中の本 なし https://books.example/books/3
 ```
 
-これで、lxmlライブラリがあなたのPython環境に導入され、すぐに使えるようになります。
+3冊目には値段がありません。`string(...)` を使うと、ないときは空の文字になるので、エラーで止まりません。
 
-***
+**名前だけの一覧と、値段だけの一覧を別々に取らないでください。** 値段がない本があると、その後がずれます。本の箱を1つずつ選び、その中から取ります。
 
-### 3. 🛠️ 実際に動作するサンプルコード
+`make_links_absolute()` は、`/books/1` を全部のURLに変えます。
 
-さて、lxmlがどのように動作するのか、実際のコードを見てみましょう。ここでは、簡単なHTML文字列を解析し、特定の要素のテキストを取得する例を示します。
+## XPathの書き方
+
+| 書き方 | 選ぶもの |
+| :--- | :--- |
+| `//h1` | どこかにある `h1` |
+| `//li[@class="book"]` | `class` が `book` の `li` |
+| `./a` | 今の場所のすぐ下の `a` |
+| `.//span` | 今の場所の中の `span` |
+| `./a/@href` | リンクの先 |
+| `./a/text()` | 直接ある文字 |
+| `string(./a)` | 中の文字を全部つなげたもの |
+
+### 先頭の点を忘れない
+
+箱の中を探すとき、`//span` と書くと、**ページ全体を探します。** `.//span` と点を付けます。いつも同じ値になるときは、ここを見てください。
+
+### classがいくつかあるとき
+
+`class="book new"` は、`@class="book"` では見つかりません。次のように書きます。
 
 ```python
-from lxml import html
-
-# 解析したいHTML文字列
-html_content = """
-<html>
-<head>
-    <title>サンプルページ</title>
-</head>
-<body>
-    <h1>これは見出しです</h1>
-    <p class="content">これは最初の段落です。lxmlは便利！</p>
-    <div id="main-area">
-        <p>これはdivの中の段落です。</p>
-        <ul>
-            <li>リストアイテム1</li>
-            <li>リストアイテム2</li>
-        </ul>
-    </div>
-    <p class="content">これは2番目の段落です。</p>
-</body>
-</html>
-"""
-
-# HTML文字列をlxmlのElementオブジェクトに変換（解析）
-tree = html.fromstring(html_content)
-
-# XPathを使って、class属性が"content"の最初の<p>タグのテキストを取得
-first_content_paragraph = tree.xpath('//p[@class="content"]/text()')
-print(f"最初のコンテンツ段落のテキスト: {first_content_paragraph[0]}")
-
-# CSSセレクタを使って、id属性が"main-area"の<div>の中にある<ul>の<li>要素をすべて取得
-list_items = tree.cssselect('#main-area ul li')
-print("\nリストアイテム:")
-for item in list_items:
-    print(f"- {item.text_content()}")
-
-# タイトルタグのテキストを取得
-title = tree.xpath('//title/text()')
-print(f"\nページのタイトル: {title[0]}")
+tree.xpath('//li[contains(concat(" ", normalize-space(@class), " "), " book ")]')
 ```
 
-このコードをコピーして、Pythonファイル（例: `lxml_example.py`）として保存し、実行してみてください。
+長いので、CSSで書く方法もあります。`pip install cssselect` をすると、`tree.cssselect("li.book")` と書けます。
 
-***
+## XMLを読む
 
-### 4. 🔍 コードの詳細説明
+RSSやAtomなどのXMLには「名前空間」があることがあります。知らないと、結果が空になります。
 
-上記のサンプルコードが何をしているのか、部分ごとに見ていきましょう。
+```python
+from lxml import etree
 
-*   **`from lxml import html`**:
-    これは、lxmlライブラリの中から、HTMLやXMLの解析に特化した`html`モジュールをインポートしています。これにより、`html.fromstring()`のような関数が使えるようになります。
+XML = b"""<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <entry><title>First</title></entry>
+  <entry><title>Second</title></entry>
+</feed>"""
 
-*   **`html_content = """..."""`**:
-    解析したいHTMLの構造を持った文字列を定義しています。実際のWebスクレイピングでは、`requests`ライブラリなどを使ってWebサイトからHTMLを取得してここに格納することになります。
+parser = etree.XMLParser(resolve_entities=False, no_network=True)
+root = etree.fromstring(XML, parser)
 
-*   **`tree = html.fromstring(html_content)`**:
-    これがlxmlの出番です。定義した`html_content`文字列を`html.fromstring()`関数に渡すことで、lxmlがHTMLを解析し、ツリー構造（木の枝のような階層構造）として表現した`Element`オブジェクト（ここでは`tree`という変数名）を生成します。この`tree`オブジェクトを通じて、HTMLの各要素にアクセスできるようになります。
+names = {"atom": "http://www.w3.org/2005/Atom"}
+print(root.xpath("//entry/title/text()"))
+print(root.xpath("//atom:entry/atom:title/text()", namespaces=names))
+```
 
-*   **`tree.xpath('//p[@class="content"]/text()')`**:
-    これはlxmlの強力な機能の一つである**XPath**を使った検索です。
-    *   `//p`は、ドキュメント内のすべての`<p>`タグを探します。
-    *   `[@class="content"]`は、その中でも`class`属性が`"content"`であるものだけに絞り込みます。
-    *   `/text()`は、見つかった`<p>`タグの直下にあるテキストノードを取得します。
-    `xpath()`メソッドは、条件に合う要素のリストを返します。ここでは、最初の要素のテキストを取得するために`[0]`を使っています。
+```text
+[]
+['First', 'Second']
+```
 
-*   **`tree.cssselect('#main-area ul li')`**:
-    こちらは、Web開発でお馴染みの**CSSセレクタ**を使って要素を検索するメソッドです。
-    *   `#main-area`は、`id`属性が`"main-area"`である要素を選択します。
-    *   `ul`は、その要素の直下にある`<ul>`タグを選択します。
-    *   `li`は、さらにその直下にある`<li>`タグを選択します。
-    `cssselect()`メソッドも、条件に合う要素のリストを返します。
+1つ目は空、2つ目は取れました。`xmlns="..."` があるXMLでは、自分で短い名前（ここでは `atom`）を付けて探します。
 
-*   **`for item in list_items: print(f"- {item.text_content()}")`**:
-    `cssselect()`で取得した`<li>`要素のリストをループ処理しています。
-    *   `item.text_content()`は、その要素（この場合は`<li>`）とその子孫要素に含まれるすべてのテキストを結合して返します。これにより、リストアイテムのテキストをきれいに取得できます。
+知らない人からもらったXMLでは、`resolve_entities=False` を使い、外のファイルを読む機能を止めます。とても大きなファイルを送られることもあるので、大きさも先に見てください。
 
-*   **`tree.xpath('//title/text()')`**:
-    先ほどのXPathの例と同様に、`//title`で`<title>`タグを検索し、その中のテキストを取得しています。
+## 大きなXMLを少しずつ読む
 
-***
+全部をメモリに入れない方法です。
 
-### 5. ⚠️ 注意点またはヒント
+```python
+from lxml import etree
 
-lxmlは非常に便利ですが、初心者がつまずきやすい点や、知っておくと役立つヒントがいくつかあります。
+with open("big.xml", "w", encoding="utf-8") as file:
+    file.write("<items>")
+    file.writelines(f"<item><price>{i}</price></item>" for i in range(100_000))
+    file.write("</items>")
 
-*   **ヒント1: XPathとCSSセレクタの使い分け**
-    lxmlはXPathとCSSセレクタの両方で要素を検索できます。XPathはより強力で複雑な条件指定が可能ですが、CSSセレクタの方が直感的で書きやすい場合が多いです。どちらか一方に慣れるより、両方を理解しておくと、より柔軟に、そして効率的に目的のデータにたどり着けるようになります。どちらもWeb開発の学習でも役立つスキルなので、ぜひ両方試してみてください。
+total = 0
+for _, item in etree.iterparse("big.xml", events=("end",), tag="item"):
+    total += int(item.findtext("price"))
+    item.clear()
+    while item.getprevious() is not None:
+        del item.getparent()[0]
 
-*   **ヒント2: テキスト取得のメソッドを理解する**
-    要素からテキストを取得する際に、`.text`と`.text_content()`のどちらを使うかで結果が変わることがあります。
-    *   `.text`: 要素直下のテキストノードのみを取得します。子要素に含まれるテキストは取得しません。
-    *   `.text_content()`: 要素とそのすべての子孫要素に含まれるテキストをすべて結合して取得します。
-    多くの場合、`.text_content()`の方が、要素内のすべてのテキストをまとめて取得できるため便利です。
+print(total)
+```
 
-***
+```text
+4999950000
+```
 
-### 6. 🔗 一緒に見ておくと良いライブラリ
+`item.clear()` と、その下の2行で、読み終わった所をメモリから消しています。`clear()` だけでは、空の箱が残ります。
 
-lxmlでHTMLやXMLを解析する準備が整ったら、次に一緒に学ぶと学習効果が高いのが、WebサイトからHTMLを取得するためのライブラリ「**Requests**」です。
+## 本当のページを読むとき
 
-*   **Requests**: PythonでHTTPリクエストを送信するための、非常にシンプルで使いやすいライブラリです。WebサイトのURLを指定するだけで、そのページのHTMLコンテンツを簡単に取得できます。lxmlとRequestsを組み合わせることで、Webスクレイピングの基本的な流れ（HTML取得 → 解析 → データ抽出）をスムーズに実装できるようになります。
+```python
+import requests
+from lxml import html
 
-***
+response = requests.get("https://example.com/", timeout=10)
+response.raise_for_status()
+tree = html.fromstring(response.content, base_url=response.url)
+```
 
-### 7. 🎉 まとめ
+`response.text` ではなく、`response.content` を渡します。文字の種類をlxmlが見てくれるので、日本語が壊れにくくなります。
 
-今回は、PythonでHTMLやXMLを効率的に解析するための強力なライブラリ「lxml」についてご紹介しました。
+先に、サイトの利用規約と `robots.txt` を見ます。APIがあれば、そちらを使います。短い時間に何回も取りに行かないでください。
 
-*   lxmlは、HTML/XMLを**高速に解析**し、ツリー構造として扱えるようにします。
-*   **XPath**や**CSSセレクタ**を使って、目的のデータをピンポイントで抽出できます。
-*   Webスクレイピングや設定ファイルの読み込みなど、様々な場面で活躍します。
+JavaScriptで後から出る内容は、HTMLの中にありません。その場合は[Playwright](/blog/webサイトを自動操作-pythonのpyppeteer-まだ手作業でやってますか)のように、ブラウザを動かす方法が必要です。
 
-lxmlを使いこなせば、Web上の情報をプログラムで自在に操れるようになります。まずは、今日紹介したサンプルコードを動かしてみて、lxmlの便利さを体感してみてください。
+## よくあるエラー
 
-**【挑戦課題】**
+| エラー | 直し方 |
+| :--- | :--- |
+| `ParserError: Document is empty` | 中身が空。取ってきた結果を先に見る |
+| `Unicode strings with encoding declaration are not supported` | 文字ではなく、`response.content` を渡す |
+| 結果が `[]` | 点、class、名前空間を見る |
+| `cssselect does not seem to be installed` | `pip install cssselect` |
 
-あなたの好きなWebサイト（例えば、ニュースサイト、ブログ、ショッピングサイトなど）を選び、lxmlとRequestsを使って、以下のいずれかの情報を取得してみましょう。
+ブラウザの「検証」で見えるHTMLは、JavaScriptで変わった後の形です。lxmlが受け取るのは、変わる前の形です。`response.text[:500]` で、本当に欲しい所があるか見ましょう。
 
-1.  サイトのタイトル
-2.  サイトの見出し（`<h1>`タグなど）のリスト
-3.  特定のクラス名を持つ要素のテキスト
+## よくある質問
 
-ぜひ、lxmlを使ったデータ収集の第一歩を踏み出してみてください！ 💪
+### BeautifulSoupと一緒に使えますか？
 
----
+使えます。`BeautifulSoup(text, "lxml")` と書くと、中でlxmlが読みます。
 
-### 🔖 推奨タグ
-#スクレイピング
-#lxml
+### findとxpathは、どちらを使いますか？
+
+簡単な場所なら `find` や `findtext`、条件が必要なら `xpath` を使います。
+
+### 書いたXMLを保存できますか？
+
+`etree.ElementTree(root).write("out.xml", encoding="utf-8", xml_declaration=True)` で保存できます。
+
+## まとめ
+
+- lxmlは、HTMLやXMLから必要な所を選ぶ
+- 箱を1つずつ選び、その中から値を取る
+- 箱の中を探すときは、`.//` と点を付ける
+- XMLで空になるなら、名前空間を見る
+
+## 参考にした資料
+
+- [lxml公式ドキュメント](https://lxml.de/)
+- [lxml公式：HTMLの読み方](https://lxml.de/lxmlhtml.html)
+- [lxml（PyPI）](https://pypi.org/project/lxml/)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。
