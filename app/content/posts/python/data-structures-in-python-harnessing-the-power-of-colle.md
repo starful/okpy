@@ -1,243 +1,237 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250307171650.png
+cover: /static/images/covers/python-collections.png
 date: 2025-03-07
 hatena_path: /entry/2025/03/07/171719
 slug: data-structures-in-python-harnessing-the-power-of-colle
-summary: Python 標準ライブラリの collections は、リストや辞書を拡張した高度なデータ構造を提供する強力なツールです。本記事では、collections
-  の主要なコンポーネントとその実践的な使用例を詳しく解説します。
-title: 'Data Structures in Python: Harnessing the Power of Collections'
+summary: collectionsで、数を数える、グループに分ける、両端から出し入れする方法を、動かしたコードで説明します。dictやlistとの使い分けも分かります。
+title: Python collectionsの使い方｜Counter・defaultdict・deque
+seo_title: Python collectionsの使い方｜Counter・defaultdict・deque
+description: Python標準ライブラリcollectionsの使い方です。Counter、defaultdict、deque、namedtuple、ChainMap、OrderedDictを目的別に説明し、listとdequeの時間の差、defaultdictで空の値が増える注意、dataclassとの選び方もまとめます。
+seo_description: Python標準ライブラリcollectionsの使い方です。Counter、defaultdict、deque、namedtuple、ChainMap、OrderedDictを目的別に説明し、listとdequeの時間の差、defaultdictで空の値が増える注意、dataclassとの選び方もまとめます。
 ---
 
-# Data Structures in Python: Harnessing the Power of Collections
+collections（コレクションズ）は、`list` や `dict` を少し便利にした道具を集めた、Pythonの標準ライブラリです。インストールはいりません。
 
-# Python `collections` ライブラリ完全ガイド
+まずは **`Counter`、`defaultdict`、`deque` の3つ**を覚えれば十分です。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250307171650.png)
+## したいことから選ぶ
 
-Python 標準ライブラリの `collections` は、リストや辞書を拡張した高度なデータ構造を提供する強力なツールです。本記事では、`collections` の主要なコンポーネントとその実践的な使用例を詳しく解説します。
+| したいこと | 使うもの |
+| :--- | :--- |
+| 同じものがいくつあるか数える | `Counter` |
+| 種類ごとにまとめる | `defaultdict` |
+| 前から取り出す、最後の何件かを残す | `deque` |
+| 名前付きの、変わらない値を作る | `NamedTuple` |
+| 設定をいくつか重ねる | `ChainMap` |
+| 順番も大事な辞書 | `OrderedDict` |
 
-## 1. `collections` ライブラリの概要
-
-- `collections` は、Python の基本的なデータ構造（リスト、辞書、タプル）を拡張した特殊なデータ型を提供します。
-- データの整理や効率的な操作が可能になり、特に辞書の拡張機能が便利です。
-- 主なコンポーネントには `Counter`, `defaultdict`, `OrderedDict`, `deque`, `namedtuple` などがあります。
-
-### **インストール方法**
-`collections` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## よく使う例
 
 ```python
-import collections
+from collections import ChainMap, Counter, defaultdict, deque
+
+words = ["りんご", "みかん", "りんご", "ぶどう", "りんご", "みかん"]
+counter = Counter(words)
+print(counter.most_common(2))
+print(counter["もも"], "もも" in counter)
+print(Counter(a=3, b=1) - Counter(a=1, b=2))
+
+groups = defaultdict(list)
+for shop, item in [("東京", "りんご"), ("大阪", "みかん"), ("東京", "ぶどう")]:
+    groups[shop].append(item)
+print(dict(groups))
+
+recent = deque(maxlen=3)
+for number in range(5):
+    recent.append(number)
+print(recent)
+
+queue = deque(["A", "B"])
+queue.append("C")
+print(queue.popleft(), list(queue))
+
+default = {"theme": "light", "lang": "ja"}
+user = {"theme": "dark"}
+settings = ChainMap(user, default)
+print(settings["theme"], settings["lang"])
 ```
 
----
+```text
+[('りんご', 3), ('みかん', 2)]
+0 False
+Counter({'a': 2})
+{'東京': ['りんご', 'ぶどう'], '大阪': ['みかん']}
+deque([2, 3, 4], maxlen=3)
+A ['B', 'C']
+dark ja
+```
 
-## 2. 主な機能と使用例
+## Counter：数える
 
-### (1) 要素の出現回数をカウント（`Counter`）
+`most_common(2)` で、多い順に2つ取れます。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+ないものを聞いても、エラーにならず0が返ります。`Counter` どうしの引き算では、0以下になったものは消えます。
+
+文字の数を数えるときも、`Counter("banana")` と書くだけです。
+
+## defaultdict：グループに分ける
+
+普通の `dict` では、最初に空のリストを作る必要があります。`defaultdict(list)` なら、自動で作ってくれます。
+
+- まとめる：`defaultdict(list)`
+- 合計する：`defaultdict(int)`
+- 同じものを1つにする：`defaultdict(set)`
+
+`defaultdict([])` ではなく、`defaultdict(list)` です。かっこを付けず、作り方を渡します。
+
+**見るだけでも、空の値が増えます。** 後で例を出します。あるかどうかを知りたいときは、`in` か `.get()` を使いましょう。
+
+## deque：両端から出し入れする
+
+`list` の `pop(0)` は、残りを全部ずらすので、長いと遅くなります。10万個を前から全部取り出して比べました。
 
 ```python
-import collections
+import time
+from collections import deque
 
-text = "banana apple banana orange apple banana"
-word_count = collections.Counter(text.split())
-print(word_count)
+size = 100_000
+numbers = list(range(size))
+start = time.perf_counter()
+while numbers:
+    numbers.pop(0)
+print("list", round(time.perf_counter() - start, 3), "秒")
+
+numbers = deque(range(size))
+start = time.perf_counter()
+while numbers:
+    numbers.popleft()
+print("deque", round(time.perf_counter() - start, 3), "秒")
 ```
 
-**使用例:**
-テキストデータの単語頻度分析や、リスト内の要素の出現回数を数える際に利用できます。
+```text
+list 0.678 秒
+deque 0.004 秒
+```
 
----
+私たちのMacでの結果です。後ろから取り出すだけなら、`list` の `pop()` で十分です。
 
-### (2) デフォルト値を持つ辞書（`defaultdict`）
+`deque(maxlen=3)` は、最後の3個だけを残します。最近のログを残すときに便利です。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`deque` は、真ん中の値を番号で取るのは得意ではありません。`queue[5000]` のように使うなら `list` にします。スレッドの間で仕事を渡すなら、`queue.Queue` が向いています。
+
+## 名前付きの値と、気をつけること
 
 ```python
-import collections
+from collections import OrderedDict, defaultdict, namedtuple
+from dataclasses import dataclass
+from typing import NamedTuple
 
-default_dict = collections.defaultdict(int)
 
-words = ["apple", "banana", "apple", "orange", "banana", "apple"]
-for word in words:
-    default_dict[word] += 1
+class Point(NamedTuple):
+    x: int
+    y: int = 0
 
-print(default_dict)
+
+@dataclass
+class Item:
+    name: str
+    count: int = 0
+
+
+point = Point(3)
+print(point, point.x, point._replace(y=5))
+try:
+    point.x = 10
+except AttributeError as error:
+    print("AttributeError:", error)
+
+item = Item("りんご")
+item.count += 1
+print(item)
+
+groups = defaultdict(list)
+print("東京" in groups)
+groups["東京"]
+print("東京" in groups)
+
+print({"a": 1, "b": 2} == {"b": 2, "a": 1})
+print(OrderedDict(a=1, b=2) == OrderedDict(b=2, a=1))
+cache = OrderedDict(a=1, b=2)
+cache.move_to_end("a")
+print(list(cache))
 ```
 
-**使用例:**
-キーが存在しない場合にデフォルト値を設定できるため、辞書の初期化を省略できます。
-
----
-
-### (3) 順序を保持する辞書（`OrderedDict`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import collections
-
-ordered_dict = collections.OrderedDict()
-ordered_dict["banana"] = 3
-ordered_dict["apple"] = 2
-ordered_dict["orange"] = 1
-
-print(ordered_dict)
+```text
+Point(x=3, y=0) 3 Point(x=3, y=5)
+AttributeError: can't set attribute
+Item(name='りんご', count=1)
+False
+True
+True
+False
+['b', 'a']
 ```
 
-**使用例:**
-キーの順序が重要な場合に活用されます。Python 3.7 以降では通常の `dict` も順序を保持しますが、互換性を考慮して使用することがあります。
+### NamedTupleとdataclass
 
----
+| 比べること | NamedTuple | dataclass |
+| :--- | :--- | :--- |
+| 値を変える | できない | できる |
+| 番号で取る | できる | できない |
+| 向いているもの | 小さな決まった値 | 後で変わるデータ |
 
-### (4) 両端からの操作が可能なリスト（`deque`）
+`collections.namedtuple` でも作れます。新しく書くなら、型も書ける `typing.NamedTuple` が分かりやすいです。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+古い記事に「`NamedTuple` は値を変えられる」と書いてあることがありますが、間違いです。上の例のように、エラーになります。
 
-```python
-import collections
+### 辞書に空の値が増えた
 
-deque_list = collections.deque(["apple", "banana", "orange"])
-deque_list.append("grape")  # 末尾に追加
-deque_list.appendleft("cherry")  # 先頭に追加
-print(deque_list)
+例の `False` と `True` を見てください。`groups["東京"]` と見ただけで、「東京」が辞書に入りました。
 
-# 先頭と末尾の要素を削除
-deque_list.pop()
-deque_list.popleft()
-print(deque_list)
-```
+### OrderedDictは、まだ必要？
 
-**使用例:**
-高速なキューやスタックを実装する際に利用できます。
+今の `dict` も、入れた順番を覚えています。普通は `dict` で十分です。
 
----
+`OrderedDict` を使うのは、次のような場合です。
 
-### (5) 名前付きタプル（`namedtuple`）
+- 比べるときに、順番も同じか見たい
+- `move_to_end` で、順番を変えたい
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## ChainMap：設定を重ねる
 
-```python
-import collections
+前にある辞書から順に探します。例では、使う人が決めた `dark` が先に見つかります。決めていない `lang` は、最初の設定の `ja` です。
 
-Person = collections.namedtuple("Person", ["name", "age", "city"])
-user = Person("Alice", 25, "Tokyo")
-print(user.name, user.age, user.city)
-```
+値を入れると、**一番前の辞書だけ**が変わります。
 
-**使用例:**
-辞書のようにキーを指定しつつ、タプルのように変更不可なデータ構造を作成できます。
+新しい辞書を作ってよいなら、`default | user` のほうが簡単です。この場合は、後ろの値が使われます。
 
----
+## よくある質問
 
-### (6) 双方向辞書（`ChainMap`）
+### 普通のdictだけではだめですか？
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+だめではありません。`dict` でも同じことができます。`Counter` や `defaultdict` を使うと、短く書けて、何をしたいかも伝わりやすくなります。
 
-```python
-import collections
+### JSONにできますか？
 
-dict1 = {"name": "Alice", "age": 25}
-dict2 = {"city": "Tokyo", "country": "Japan"}
+`Counter` と `defaultdict` は、`json.dumps` でそのままJSONにできます。`deque` は、先に `list()` にしてください。
 
-combined = collections.ChainMap(dict1, dict2)
-print(combined["name"], combined["city"])  # Alice Tokyo
-```
+### 大きなデータの集計にも使えますか？
 
-**使用例:**
-複数の辞書を統合し、一元的にアクセスする際に利用できます。
-
----
-
-### (7) ミュータブルな名前付きタプル（`NamedTuple`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-from collections import namedtuple
-
-Person = namedtuple("Person", ["name", "age", "city"])
-p = Person("Bob", 30, "Osaka")
-print(p.name, p.age, p.city)  # Bob 30 Osaka
-```
-
-**使用例:**
-可読性が高く、フィールド名でアクセス可能なデータ構造を作成できます。
-
----
-
-### (8) リストを辞書にグループ化（`defaultdict`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import collections
-
-data = [("fruit", "apple"), ("fruit", "banana"), ("veg", "carrot")]
-grouped = collections.defaultdict(list)
-
-for key, value in data:
-    grouped[key].append(value)
-
-print(grouped)  # {'fruit': ['apple', 'banana'], 'veg': ['carrot']}
-```
-
-**使用例:**
-カテゴリ別にデータを整理する際に便利です。
-
----
-
-### (9) `deque` を使用したスタック（LIFO）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import collections
-
-stack = collections.deque()
-stack.append("task1")
-stack.append("task2")
-print(stack.pop())  # task2
-```
-
-**使用例:**
-後入れ先出し（LIFO）のデータ構造として利用できます。
-
----
-
-### (10) `deque` を使用したキュー（FIFO）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import collections
-
-queue = collections.deque()
-queue.append("task1")
-queue.append("task2")
-print(queue.popleft())  # task1
-```
-
-**使用例:**
-先入れ先出し（FIFO）のデータ構造として利用できます。
-
----
-
-## 3. `collections` の便利なデータ構造
-
-| データ構造      | 説明 |
-|--------------|------|
-| `Counter`    | 要素の出現回数をカウントする |
-| `defaultdict` | デフォルト値を持つ辞書 |
-| `OrderedDict` | 順序を保持する辞書 |
-| `deque`      | 両端から操作できるリスト |
-| `namedtuple`  | 名前付きタプル |
-
----
+使えます。でも、列がたくさんある表なら、pandasやPolarsのほうが向いています。
 
 ## まとめ
-Python の `collections` ライブラリは、より効率的なデータ管理を可能にする強力なツールです。リストや辞書の拡張機能を活用し、コードの可読性とパフォーマンスを向上させましょう！ 🚀
+
+- 数えるなら `Counter`、まとめるなら `defaultdict`
+- 前から取り出すなら `deque`
+- `defaultdict` は、見るだけで値が増える
+- 変わるデータなら `dataclass`
+
+グループ分けには、[itertoolsの `groupby`](/blog/python-itertools-efficient-iteration-and-manipulation)もあります。
+
+## 参考にした資料
+
+- [Python公式：collections](https://docs.python.org/ja/3/library/collections.html)
+- [Python公式：dataclasses](https://docs.python.org/ja/3/library/dataclasses.html)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。

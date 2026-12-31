@@ -1,288 +1,226 @@
 ---
-title: 'Terraform generate ブロックで実現する動的設定合成'
+title: Terraformのコードを自動で作る方法｜dynamic・import・query
 date: 2026-10-01
 category: terraform
 slug: terraform-generate-blocks-for-dynamic-configuration-synthesis
-summary: 'Terraform 0.14 以降で導入された `generate` に類する仕組み、とりわけ近年注目されている「設定合成（configuration synthesis）」のアプローチは、静的な HCL 記述だけでは対応しきれない大規模インフラ構成の課題を解決する手段として急速に普及しています。本稿では、Ter…'
+summary: Terraformにgenerateブロックはありません。dynamic、for_each、-generate-config-out、terraform queryの使い分けを説明します。
 lang: ja
+cover: /static/images/covers/terraform-generate.png
+seo_title: Terraformのコードを自動で作る方法｜dynamic・import・query
+description: Terraform本体にgenerateブロックはなく、TerragruntやTerramateの機能です。同じ設定をくり返すfor_eachとdynamic、今ある資源からコードを作るimportとterraform query、終わったCDKTFの代わりまで、公式資料をもとに説明します。
+seo_description: Terraform本体にgenerateブロックはなく、TerragruntやTerramateの機能です。同じ設定をくり返すfor_eachとdynamic、今ある資源からコードを作るimportとterraform query、終わったCDKTFの代わりまで、公式資料をもとに説明します。
 ---
 
-# Terraform generate ブロックで実現する動的設定合成
+最初に、大切なことを書きます。**Terraform本体に `generate` というブロックはありません。** これは、TerragruntやTerramateという別のツールの機能です。
 
-## はじめに
+Terraformだけでも、くり返しを減らしたり、今あるものからコードを作ったりできます。この記事では、どれを使えばよいかを説明します。
 
-Terraform 0.14 以降で導入された `generate` に類する仕組み、とりわけ近年注目されている「設定合成（configuration synthesis）」のアプローチは、静的な HCL 記述だけでは対応しきれない大規模インフラ構成の課題を解決する手段として急速に普及しています。本稿では、Terraform における generate ブロック的なパターン（`for_each` や `dynamic` ブロック、外部データソースと組み合わせた動的生成）を軸に、概念整理から実践的な HCL 例、state への影響、モジュール設計、運用上の注意点までを体系的に解説します。
+## したいことから選ぶ
 
-なお「generate ブロック」という用語は、Terraform 本体の予約語というよりも、Terraform エコシステム全体（CDKTF の `generate` コマンド、Terragrunt の `generate` ブロック、プロバイダ定義の自動生成ツールなど）で使われる概念の総称として扱われることが多い点に注意してください。本稿では主に以下の3つの文脈を区別しながら説明します。
+| したいこと | 使うもの |
+| :--- | :--- |
+| 同じ資源をいくつか作る | `for_each` |
+| 資源の中の設定をくり返す | `dynamic` |
+| 今ある1つの資源をコードにする | `import` と `-generate-config-out` |
+| 今あるたくさんの資源を探す | `terraform query` |
+| いくつものフォルダに同じファイルを作る | Terragrunt、Terramate |
 
-1. Terraform 本体の `dynamic` ブロックによる動的構成生成
-2. Terragrunt の `generate` ブロックによるファイル合成
-3. CDKTF の `cdktf generate` によるプロバイダ/モジュールコード生成
+まず `for_each` とモジュールで足りないか考えましょう。ツールを増やすのは、その後です。
 
-## 1. 概念: なぜ動的設定合成が必要か
-
-従来の Terraform では、リソースの数や属性はコードに直接書き下す必要がありました。しかし実運用では以下のような要求が頻繁に発生します。
-
-- 環境ごと（dev/stg/prod）にリソース数や設定値が異なる
-- 外部システム（CMDB、Vault、設定ファイル）から取得した値に応じてブロック構成を変える
-- 複数プロバイダ（AWS、GCP、Azure）にまたがる似た構成をテンプレート的に展開する
-- ネストしたブロック（セキュリティグループのルールなど）を可変長で生成する
-
-これらを実現するために、Terraform は `dynamic` ブロックと `for_each`/`count` による繰り返し生成の仕組みを提供しています。さらに Terragrunt では `generate` ブロックを使い、HCL ファイル自体を実行前に動的生成することで、プロバイダ定義やバックエンド設定を DRY に保つアプローチが一般的です。
-
-「設定合成」というキーワードは、これらの仕組みを組み合わせて「人間が1行ずつ書く」のではなく「ルールとデータから構成を導出する」設計思想を指します。
-
-## 2. dynamic ブロックによる動的生成の基本
-
-Terraform の `dynamic` ブロックは、リスト型やマップ型の変数をもとにネストしたブロックを繰り返し生成します。
+## for_each：同じ資源をいくつか作る
 
 ```hcl
-variable "ingress_rules" {
-  type = list(object({
-    description = string
-    from_port   = number
-    to_port     = number
-    protocol    = string
-    cidr_blocks = list(string)
+variable "buckets" {
+  type = map(object({
+    owner = string
   }))
-  default = []
 }
 
-resource "aws_security_group" "app" {
-  name        = "app-sg"
-  description = "Dynamically generated security group"
-  vpc_id      = var.vpc_id
+resource "aws_s3_bucket" "team" {
+  for_each = var.buckets
 
-  dynamic "ingress" {
-    for_each = var.ingress_rules
-    content {
-      description = ingress.value.description
-      from_port   = ingress.value.from_port
-      to_port     = ingress.value.to_port
-      protocol    = ingress.value.protocol
-      cidr_blocks = ingress.value.cidr_blocks
-    }
+  bucket = each.key
+  tags = {
+    Owner = each.value.owner
   }
 }
 ```
 
-この例では `ingress_rules` に渡すリストの要素数に応じて `ingress` ブロックが合成されます。ポイントは以下の通りです。
+`count` は番号で覚えます。真ん中の1つを消すと、後ろの番号がずれて、作り直しになることがあります。名前で覚える `for_each` のほうが安全です。
 
-- `dynamic` のラベル（ここでは `"ingress"`）は、生成したいネストブロック名と一致させる
-- `for_each` には list または map を渡せる（map の場合はキーも参照可能）
-- `content` 内で `ingress.value`（イテレータ名.value）として要素にアクセスする
-- イテレータ名は `iterator` 引数で変更可能（ネストした `dynamic` を使う際に名前衝突を避けるため推奨）
+`for_each` のキーに、作ってみないと分からない値（新しい資源のIDなど）は使えません。
 
-### ネストした dynamic ブロックの例
+## dynamic：中の設定をくり返す
+
+資源の中に、同じ形のブロックがいくつも必要なときに使います。
 
 ```hcl
-dynamic "ingress" {
-  for_each = var.ingress_rules
-  iterator = rule
-  content {
-    description = rule.value.description
-    from_port   = rule.value.from_port
-    to_port     = rule.value.to_port
-    protocol    = rule.value.protocol
-    cidr_blocks = rule.value.cidr_blocks
+variable "lifecycle_rules" {
+  type = map(object({
+    prefix = string
+    days   = number
+  }))
+}
 
-    dynamic "self" {
-      for_each = rule.value.self_reference ? [1] : []
-      content {
-        self = true
+resource "aws_s3_bucket_lifecycle_configuration" "logs" {
+  bucket = aws_s3_bucket.team["example-logs"].id
+
+  dynamic "rule" {
+    for_each = var.lifecycle_rules
+
+    content {
+      id     = rule.key
+      status = "Enabled"
+
+      filter {
+        prefix = rule.value.prefix
+      }
+
+      expiration {
+        days = rule.value.days
       }
     }
   }
 }
 ```
 
-このように `iterator` を明示することで、入れ子になった `dynamic` ブロック同士の変数名衝突を防げます。
+`dynamic "rule"` の中では、`rule.key` と `rule.value` で値を取ります。
 
-## 3. for_each と count による構成合成
+**使いすぎると、読みにくくなります。** 公式も、使いすぎに注意しています。2つか3つなら、そのまま書くほうが分かりやすいです。
 
-`dynamic` ブロックはリソース内部のネストブロックを対象としますが、リソース自体を複数生成する場合は `for_each` または `count` を使います。
+`lifecycle` や `provisioner` は、`dynamic` では作れません。
+
+## 今ある資源からコードを作る
+
+画面で作った資源を、Terraformで管理したいときです。Terraform 1.5から使えます。
+
+`import.tf` を作ります。
 
 ```hcl
-variable "buckets" {
-  type = map(object({
-    versioning_enabled = bool
-    force_destroy       = bool
-  }))
+import {
+  to = aws_s3_bucket.photos
+  id = "example-photos"
 }
+```
 
-resource "aws_s3_bucket" "this" {
-  for_each      = var.buckets
-  bucket        = each.key
-  force_destroy = each.value.force_destroy
-}
+```sh
+terraform plan -generate-config-out=generated.tf
+```
 
-resource "aws_s3_bucket_versioning" "this" {
-  for_each = { for k, v in var.buckets : k => v if v.versioning_enabled }
-  bucket   = aws_s3_bucket.this[each.key].id
-  versioning_configuration {
-    status = "Enabled"
+`generated.tf` に、`resource` のコードができます。
+
+1. 同じ名前のファイルがあるとエラーになる。新しい名前を使う
+2. いらない設定や、決まっている値を消す
+3. パスワードなどが入っていないか見る
+4. もう一度 `terraform plan` をして、**作り直しや削除がないこと**を見る
+5. `terraform apply` で取り込む
+
+この機能は、公式ではまだ「実験的」と書かれています。できたコードを、そのまま使わないでください。
+
+## terraform query：たくさんの資源を探す
+
+Terraform 1.14からの機能です。まだTerraformで管理していない資源を探せます。
+
+`search.tfquery.hcl` を作ります。
+
+```hcl
+list "aws_instance" "running" {
+  provider = aws
+  limit    = 50
+
+  config {
+    region = "ap-northeast-1"
+
+    filter {
+      name   = "instance-state-name"
+      values = ["running"]
+    }
   }
 }
 ```
 
-ここで注目すべきは `for` 式によるフィルタリングです。`var.buckets` から `versioning_enabled = true` の要素だけを抽出し、別リソースの `for_each` に渡しています。これにより「条件に応じたリソースの合成」という、generate 的な設計思想を Terraform 単体で実現できます。
+```sh
+terraform query
+terraform query -generate-config-out=found.tf
+```
 
-## 4. Terragrunt の generate ブロック
+1つ目は、見つけたものを見せるだけです。2つ目は、`resource` と `import` のコードも作ります。必要なものだけを自分のファイルに移してから、`plan` で確かめます。
 
-複数環境・複数リージョンで同じプロバイダ設定やバックエンド設定を使い回す場合、Terragrunt の `generate` ブロックが有効です。
+どの資源を探せるかは、プロバイダーと版で違います。
+
+## Terragruntのgenerate
+
+Terragruntの `generate` は、**動かす前にファイルを書く**機能です。`provider` の設定を、たくさんのフォルダに同じように入れるときに使います。
 
 ```hcl
-# terragrunt.hcl
 generate "provider" {
   path      = "provider.tf"
   if_exists = "overwrite_terragrunt"
   contents  = <<EOF
 provider "aws" {
-  region = "${local.aws_region}"
-  default_tags {
-    tags = {
-      Environment = "${local.env}"
-      ManagedBy   = "terragrunt"
-    }
-  }
-}
-EOF
-}
-
-generate "backend" {
-  path      = "backend.tf"
-  if_exists = "overwrite_terragrunt"
-  contents  = <<EOF
-terraform {
-  backend "s3" {
-    bucket         = "${local.state_bucket}"
-    key            = "${path_relative_to_include()}/terraform.tfstate"
-    region         = "${local.aws_region}"
-    dynamodb_table = "${local.lock_table}"
-    encrypt        = true
-  }
+  region = "ap-northeast-1"
 }
 EOF
 }
 ```
 
-`generate` ブロックは `terragrunt plan/apply` 実行時に `.tf` ファイルを物理的に書き出します。`if_exists` の挙動（`overwrite`、`overwrite_terragrunt`、`skip`、`error`）を理解しておくことが重要で、手動編集済みのファイルを誤って上書きしないよう `overwrite_terragrunt`（Terragrunt 生成のファイルのみ上書き）を選ぶのが安全です。
+これは `terragrunt.hcl` に書きます。`.tf` ファイルに書くとエラーです。
 
-## 5. CDKTF による generate とコード生成
+`overwrite_terragrunt` は、Terragruntが作ったファイルだけを上書きします。`overwrite` にすると、自分で書いたファイルも消えることがあります。
 
-TypeScript や Python で Terraform を記述する CDKTF では、`cdktf get`（旧 `cdktf generate`）コマンドでプロバイダ・モジュールの型定義を自動生成します。
+Terramateにも、`generate_hcl` という似た機能があります。できたファイルをGitに入れ、変わった所をレビューする使い方です。
 
-```bash
-cdktf get
-```
+## CDKTFは、もう使わない
 
-生成された `.gen/providers/aws` 配下のコードを使うことで、以下のように型安全に動的構成を組み立てられます。
+PythonやTypeScriptからTerraformの設定を作る「CDK for Terraform（CDKTF）」は、2025年12月10日に終わりました。GitHubも、読むだけの状態です。
 
-```typescript
-const rules = [
-  { fromPort: 80, toPort: 80, protocol: "tcp" },
-  { fromPort: 443, toPort: 443, protocol: "tcp" },
-];
+- AWSだけなら、AWS CDK
+- いくつかのクラウドなら、Pulumi
+- Terraformを続けるなら、HCLに直す
 
-new SecurityGroup(this, "app", {
-  vpcId: vpc.id,
-  ingress: rules.map((r) => ({
-    fromPort: r.fromPort,
-    toPort: r.toPort,
-    protocol: r.protocol,
-    cidrBlocks: ["0.0.0.0/0"],
-  })),
-});
-```
+CDKTFには、`cdktf synth --hcl` でHCLを出す機能があります。今のコードがある人は、これを使って移す方法を先に調べてください。
 
-CDKTF は最終的に HCL ではなく JSON 形式の Terraform 構成（`cdktf.json` 経由で `cdktf.out` に合成）を生成します。プログラミング言語のループ・条件分岐をそのまま使えるため、HCL の `dynamic` ブロックよりも複雑な合成ロジックを書きやすい反面、生成物のレビューがしづらくなるトレードオフがあります。
+## stateを一緒に見る
 
-## 6. state への影響
-
-動的生成されたリソースは、Terraform の state 上では通常のリソースと同様にアドレス（`resource_type.resource_name[key]`）で管理されます。ただし運用上、以下の点に注意が必要です。
-
-- **for_each のキー変更はリソースの再作成を招く**: map のキーを変更すると、Terraform はそれを「削除して新規作成」と解釈します。`terraform state mv` で対応するか、`moved` ブロックを使って意図を明示しましょう。
+名前を変えたり、`count` から `for_each` に変えたりすると、Terraformは「消して作る」と考えることがあります。`moved` で、同じものだと伝えます。
 
 ```hcl
 moved {
-  from = aws_s3_bucket.this["old-key"]
-  to   = aws_s3_bucket.this["new-key"]
+  from = aws_s3_bucket.logs
+  to   = aws_s3_bucket.team["example-logs"]
 }
 ```
 
-- **count から for_each への移行は破壊的**: `count` はインデックス番号でリソースを識別するため、要素の順序が変わると意図しない差分（削除・再作成）が発生します。可能な限り `for_each` を使う方が state の安定性が高くなります。
-- **dynamic ブロックは state に直接現れない**: `dynamic` ブロックはあくまで HCL の構文糖衣であり、生成されたネストブロックの内容はリソースの属性として state に格納されます。したがって `dynamic` の有無による state の構造差分はありません。
-- **Terragrunt の generate ファイルは state とは独立**: `generate` で書き出された `.tf` ファイルはプラン・適用のたびに再生成されるため、Git にコミットしない運用が一般的です（`.gitignore` に追加）。
+S3にstateを置くときのロックは、今は `use_lockfile = true` を使います。DynamoDBを使う方法は、これからなくなる予定です。詳しくは[stateとバックエンドの説明](/blog/terraform-state-and-remote-backend)を見てください。
 
-## 7. モジュール設計との関係
+## よくある質問
 
-動的設定合成はモジュール設計と密接に関わります。推奨されるパターンは以下の通りです。
+### 自動で作ったコードをGitに入れますか？
 
-```hcl
-module "security_groups" {
-  source = "./modules/security-group"
+`-generate-config-out` で作ったものは、直してからGitに入れます。Terragruntが毎回作るファイルは、普通は入れません。チームで1つに決めましょう。
 
-  for_each = var.environments
+### dynamicで、設定を付けないこともできますか？
 
-  name          = "${each.key}-sg"
-  ingress_rules = each.value.ingress_rules
-  vpc_id        = module.vpc[each.key].vpc_id
-}
-```
+できます。`for_each = var.enabled ? [1] : []` と書くと、必要なときだけ付きます。
 
-モジュール自体に `for_each` を適用することで、環境単位・サービス単位での合成が可能になります。設計上のベストプラクティスは次の通りです。
+### AIにTerraformを書いてもらうのと、どう違いますか？
 
-- 入力変数の型を `object` で厳密に定義し、合成ロジックの前提を明確にする
-- 複雑な変換ロジックは `locals` にまとめ、リソースブロック内に直接書かない
-- 合成に使うデータ（JSON/YAML設定ファイルなど）は `yamldecode`/`jsondecode` で読み込み、バリデーションを `variable` の `validation` ブロックで行う
-
-```hcl
-variable "ingress_rules" {
-  type = list(object({
-    from_port = number
-    to_port   = number
-    protocol  = string
-  }))
-
-  validation {
-    condition     = alltrue([for r in var.ingress_rules : r.from_port <= r.to_port])
-    error_message = "from_port は to_port 以下である必要があります。"
-  }
-}
-```
-
-## 8. AWS / GCP / Azure との関係
-
-動的設定合成のパターンはプロバイダを問わず有効ですが、各クラウドで扱うリソースの性質により使いどころが異なります。
-
-- **AWS**: セキュリティグループのルール、IAM ポリシーステートメント、ALB のリスナールールなど、可変長のネストブロックが多く、`dynamic` ブロックの恩恵を最も受けやすい領域です。
-- **GCP**: `google_compute_firewall` のルールや `google_project_iam_binding` のメンバーリストなど、同様に可変長構成が多いですが、GCP の IAM は「バインディング単位」での管理が推奨されるため、`for_each` によるリソース単位の合成と相性が良い設計になっています。
-- **Azure**: NSG（ネットワークセキュリティグループ）のルールや Azure Policy の割り当てなど、AWS と似た合成パターンが使えます。ただし Azure Provider はリソースごとに必須属性が多く、合成ロジックが複雑化しやすいため、`locals` での前処理を厚めに行うのが実践的です。
-
-マルチクラウド構成では、プロバイダごとに異なるスキーマを吸収するために、共通の入力スキーマ（例: `ingress_rules`)を定義し、プロバイダ固有のモジュール内で `dynamic` ブロックに変換する「アダプタパターン」が有効です。
-
-## 9. 注意点とアンチパターン
-
-- **過度な抽象化を避ける**: すべてを変数駆動にしすぎると、HCL を読むだけでは実際に何が生成されるか分からなくなります。`terraform plan` の出力やドキュメントで可視化する運用を併用しましょう。
-- **for_each のキーに計算結果を使わない**: `for_each` のキーはプラン時に確定している必要があります。`uuid()` や他リソースの計算結果に依存するキーは「既知でない値」エラーの原因になります。
-- **Terragrunt generate の二重管理に注意**: 手動で編集可能な `.tf` ファイルと `generate` で自動生成されるファイルが混在すると、どちらが正なのか分からなくなります。生成対象ファイルは `.gitignore` に入れ、ソースは `terragrunt.hcl` 側に一元化しましょう。
-- **CDKTF の生成コードをコミットする範囲を決める**: `.gen` ディレクトリはプロバイダバージョンに依存するため、CI でビルド時に `cdktf get` を実行する運用とリポジトリに含める運用のどちらかを明確にチーム内で合意してください。
-- **動的生成とドリフト検知**: 外部データソース（`data` ブロックや `external` プロバイダ)をもとに合成した構成は、外部システム側の値が変わるたびに plan 差分が出ます。意図しない drift を避けるため、取得元データの変更頻度と Terraform 実行タイミングを合わせる設計が必要です。
-
-## 10. FAQ
-
-**Q1. dynamic ブロックと for_each（リソースレベル）の使い分けは？**
-
-A. `for_each`（リソースレベル）は「リソースそのものを複数作る」ために使い、`dynamic` ブロックは「1つのリソース内のネストされた設定ブロックを複数生成する」ために使います。たとえば複数の S3 バケットを作るなら `for_each`、1つのセキュリティグループに複数の ingress ルールを追加するなら `dynamic` を使います。両者は併用可能で、`for_each` で生成したリソースの内部でさらに `dynamic` を使うケースも一般的です。
-
-**Q2. Terragrunt の generate ブロックで生成したファイルは Git 管理すべきですか？**
-
-A. 基本的には管理しないことを推奨します。`generate` ブロックは `terragrunt.hcl` の内容から毎回再生成されるため、生成物をコミットすると「ソース（terragrunt.hcl）」と「生成物（.tf）」の二重管理になり、手動編集によるコンフリクトのリスクが生じます。`.gitignore` に `provider.tf` や `backend.tf` など生成対象ファイル名を追加し、CI/CD パイプラインで都度生成する運用が安全です。
-
-**Q3. 動的生成を使うと terraform plan の可読性が落ちませんか？対策はありますか？**
-
-A. 確かに `dynamic` ブロックや `for_each` を多用すると、HCL コード自体からは最終的な構成がイメージしづらくなります。対策としては、(1) `terraform plan -out=tfplan` の後に `terraform show -json tfplan` を使って実際の生成結果を可視化する、(2) 複雑な合成ロジックは `locals` に切り出してコメントではなく変数名で意図を表現する、(3) `variable` の `validation` ブロックで入力段階の不整合を早期検出する、といった運用を組み合わせることで可読性と保守性を両立できます。
+`-generate-config-out` は、本当にある資源の設定を読みます。AIは、ない設定を書くことがあります。どちらも、最後は `terraform plan` と人の確認が必要です。
 
 ## まとめ
 
-Terraform における「generate」的な動的設定合成は、単一の機能ではなく、`dynamic` ブロック・`for_each`/`count`・Terragrunt の `generate` ブロック・CDKTF のコード生成といった複数のレイヤーで実現される設計思想です。state への影響や、AWS/GCP/Azure それぞれの特性を踏まえた上で、入力スキーマの明確化とモジュール分割を適切に行うことが、スケーラブルかつ保守性の高いインフラコードを書くための鍵となります。まずは `dynamic` ブロックによる小さな合成から始め、必要に応じて Terragrunt や CDKTF といったより強力な合成手段へステップアップしていくことをお勧めします。
+- `generate` は、Terraform本体の機能ではない
+- くり返しは、まず `for_each` とモジュール
+- 今ある資源は、`import` か `terraform query` でコードにする
+- 作った後は、`plan` で作り直しがないか見る
+
+## 参考にした資料
+
+- [Terraform公式：dynamic](https://developer.hashicorp.com/terraform/language/expressions/dynamic-blocks)
+- [Terraform公式：コードを作る](https://developer.hashicorp.com/terraform/language/import/generating-configuration)
+- [Terraform公式：まとめて取り込む](https://developer.hashicorp.com/terraform/language/import/bulk)
+- [Terragrunt公式：ブロック](https://docs.terragrunt.com/reference/hcl/blocks/)
+- [Terramate公式：コードを作る](https://terramate.io/docs/cli/code-generation)
+- [CDK for Terraform（終了のお知らせ）](https://github.com/hashicorp/terraform-cdk)
+
+※内容は2026年12月に、公式の資料と比べて確認しました。この記事のコードとコマンドは、実際には動かしていません。使う前に、練習用の環境と `terraform plan` で確かめてください。

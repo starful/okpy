@@ -1,271 +1,203 @@
 ---
-title: 'Python Datatable完全攻略ガイド｜Pandasを超える高速処理と大規模データ操作の極意'
+title: Python datatableは今も使える？PolarsとDuckDBへの移し方
 date: 2026-04-28
 category: python
 slug: python-datatable完全攻略ガイド-pandasを超える高速処理と大規模データ操作の極意
-summary: 'Pythonで大規模データを扱う際、多くのエンジニアが直面するのがPandasのメモリ不足や処理速度の低下です。本記事では、数GBを超える巨大なデータセットを高速かつ効率的に処理するために設計された「Datatable」ライブラリの全容を解説します。インストールから基本構文、Pandasとの使い分けまで、実戦で役立つ知…'
+summary: datatableは2023年から新しい版がなく、すぐ入るのはPython 3.12までです。同じ集計をPolarsとDuckDBで書く方法を説明します。
 hatena_path: '/entry/2026/03/18/090000'
----
-# Python Datatable完全攻略ガイド｜Pandasを超える高速処理と大規模データ操作の極意
-
-Pythonで大規模データを扱う際、多くのエンジニアが直面するのがPandasのメモリ不足や処理速度の低下です。本記事では、数GBを超える巨大なデータセットを高速かつ効率的に処理するために設計された「Datatable」ライブラリの全容を解説します。インストールから基本構文、Pandasとの使い分けまで、実戦で役立つ知識を網羅的に凝縮しました。
-
----
-
-## 1. Python Datatableとは？大規模データ時代の新たな選択肢
-
-データサイエンスの世界において、PythonのPandasは標準的なツールとして君臨しています。しかし、データ量が数千万行、数億行と膨れ上がるにつれ、Pandasの「メモリ上に全データを展開する」という仕様がボトルネックとなり、処理が停止したり、極端に低速化したりすることが珍しくありません。
-
-こうした課題を解決するために登場したのが**Python Datatable**です。
-
-Datatableは、R言語で絶大な人気を誇る「data.table」パッケージの思想をPythonに移植したライブラリです。内部エンジンがC++で記述されており、マルチスレッド処理を最大限に活用するように設計されています。
-
-### Datatableの主な特徴
-
-- **圧倒的な高速性**：数GBのCSVファイルを読み込む際、Pandasよりも数倍から数十倍高速に動作します。
-- **メモリ効率の最適化**：メモリマッピング技術（Memory Mapping）を利用し、物理メモリ以上のデータセットでも効率的に扱えます。
-- **マルチスレッド対応**：複雑な集計やフィルタリングを自動的に並列処理し、CPUの性能をフルに引き出します。
-- **一貫した構文**：`[i, j, by]`という非常にシンプルかつ強力な構文により、複雑なクエリを簡潔に記述できます。
-
-現代のデータ分析現場では、Datatableで高速に前処理を行い、可視化や機械学習のフェーズでPandasやScikit-learnに渡すという「ハイブリッド構成」が主流になりつつあります。
-
+cover: /static/images/covers/datatable-polars.png
+seo_title: Python datatableは今も使える？PolarsとDuckDBへの移し方
+description: Pythonのdatatableは、2023年12月の1.1.0が最後の版で、Python 3.13以上にはすぐ入る形がありません。fread、f式、byの書き方を、PolarsとDuckDBに移す方法を、100万行のCSVで動かしたコードで説明します。
+seo_description: Pythonのdatatableは、2023年12月の1.1.0が最後の版で、Python 3.13以上にはすぐ入る形がありません。fread、f式、byの書き方を、PolarsとDuckDBに移す方法を、100万行のCSVで動かしたコードで説明します。
 ---
 
-## 2. Pandasとの決定的な違い：速度とメモリ効率の秘密
+datatable（データテーブル）は、大きな表を速く計算するPythonライブラリです。R言語の `data.table` をもとに作られました。
 
-なぜDatatableはこれほどまでに速いのでしょうか。その理由は、データの持ち方と処理アルゴリズムにあります。
+でも、**今から新しく始めるなら、PolarsかDuckDBをおすすめします。** datatableの最後の版は、2023年12月の1.1.0だからです。
 
-### メモリ管理の仕組み
+## 今の状態
 
-Pandasはデータを処理する際、しばしばデータのコピーを作成します。これにより、元のデータサイズの数倍のメモリを消費することがあります。一方、Datatableは可能な限り「ビュー（参照）」を使用し、不必要なデータのコピーを避けます。また、ディスク上のデータを直接参照するメモリマッピングをサポートしているため、巨大なファイルでも瞬時に「開く」ことが可能です。
+| 見ること | 2026年12月の様子 |
+| :--- | :--- |
+| 最後の版 | 1.1.0（2023年12月） |
+| すぐ入るPython | 3.8から3.12 |
+| GitHub | 2026年9月にも変更がある |
 
-### 実行エンジンの違い
+終わったと発表されたわけではありません。でも、Python 3.13以上では、すぐ使える形（wheel）がありません。Python 3.14で入れようとすると、次のように出ました。
 
-Pandasの多くの操作はシングルスレッドで実行されますが、Datatableは最初からマルチコアCPUでの並列実行を前提に設計されています。例えば、グループ化（GroupBy）やソート、結合（Join）といった重い処理において、利用可能なCPUコアをすべて使い切ることで、劇的なパフォーマンス向上を実現しています。
-
-### 型推論とパース能力
-
-Datatableのファイル読み込み関数`fread`は、世界最高速レベルのCSVパーサーの一つとして知られています。列のデータ型を高速に推論し、バイナリ形式で読み込むため、Pandasの`read_csv`で待たされるようなストレスから解放されます。
-
----
-
-## 3. インストールと基本的なセットアップ
-
-Datatableの導入は非常にシンプルです。主要なOS（Windows, macOS, Linux）に対応しており、pipを用いて簡単にインストールできます。
-
-### インストールコマンド
-
-ターミナルまたはコマンドプロンプトで以下のコマンドを実行してください。
-
-```bash
-pip install datatable
+```text
+ERROR: No matching distribution found for datatable
 ```
 
-### 動作確認
+これは、wheelだけを探したときの表示です。元のコードから作る方法もありますが、C++の準備が必要です。
 
-正しくインストールされたかを確認するために、バージョンを表示してみましょう。
+## どれに移す？
 
-```python
-import datatable as dt
-print(dt.__version__)
+| 場合 | 合うもの |
+| :--- | :--- |
+| Pythonの書き方が好き | Polars |
+| SQLが書ける | DuckDB |
+| 小さな表、情報の多さが大事 | pandas |
+| 今のコードが動いていて、変える時間がない | Python 3.12でdatatableを続ける |
+
+## 書き方を比べる
+
+| datatable | Polars |
+| :--- | :--- |
+| `dt.fread(...)` | `pl.read_csv(...)` |
+| `f.price` | `pl.col("price")` |
+| `DT[f.price > 5, :]` | `.filter(...)` |
+| `by(f.shop)` | `.group_by("shop")` |
+| `to_jay(...)` | `.write_parquet(...)` |
+
+上から順に、CSVを読む、列を選ぶ、行を選ぶ、種類ごとに分ける、保存する、です。
+
+datatableは `DT[行, 列, by(...)]` と、1つのかっこに全部書きます。Polarsは、することを順番につなぎます。
+
+## 同じ集計を動かす
+
+```sh
+pip install polars duckdb numpy
 ```
 
-### 推奨されるインポートスタイル
-
-Datatableを使いこなすには、よく使うシンボルを個別にインポートしておくのが一般的です。これにより、コードが非常に読みやすくなります。
+先に、100万行のCSVを作ります。
 
 ```python
-import datatable as dt
-from datatable import f, by, join, update, sort
-```
-
-ここで登場した`f`や`by`は、Datatable独自の強力な操作を実現するための「魔法のキーワード」です。これらについては次のセクションで詳しく解説します。
-
----
-
-## 4. 独自記法「[i, j, by]」と「f-expression」の徹底解説
-
-Datatableの最大の特徴であり、学習のポイントとなるのが`Frame[i, j, ...]`という構文です。
-
-### 構文の基本構造
-
-Datatableの操作は、常に以下の形式に基づいています。
-
-`df[行の選択(i), 列の選択・計算(j), グループ化(by)]`
-
-- **i（第1引数）**：行をフィルタリングする条件を指定します。
-- **j（第2引数）**：抽出する列名や、新しく計算する列、集計関数などを指定します。
-- **by（第3引数）**：どの列でグループ化するかを指定します。
-
-### f-expression（fシンボル）の威力
-
-Datatableでは、列を指し示すために`f`オブジェクトを使用します。例えば、`f.Score`は「現在操作しているFrame内のScoreという名前の列」を意味します。
-
-```python
-# Scoreが80より大きい行を抽出し、Name列だけを表示する
-result = df[f.Score > 80, f.Name]
-```
-
-この`f`を使うことで、文字列で列名を指定するよりもタイプミスを防ぎやすく、IDEの補完機能も活用できるため、開発効率が大幅に向上します。また、計算式をそのまま記述できるため、Pandasの`apply`よりも遥かに高速に動作します。
-
----
-
-## 5. 実践：数千万行のデータを高速に処理するテクニック
-
-ここでは、具体的なコード例を通じて、Datatableの実践的な使い方を見ていきましょう。
-
-### 100万行のサンプルデータの作成
-
-まずは、実験用の大きなデータフレームを作成します。
-
-```python
-import datatable as dt
 import numpy as np
+import polars as pl
 
-# 100万行のデータを生成
-n_rows = 1000000
-data = {
-    "user_id": range(n_rows),
-    "category": np.random.choice(["A", "B", "C", "D"], n_rows),
-    "value": np.random.randn(n_rows),
-    "active": np.random.choice([True, False], n_rows)
-}
-
-df = dt.Frame(data)
+rng = np.random.default_rng(42)
+size = 1_000_000
+frame = pl.DataFrame(
+    {
+        "shop": rng.integers(0, 3, size),
+        "price": rng.integers(100, 1000, size),
+        "count": rng.integers(1, 5, size),
+    }
+)
+frame.write_csv("sales.csv")
+print(frame.shape)
 ```
 
-### 高速なフィルタリングと選択
+500円以上のものを選び、店ごとに合計します。
 
-特定の条件に合致するデータを抽出します。
+### 前のコード（datatable）
 
 ```python
-# categoryが"A"かつactiveがTrueの行を抽出し、valueの絶対値を計算
-filtered_df = df[(f.category == "A") & (f.active), {"abs_value": dt.abs(f.value)}]
+import datatable as dt
+from datatable import by, f
+
+DT = dt.fread("sales.csv")
+result = DT[
+    f.price >= 500,
+    {"total": dt.sum(f.price * f["count"]), "rows": dt.count()},
+    by(f.shop),
+]
 ```
 
-### カテゴリ別の集計（GroupBy）
+このコードは、公式の書き方をもとにしたものです。私たちのPython 3.14には入らないので、動かしていません。
 
-グループごとの統計量を計算する際、Datatableの速度が際立ちます。
+### Polars
 
 ```python
-# カテゴリごとのvalueの平均と最大値を算出
-summary = df[:, {"mean_val": dt.mean(f.value), "max_val": dt.max(f.value)}, by("category")]
-print(summary)
+import polars as pl
+
+result = (
+    pl.scan_csv("sales.csv")
+    .filter(pl.col("price") >= 500)
+    .with_columns((pl.col("price") * pl.col("count")).alias("total"))
+    .group_by("shop")
+    .agg(pl.col("total").sum(), pl.len().alias("rows"))
+    .sort("shop")
+    .collect()
+)
+print(result)
+result.write_parquet("summary.parquet")
 ```
 
-### 既存列の更新と追加
-
-`update()`関数を使うと、メモリを節約しながら効率的に列を更新できます。
+### DuckDB
 
 ```python
-# value列を2倍にし、新しいフラグ列を追加
-df[:, update(value = f.value * 2, high_value = f.value > 1.0)]
+import duckdb
+
+duckdb.sql("SET threads = 2")
+print(
+    duckdb.sql(
+        """
+        SELECT shop, SUM(price * count) AS total, COUNT(*) AS rows
+        FROM 'sales.csv'
+        WHERE price >= 500
+        GROUP BY shop
+        ORDER BY shop
+        """
+    )
+)
 ```
 
-このように、Pandasでは複数行にわたる処理も、Datatableなら一行で、しかも高速に完結させることができます。
+2つとも、同じ答えになりました。
 
----
+| 店 | 合計 | 行の数 |
+| :--- | :--- | :--- |
+| 0 | 348,158,802 | 185,827 |
+| 1 | 347,196,321 | 185,105 |
+| 2 | 346,361,343 | 184,790 |
 
-## 6. データの保存と読み込み：freadとJay形式の威力
+Polarsの `scan_csv` とDuckDBは、必要な所だけを読みながら計算します。DuckDBは、CSVに直接SQLを書けるのが便利です。
 
-大規模データ処理において、最も時間がかかるのが「I/O（入出力）」です。Datatableはこの問題を解決するための強力な武器を持っています。
+Polarsをもっと知りたい人は、[Polarsの使い方](/blog/高速なデータ処理を可能にするpythonのpolarsライブラリガイド)を見てください。
 
-### 最速のCSV読み込み：fread
+## Jayファイルを残している人へ
 
-Datatableの`fread`関数は、ファイルパスだけでなく、URLや生のテキスト文字列も直接読み込めます。
+Jayは、datatableだけの保存の形です。**ほかのツールでは、普通は読めません。**
+
+datatableが動くPython 3.12の環境があるうちに、ほかの形に変えておきましょう。
 
 ```python
-# ローカルの巨大なCSVを読み込む
-df = dt.fread("huge_data.csv")
+import datatable as dt
 
-# 圧縮ファイルも直接読み込み可能
-df_gz = dt.fread("data.csv.gz")
+dt.fread("old.jay").to_csv("old.csv")
 ```
 
-`fread`は自動的にデリミタ（区切り文字）やヘッダーの有無、データ型を判別します。手動で型を指定する必要はほとんどありません。
+このコードも、私たちの環境では動かしていません。変えた後は、行の数、合計、値がない所の数を、元と比べてください。CSVにすると、列の型の情報はなくなります。
 
-### 爆速の独自フォーマット：Jay形式
+そのあと、Polarsの `read_csv` で読み、`write_parquet` で保存すると、小さくて速い形になります。
 
-Datatableには「Jay（Binary Format）」という独自の保存形式があります。これはメモリ上の構造をそのままディスクに書き出すため、読み込み速度が「ほぼゼロ秒（瞬時）」になります。
+## 移すときの順番
 
-```python
-# Jay形式で保存
-df.to_jay("data.jay")
+1. 今の結果（行の数と合計）を保存する
+2. 1つの集計だけをPolarsかDuckDBで書く
+3. 結果が同じか比べる
+4. 値がない所の扱いを確かめる
+5. 残りを少しずつ変える
 
-# Jay形式から読み込み（一瞬で完了）
-df_new = dt.fread("data.jay")
-```
+一度に全部を変えると、どこで答えが変わったか分からなくなります。
 
-チーム内でのデータ共有や、中間データの保存には、CSVよりもJay形式を強く推奨します。
+## よくある質問
 
----
+### datatableのほうが速いことはありますか？
 
-## 7. Pandas/NumPyとの相互変換と最適な使い分け
+データと計算によります。昔の比較の記事は、古い版どうしの結果です。自分のデータの一部で測って決めてください。
 
-Datatableは非常に強力ですが、全ての機能を備えているわけではありません。例えば、高度な統計グラフの描画や時系列解析などはPandasの方が得意です。そのため、両者を適切に使い分けることが重要です。
+### Rのdata.tableも終わりますか？
 
-### 相互変換の方法
+いいえ。Rの `data.table` は別のプロジェクトです。
 
-DatatableからPandas、あるいはNumPyへの変換は驚くほど簡単です。
+### pandasに移してもよいですか？
 
-```python
-# Datatable -> Pandas
-pd_df = df.to_pandas()
+メモリに楽に入る大きさなら、大丈夫です。`DT.to_pandas()` で変えられます。
 
-# Datatable -> NumPy
-np_array = df.to_numpy()
+## まとめ
 
-# Pandas -> Datatable
-dt_frame = dt.Frame(pd_df)
-```
+- datatableの最後の版は、2023年12月
+- Python 3.13以上には、すぐ入る形がない
+- 新しく作るなら、PolarsかDuckDB
+- Jayファイルは、早めに別の形へ変える
 
-### 推奨されるワークフロー
+## 参考にした資料
 
-1. **データ読み込み**：`dt.fread`で巨大なファイルを高速にロード。
-2. **前処理・集計**：`dt.Frame[i, j, by]`を使って、不要な行の削除やグループ集計を実行。
-3. **最終分析**：絞り込んだ結果（数十万行程度）を`to_pandas()`で変換。
-4. **可視化**：MatplotlibやSeaborn、Plotlyを使ってグラフ化。
+- [datatable（PyPI）](https://pypi.org/project/datatable/)
+- [datatable（GitHub）](https://github.com/h2oai/datatable)
+- [Polars公式ガイド](https://docs.pola.rs/)
+- [DuckDB公式：CSVを読む](https://duckdb.org/docs/stable/data/csv/overview)
 
-この流れを採用することで、マシンのスペックを最大限に活かしつつ、快適な分析環境を構築できます。
-
----
-
-## 8. 導入時の注意点と限界：知っておくべきデメリット
-
-Datatableを使用する際には、いくつか注意すべき点もあります。
-
-### 学習コスト
-
-`[i, j, by]`構文は非常に合理的ですが、Pandasのメソッドチェーン（`.groupby().agg()`など）に慣れている人にとっては、最初は戸惑うかもしれません。特に`f-expression`の概念を理解するまで少し時間がかかる場合があります。
-
-### エコシステムの広さ
-
-Pandasは歴史が長く、Stack OverflowなどのQ&Aサイトに膨大な情報があります。一方、Datatableは比較的新しいため、特定の複雑な操作に関する日本語の情報が少ないことがあります。
-
-### 機能の網羅性
-
-時系列データの特殊なリサンプリングや、複雑なマルチインデックス操作などは、現時点ではPandasの方が充実しています。Datatableはあくまで「高速なデータ加工エンジン」として捉えるのが正解です。
-
----
-
-## よくある質問（FAQ）
-
-**Q1. DatatableはGPUを使いますか？**
-
-いいえ、Datatableは主にCPUのマルチスレッドを活用するライブラリです。GPUを活用した高速化を求める場合は、NVIDIAが提供する「cuDF (RAPIDS)」などの検討をおすすめしますが、Datatableは一般的なCPU環境で動作するため、汎用性が高いというメリットがあります。
-
-**Q2. メモリ不足（Out of Memory）は完全に防げますか？**
-
-Pandasより大幅にメモリ効率は良いですが、利用可能な物理メモリとスワップ領域を完全に超えるような極端な操作（巨大なクロスジョインなど）を行えば、エラーが発生する可能性はあります。ただし、Jay形式やメモリマッピングを活用することで、Pandasでは不可能だった処理が可能になるケースがほとんどです。
-
-**Q3. 文字列データの処理速度はどうですか？**
-
-Datatableは文字列データの扱いも非常に高速です。特に、大規模なカテゴリデータの集計やソートにおいて、独自のハッシュアルゴリズムを用いているため、Pandasよりも顕著に速い結果が得られることが多いです。
-
----
-
-## 関連記事
-
-- **[2024年最新] Pythonデータ処理ライブラリ徹底比較：Pandas, Polars, Datatableの選び方**
-- **メモリ効率を劇的に改善！大規模CSVをPythonで分割・ストリーム処理するテクニック**
-- **機械学習のボトルネックを解消！Datatableを使った特徴量エンジニアリング高速化ガイド**
+※2026年12月に確認しました。PolarsとDuckDBの例は、Python 3.14で動かしました。datatableのコードは動かしていません。
