@@ -1,287 +1,203 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20251130082501.png
+cover: /static/images/covers/streamlit-app.png
 date: 2025-12-12
 hatena_path: /entry/2025/12/12/Python%E3%81%A7%E4%BD%9C%E3%81%A3%E3%81%9F%E5%88%86%E6%9E%90%E7%B5%90%E6%9E%9C%E3%80%81%E3%81%BE%E3%81%95%E3%81%8BJupyter_Notebook%E3%81%AE%E3%82%B9%E3%82%AF%E3%82%B7%E3%83%A7%E3%81%A7%E5%85%B1%E6%9C%89%E3%81%97
 slug: pythonで作った分析結果-まさかjupyter-notebookのスクショで共有してませんか
-summary: Streamlitは、あなたが書いたPythonスクリプトを、わずか数行のコードでインタラクティブなWebアプリケーションに変換してくれる魔法のようなライブラリです。データ分析の結果や機械学習モデルのデモを、技術者でない人にも分かりやすく共有したいときに真価を発揮します。最大の利点は、HTMLやCSS、JavaScri…
-title: Pythonで作った分析結果、まさかJupyter Notebookのスクショで共有してませんか？
+summary: Streamlitで、CSVを選び、店でしぼり込み、グラフを見るWebアプリを作ります。テスト、公開、パスワードの注意も説明します。
+title: Streamlitの使い方｜Pythonの分析結果をWebアプリにして共有
+seo_title: Streamlitの使い方｜Pythonの分析結果をWebアプリにして共有
+description: Streamlitの使い方を、動かしたコードで説明します。CSVのアップロード、しぼり込み、グラフ、ダウンロードができる売上アプリを作り、キャッシュ、自動テスト、公開の方法、秘密の値の守り方まで分かります。
+seo_description: Streamlitの使い方を、動かしたコードで説明します。CSVのアップロード、しぼり込み、グラフ、ダウンロードができる売上アプリを作り、キャッシュ、自動テスト、公開の方法、秘密の値の守り方まで分かります。
 ---
 
-# Pythonで作った分析結果、まさかJupyter Notebookのスクショで共有してませんか？
+Streamlit（ストリームリット）は、PythonだけでWebアプリを作れるライブラリです。HTMLやJavaScriptを書かずに、分析の結果をほかの人に見せられます。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251130082501.png)
+スクリーンショットとの違いは、**見る人が自分で条件を変えられる**ことです。
 
-📝 **TL;DR (3行要約)**
+## 向いている仕事
 
-Streamlitは、あなたが書いたPythonスクリプトを、わずか数行のコードでインタラクティブなWebアプリケーションに変換してくれる魔法のようなライブラリです。データ分析の結果や機械学習モデルのデモを、技術者でない人にも分かりやすく共有したいときに真価を発揮します。最大の利点は、HTMLやCSS、JavaScriptといったWebの専門知識がほとんど不要で、驚くほど迅速に動くアプリを構築できることです。
+| 作りたいもの | 向いているもの |
+| :--- | :--- |
+| 会社の中で使うデータの画面 | Streamlit |
+| AIや分析のデモ | Streamlit |
+| 一度だけ見せるグラフ | 画像かPDF |
+| たくさんの人が使うWebサービス | FastAPIやDjangoなど |
 
-***
+## インストール
 
-### 1. 🤔 一体Streamlitとは何？（核心的な役割と主な使用例）
+Python 3.11以上が必要です。
 
-Pythonでデータ分析や機械学習モデルの試作をしていると、必ず「この結果、どうやって他の人に見せよう？」という壁にぶつかります。Jupyter Notebookのスクリーンショットを撮ってSlackに貼ったり、頑張ってPowerPointにまとめたり…でも、それって少し味気ないし、何より「もしこのパラメータを変えたらどうなるの？」という相手の疑問に即座に答えられませんよね。
-
-ここで登場するのが**Streamlit**です。
-
-#### 核心的な役割: あなたのPythonコードを「対話できるWebページ」に翻訳する魔法の杖 🪄
-
-Streamlitの核心的な役割をたとえるなら、**「Pythonスクリプト専門の超優秀な同時翻訳家」**です。
-
-あなたが普段書いているデータ処理やグラフ描画のPythonコードがありますよね。Streamlitに「この部分をスライダーにして」「このデータフレームを表で見せて」「このグラフを描画して」と、簡単な命令（`st.slider()`や`st.dataframe()`といった関数）を書き加えるだけで、その翻訳家が瞬時にすべてをWebページ上の対話可能な部品（ウィジェット）や表示に"翻訳"してくれるのです。
-
-本来、Webアプリケーションを作るには、データを処理するバックエンド（Pythonなど）と、見た目や操作を担当するフロントエンド（HTML, CSS, JavaScript）の両方が必要で、これらを連携させるのは初心者には非常に高いハードルでした。Streamlitは、このフロントエンド開発の大部分を自動化してくれるため、あなたは使い慣れたPythonだけに集中していれば良いのです。データサイエンティストや研究者が、自分の分析やモデルの価値を最大限に伝えるための強力な武器、それがStreamlitです。
-
-#### 主な使用例
-
-この「PythonコードをWebアプリに翻訳する」という役割が、具体的にどのような場面で輝くのか、代表的な例を3つ見てみましょう。
-
-1.  **📊 インタラクティブなデータダッシュボードの構築**
-    これが最もポピュラーな使い方です。例えば、売上データを分析したとします。ただ静的なグラフを見せるのではなく、Streamlitを使えば「期間」を指定する日付選択カレンダーや、「製品カテゴリ」を選ぶドロップダウンリストをWebページ上に設置できます。チームメンバーや上司がブラウザ上でこれらの条件をポチポチと変えるだけで、グラフや集計表がリアルタイムに更新される…そんな動的なレポートを驚くほど簡単に作れます。これにより、会議での議論が深まったり、新たなインサイトが生まれたりするきっかけになります。
-
-2.  **🤖 機械学習モデルのデモ（プロトタイピング）**
-    あなたが苦労して開発した画像認識モデルや自然言語処理モデル。その性能を他の人に見せるのは一苦労です。Streamlitがあれば、ユーザーが画像をアップロードしたり、テキストを入力したりするインターフェースを数行のコードで作成できます。ユーザーがアクションを起こすと、裏側であなたのPythonスクリプトがモデルを動かし、予測結果をブラウザに表示する、といったデモアプリがすぐに完成します。これにより、モデルの具体的な動作を直感的に理解してもらうことができ、フィードバックも集めやすくなります。
-
-3.  **🛠️ ちょっとした社内ツールの作成**
-    本格的なWebアプリを作るほどではないけれど、定型的なデータ処理を誰でも簡単に実行できるようにしたい、というニーズはよくあります。例えば、「CSVファイルをアップロードしたら、特定の処理をかけて結果をグラフ化し、ダウンロードできるようにするツール」などです。Streamlitを使えば、このような便利な内製ツールを、Web開発専門のエンジニアに頼むことなく、分析担当者自身が迅速に開発できます。
-
-このようにStreamlitは、分析や開発の「最後のワンマイル」、つまり**「作ったものを、いかに効果的に他者と共有するか」**という課題をエレガントに解決してくれるライブラリなのです。
-
-***
-
-### 2. 💻 インストール方法
-
-Streamlitのインストールは非常に簡単です。ターミナル（WindowsならコマンドプロンプトやPowerShell）を開いて、以下のpipコマンドを一行実行するだけです。
-
-```bash
+```sh
 pip install streamlit
 ```
 
-これだけで、あなたの環境でStreamlitを使う準備が整います。PandasやNumPyといったデータ分析でよく使われるライブラリも一緒に使うことが多いので、まだインストールしていない場合は、同様に`pip install pandas numpy`も実行しておくと良いでしょう。
+## 売上を見るアプリを作る
 
-***
-
-### 3. 🛠️ 実際に動作するサンプルコード
-
-百聞は一見に如かず。Streamlitがいかにシンプルで強力か、実際に動くコードで体感してみましょう。
-
-以下のコードを、`my_first_app.py`のような名前でファイルに保存してください。そして、ターミナルでそのファイルがあるディレクトリに移動し、`streamlit run my_first_app.py`と実行してみてください。自動的にブラウザが立ち上がり、インタラクティブなWebアプリが表示されるはずです！
+`app.py` に保存します。
 
 ```python
-import streamlit as st
 import pandas as pd
-import numpy as np
-
-# --- アプリの基本設定 ---
-# ページのタイトルとアイコンを設定（ブラウザのタブに表示される）
-st.set_page_config(page_title="初めてのStreamlitアプリ", page_icon="📊")
-
-# --- メイン画面のコンテンツ ---
-# アプリのメインタイトル
-st.title("📊 インタラクティブなデータ可視化アプリ")
-
-# アプリの説明文
-st.write(
-    "これはStreamlitを使って作成したシンプルなデータ可視化アプリです。"
-    "左のサイドバーから設定を変更すると、表示されるデータやグラフが動的に変わります。"
-)
-
-# --- サイドバーのコンテンツ ---
-# サイドバーにヘッダーを表示
-st.sidebar.header("⚙️ 設定")
-
-# 1. 表示するデータ点の数を決めるスライダー
-# st.sidebar.slider(ラベル, 最小値, 最大値, デフォルト値)
-num_points = st.sidebar.slider(
-    label="表示するデータ点の数",
-    min_value=10,
-    max_value=100,
-    value=50  # 初期値
-)
-
-# 2. グラフの種類を選択するセレクトボックス
-# st.sidebar.selectbox(ラベル, (選択肢のタプル))
-chart_type = st.sidebar.selectbox(
-    label="グラフの種類を選択",
-    options=("折れ線グラフ", "棒グラフ", "エリアチャート")
-)
-
-# --- データの生成と表示 ---
-# ヘッダー
-st.header("📈 生成されたデータとグラフ")
-
-# ユーザーの選択に基づいてダミーデータを生成
-# NumPyを使ってランダムなデータを生成
-# 3列のデータ（a, b, c）をnum_points行だけ作成
-data = pd.DataFrame(
-    np.random.randn(num_points, 3),
-    columns=['a', 'b', 'c']
-)
-
-# 生成したデータをインタラクティブなテーブルで表示
-st.write("生成されたデータ:")
-st.dataframe(data)
-
-# ユーザーが選択したグラフの種類に応じて、グラフを描画
-st.write(f"表示中のグラフ: **{chart_type}**")
-
-if chart_type == "折れ線グラフ":
-    st.line_chart(data)
-elif chart_type == "棒グラフ":
-    st.bar_chart(data)
-elif chart_type == "エリアチャート":
-    st.area_chart(data)
-
-# ちょっとしたおまけ機能
-if st.checkbox("🎉 紙吹雪を表示"):
-    st.balloons()
-
-```
-
-***
-
-### 4. 🔍 コードの詳細説明
-
-上記のサンプルコード、思ったよりシンプルだと思いませんでしたか？Pythonの基本的な知識があれば、何をしているか大体想像がつくはずです。ここでは、コードをいくつかの塊（チャンク）に分けて、それぞれの役割を詳しく見ていきましょう。
-
-## 1. ライブラリのインポートと初期設定
-```python
 import streamlit as st
-import pandas as pd
-import numpy as np
 
-st.set_page_config(page_title="初めてのStreamlitアプリ", page_icon="📊")
-```
-- 最初の3行は、おなじみのライブラリのインポートです。`streamlit`は`st`という愛称（エイリアス）で呼ぶのがコミュニティの慣習です。
-- `st.set_page_config()`は、アプリ全体の基本的な設定を行う関数です。ここではブラウザのタブに表示されるタイトルとアイコンを指定しています。この関数は、スクリプトの中で最初に呼び出すStreamlitの関数である必要があります。
+st.set_page_config(page_title="売上を見る", layout="wide")
+st.title("売上を見る")
 
-## 2. メイン画面のタイトルと説明文
-```python
-st.title("📊 インタラクティブなデータ可視化アプリ")
-st.write(
-    "これはStreamlitを使って作成したシンプルなデータ可視化アプリです。"
-    "左のサイドバーから設定を変更すると、表示されるデータやグラフが動的に変わります。"
-)
-```
-- `st.title()`は、Webページ上に大きな見出し（HTMLの`<h1>`タグに相当）を表示します。
-- `st.write()`は、万能な表示関数です。テキスト、データフレーム、辞書など、様々なものをいい感じに表示してくれます。Markdown記法も使えるので、`**太字**`や`*イタリック*`なども表現できます。
 
-## 3. サイドバーでのユーザー入力受付
-```python
-st.sidebar.header("⚙️ 設定")
-
-num_points = st.sidebar.slider(...)
-chart_type = st.sidebar.selectbox(...)
-```
-- ここがStreamlitの魔法の核心部分です！ `st.sidebar`を先頭につけるだけで、そのウィジェット（操作部品）が画面左側のサイドバーに配置されます。
-- `st.slider()`は、ドラッグできるスライダーを生成します。ユーザーがスライダーを動かすと、その現在の値が戻り値として変数`num_points`に格納されます。
-- `st.selectbox()`は、ドロップダウン形式の選択リストを生成します。ユーザーがリストから項目を選ぶと、その選ばれた文字列が変数`chart_type`に格納されます。
-- このように、Streamlitでは**「ウィジェット関数を呼び出すだけで、ユーザーからの入力をPythonの変数として直接受け取れる」**のです。これが、Web開発の知識がなくてもインタラクティブなアプリを作れる秘密です。
-
-## 4. データの生成と表示
-```python
-st.header("📈 生成されたデータとグラフ")
-
-data = pd.DataFrame(
-    np.random.randn(num_points, 3),
-    columns=['a', 'b', 'c']
-)
-
-st.dataframe(data)
-```
-- ここでは、サイドバーのスライダーでユーザーが指定した`num_points`の数だけ、ランダムなデータを行として持つPandasのDataFrameを作成しています。
-- `st.dataframe()`は、PandasのDataFrameを、ソートやスクロールが可能なリッチなテーブルとしてWebページに表示してくれます。
-
-## 5. ユーザーの選択に応じたグラフの描画
-```python
-if chart_type == "折れ線グラフ":
-    st.line_chart(data)
-elif chart_type == "棒グラフ":
-    st.bar_chart(data)
-elif chart_type == "エリアチャート":
-    st.area_chart(data)
-```
-- ここは通常のPythonの`if/elif`文です。サイドバーのセレクトボックスでユーザーが選択した`chart_type`変数の値に応じて、表示するグラフを切り替えています。
-- `st.line_chart()`, `st.bar_chart()`, `st.area_chart()`は、DataFrameを渡すだけで簡単に見栄えの良いグラフを描画してくれる便利な関数です。
-
-サイドバーのスライダーやセレクトボックスを操作してみてください。操作するたびに、データフレームの行数や表示されるグラフの種類が瞬時に切り替わるのがわかるはずです。これがStreamlitが提供する「インタラクティブな体験」です。
-
-***
-
-### 5. ⚠️ 注意点またはヒント
-
-Streamlitは非常に直感的ですが、その裏側の仕組みを知らないと初心者がハマってしまう可能性のある、一つだけ重要な「お作法」があります。
-
-#### 罠: すべての操作は「スクリプトの再実行」を引き起こす！
-
-サンプルアプリのサイドバーでスライダーを少し動かしたときのことを思い出してください。グラフが更新されましたよね。このとき、Streamlitの裏側では何が起きているのでしょうか？
-
-正解は**「`my_first_app.py`のスクリプトが、1行目から最後まで丸ごと再実行されている」**です。
-
-Streamlitは、ユーザーがウィジェットを操作するたびに、Pythonスクリプト全体を上から実行し直し、その結果として得られたWebページの構成を再描画するという、非常にシンプルな仕組みで動いています。
-
-この仕組みはアプリの開発を簡単にする一方で、注意しないとパフォーマンスの低下を招きます。例えば、スクリプトの冒頭で**巨大なCSVファイル（数GBなど）を読み込んだり、時間のかかる機械学習モデルをロードしたりする処理**を書いていたとしましょう。すると、ユーザーがスライダーをちょっと動かしただけなのに、そのたびに数秒〜数分かかる重い処理が毎回実行されてしまい、アプリが使い物にならなくなってしまいます。
-
-#### ヒント: `@st.cache_data` と `@st.cache_resource` で賢く高速化しよう！
-
-この問題を解決するために、Streamlitは強力なキャッシュ機能を提供しています。それが`@st.cache_data`と`@st.cache_resource`という**デコレータ**です。
-
-- `@st.cache_data`: データフレームの読み込みや、時間のかかる計算など、**「結果をデータとして返却する関数」**に使います。
-- `@st.cache_resource`: 機械学習モデルのロードや、データベース接続の確立など、**「グローバルなリソース（オブジェクト）を返却する関数」**に使います。
-
-使い方は簡単で、時間のかかる処理を関数として定義し、その関数の直前に`@st.cache_data`または`@st.cache_resource`と一行書き加えるだけです。
-
-```python
-# 例：重いデータ読み込み処理をキャッシュする
 @st.cache_data
-def load_heavy_data(file_path):
-    # この中の処理は、file_pathが同じである限り、
-    # 2回目以降は実行されずにキャッシュされた結果が即座に返される
-    df = pd.read_csv(file_path)
-    # ... 時間のかかる前処理 ...
-    return df
+def load(file):
+    return pd.read_csv(file, parse_dates=["date"])
 
-# アプリのメイン処理
-my_dataframe = load_heavy_data("my_very_large_data.csv")
-st.dataframe(my_dataframe)
+
+file = st.file_uploader("CSVを選ぶ", type="csv")
+if file:
+    data = load(file)
+else:
+    data = pd.DataFrame(
+        {
+            "date": pd.to_datetime(["2026-12-01", "2026-12-01", "2026-12-02", "2026-12-02"]),
+            "shop": ["東京", "大阪", "東京", "大阪"],
+            "total": [1200, 800, 1500, 700],
+        }
+    )
+
+missing = {"date", "shop", "total"} - set(data.columns)
+if missing:
+    st.error(f"足りない列: {', '.join(sorted(missing))}")
+    st.stop()
+
+shops = st.sidebar.multiselect("店", sorted(data["shop"].unique()), default=sorted(data["shop"].unique()))
+selected = data[data["shop"].isin(shops)]
+
+left, right = st.columns(2)
+left.metric("合計", f"{selected['total'].sum():,}円")
+right.metric("行の数", len(selected))
+
+st.line_chart(selected.pivot_table(index="date", columns="shop", values="total", aggfunc="sum"))
+st.dataframe(selected, hide_index=True)
+st.download_button("CSVを保存", selected.to_csv(index=False).encode("utf-8-sig"), "selected.csv", "text/csv")
 ```
 
-こうすることで、Streamlitは関数の初回実行時に結果をメモリ（キャッシュ）に保存します。そして2回目以降、同じ引数でこの関数が呼び出された際には、実際の処理をスキップして、保存しておいた結果を瞬時に返してくれるのです。
+```sh
+streamlit run app.py
+```
 
-**「Streamlitでは、ウィジェットを操作するとスクリプトが再実行される。だから、時間のかかる処理は関数にまとめてキャッシュデコレータを付けよう」**——これだけは、ぜひ覚えておいてください。
+`python app.py` ではありません。ブラウザで `http://localhost:8501` が開きます。
 
-***
+ファイルを選ばなくても、練習用のデータが出ます。自分のCSVを使うときは、`date`、`shop`、`total` の列を用意します。
 
-### 6. 🔗 一緒に見ておくと良いライブラリ
+![Streamlitで作った売上の画面。左で店を選び、右に合計とグラフが出る](/static/images/covers/streamlit-app-result.png)
 
-Streamlitは単体でも強力ですが、他のライブラリと組み合わせることで、その表現力はさらに向上します。次に学ぶべきライブラリとして、特におすすめしたいのが一つあります。
+## コードの意味
 
-**Plotly (プロットリー)**
+| 部分 | すること |
+| :--- | :--- |
+| `file_uploader` | CSVを選ぶ |
+| `sidebar.multiselect` | 左の画面で店を選ぶ |
+| `metric` | 大きな数字を見せる |
+| `line_chart` | 線のグラフを出す |
+| `download_button` | 選んだ結果を保存する |
 
-Streamlitに標準で備わっている`st.line_chart`なども手軽で便利ですが、より複雑で、美しく、そしてインタラクティブなグラフを作成したい場合に**Plotly**は最高の相棒になります。
+列が足りないときは、`st.error` で伝え、`st.stop` で止めます。長いエラーをそのまま見せるより、使う人に分かりやすくなります。
 
-- **なぜPlotlyなのか？**: Plotlyで作成したグラフは、マウスオーバーで詳細な数値を表示したり、特定の凡例をクリックして表示/非表示を切り替えたり、グラフの一部をズームしたりといった、リッチな操作が可能です。
-- **Streamlitとの連携**: StreamlitはPlotlyを公式にサポートしており、`st.plotly_chart()`という専用の関数が用意されています。Plotlyで作成したグラフオブジェクトをこの関数に渡すだけで、あなたのStreamlitアプリ内にインタラクティブなグラフを埋め込むことができます。
+## 一番大切な動き：上から全部やり直す
 
-データ可視化の表現力を一段階引き上げたいと思ったら、ぜひPlotlyの学習にも挑戦してみてください。Streamlitアプリの魅力が格段にアップします。
+ボタンを押したり、店を選んだりすると、**`app.py` が最初から全部動きます。** これを知らないと、次のことで困ります。
 
-***
+### 毎回ファイルを読んで遅い
 
-### 7. 🎉 まとめ
+`@st.cache_data` を付けると、同じファイルなら前の結果を使います。
 
-今日は、Pythonスクリプトを驚くほど簡単にインタラクティブなWebアプリに変身させるライブラリ、Streamlitについて学びました。
+- 表や計算の結果：`@st.cache_data`
+- データベースの接続やAIのモデル：`@st.cache_resource`
 
-- **Streamlitの核心**: Pythonだけで、データ分析の結果や機械学習モデルを共有するための動的なWebアプリが作れる。
-- **基本的な使い方**: `st.title`, `st.slider`, `st.dataframe` のように `st.` から始まるシンプルな関数をコードに加えるだけ。
-- **重要な注意点**: ウィジェットを操作するたびにスクリプト全体が再実行される。重い処理には `@st.cache_data` を使ってパフォーマンスを維持しよう。
+新しいデータを見たいときは、`@st.cache_data(ttl=600)` のように、覚える時間（秒）を決めます。
 
-もうJupyter Notebookのスクリーンショットを共有する必要はありません。これからは、あなたの分析やアイデアを、誰もが触って試せる「生きた形」で共有しましょう。
+### 値が消える
 
-最後に、今日学んだことを定着させるための**挑戦課題**です。ぜひ取り組んでみてください！
+普通の変数は、毎回最初の値に戻ります。残したい値は `st.session_state` に入れます。
 
-1.  **新しいグラフの追加**: サンプルコードの`st.selectbox`に、選択肢として`"エリアチャート"`を追加し、それが選ばれたときには`st.area_chart(data)`を使ってエリアチャートが表示されるように改造してみましょう。（※サンプルコードには既に追加済みでしたね！では、`st.checkbox`を追加して、「データを表示する/しない」を切り替えられるようにしてみましょう！）
-2.  **あなたのデータで試す**: あなたが持っているCSVファイルや、Pandasで扱えるデータを読み込んで、それを表示する自分だけのStreamlitアプリを作ってみましょう。特定の列を`st.selectbox`で選べるようにして、選んだ列のヒストグラムを`st.bar_chart`で表示するなど、工夫次第で可能性は無限大です。
+```python
+if "count" not in st.session_state:
+    st.session_state.count = 0
 
-Happy Streamlit-ing! 🚀
+if st.button("足す"):
+    st.session_state.count += 1
 
-***
+st.write(st.session_state.count)
+```
+
+## 自動でテストする
+
+Streamlitには、画面を開かずに試す機能があります。`test_app.py` に保存します。
+
+```python
+from streamlit.testing.v1 import AppTest
+
+
+def test_shop_filter():
+    app = AppTest.from_file("app.py").run()
+    assert not app.exception
+    assert app.metric[0].value == "4,200円"
+
+    app.multiselect[0].set_value(["東京"]).run()
+    assert app.metric[0].value == "2,700円"
+```
+
+```sh
+pip install pytest
+pytest -q
+```
+
+店を東京だけにすると、合計が4,200円から2,700円に変わることを確かめています。
+
+## ほかの人に見せる
+
+| 方法 | 合う場合 |
+| :--- | :--- |
+| Streamlit Community Cloud | 公開してよいデモ |
+| 会社のサーバー | 会社の中だけで使う |
+| Cloud Runなど | 自分で権限を決めたい |
+
+**会社のデータを使うアプリを、だれでも開けるURLに置かないでください。** 先に、だれが見られるかを決めます。Streamlitには、GoogleなどのOIDCでログインする `st.login` もあります。
+
+パスワードやAPIキーは、`.streamlit/secrets.toml` に書き、`st.secrets` で読みます。このファイルは `.gitignore` に入れ、Gitには入れません。
+
+## よくある困りごと
+
+| 困ったこと | 見る所 |
+| :--- | :--- |
+| 何も出ない | `streamlit run` で動かしたか |
+| 選ぶたびに遅い | `cache_data` を付けたか |
+| 値が戻る | `session_state` を使ったか |
+| 同じ部品が2つあるエラー | `key="名前"` を付ける |
+| 日本語のCSVが読めない | `encoding="cp932"` を試す |
+
+## よくある質問
+
+### Jupyter Notebookは、もういりませんか？
+
+いいえ。自分で調べるときはJupyter、ほかの人が使う画面はStreamlit、と分けるのがよいです。
+
+### たくさんの人が同時に使えますか？
+
+使えますが、1人が選ぶたびにコードが動きます。人が多いなら、重い計算を先に終わらせておきます。
+
+### 見た目を変えられますか？
+
+`.streamlit/config.toml` で色や文字を変えられます。細かいデザインが必要なら、普通のWebの作り方のほうが向いています。
+
+## まとめ
+
+- Streamlitなら、PythonだけでWebの画面を作れる
+- 選ぶたびに、コードは上から全部動く
+- 重い所は `cache_data`、残す値は `session_state`
+- 公開する前に、だれが見られるかを決める
+
+## 参考にした資料
+
+- [Streamlit公式ドキュメント](https://docs.streamlit.io/)
+- [Streamlit公式：キャッシュ](https://docs.streamlit.io/develop/concepts/architecture/caching)
+- [Streamlit公式：アプリのテスト](https://docs.streamlit.io/develop/api-reference/app-testing)
+
+※2026年12月に、Python 3.14で例を動かして確認しました。
