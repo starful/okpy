@@ -1,6 +1,6 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250313104428.png
+cover: /static/images/covers/python-logging.png
 date: 2025-03-13
 hatena_path: /entry/2025/03/13/104509
 slug: python-loggingライブラリの使い方
@@ -8,264 +8,204 @@ summary: Python 標準ライブラリの logging は、アプリケーション�
 title: Python loggingライブラリの使い方
 ---
 
-# Python loggingライブラリの使い方
+loggingは、**プログラムで何が起きたかを記録する**Pythonの標準ライブラリです。インストールはいりません。
 
-# Python `logging` ライブラリ完全ガイド
+`print()` と違い、時刻と大切さを付けて残せます。ファイルへの保存や、いらない記録を隠すことも簡単です。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250313104428.png)
+## printとloggingの違い
 
-Python 標準ライブラリの `logging` は、アプリケーションのログを記録・管理するためのツールを提供します。本記事では、`logging` の主要な機能とその活用方法について詳しく解説します。
+| 項目 | print | logging |
+| :--- | :--- | :--- |
+| 時刻を付ける | 自分で書く | 設定で付く |
+| 大切さで分ける | できない | できる |
+| ファイルに残す | 自分で書く | 設定で残せる |
+| 向いている場面 | 結果を見せる | 動きを記録する |
 
-## 1. `logging` ライブラリの概要
+## 5つのレベル
 
-- `logging` は、Python 標準のログ記録ライブラリです。
-- デバッグ、情報、警告、エラー、重大なエラーなど、異なるレベルのログを記録できます。
-- ファイルへの出力、コンソール出力、リモート送信など、柔軟なログ管理が可能です。
+| レベル | 使うとき |
+| :--- | :--- |
+| `DEBUG` | 作るときに細かく調べる |
+| `INFO` | 予定どおり進んでいる |
+| `WARNING` | 気になるが、続けられる |
+| `ERROR` | 一部の処理ができなかった |
+| `CRITICAL` | プログラムを続けられない |
 
-### **インストール方法**
-`logging` は Python の標準ライブラリなので、追加のインストールは不要です。
+何も設定しないと、`WARNING` と、それより大切なものだけが出ます。`info()` が出ないときは、まずレベルを確かめましょう。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-```
-
----
-
-## 2. 主な機能と使用例
-
-### (1) 基本的なログの出力（`basicConfig`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-
-logging.basicConfig(level=logging.INFO)
-logging.info("これは情報ログです。")
-```
-
-**使用例:**
-シンプルなログを記録し、デバッグやエラーの追跡に活用できます。
-
----
-
-### (2) ログの詳細なフォーマット設定
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## 基本の使い方
 
 ```python
 import logging
 
 logging.basicConfig(
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    level=logging.DEBUG
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
-logging.debug("デバッグメッセージ")
-logging.info("情報メッセージ")
+logger = logging.getLogger(__name__)
+
+logger.debug("これは表示されません")
+logger.info("処理を始めます")
+logger.warning("空の行がありました")
 ```
 
-**使用例:**
-ログのフォーマットを設定し、時刻やログレベルを含めた詳細なログを記録できます。
+```text
+2026-12-31 10:45:16,828 INFO __main__: 処理を始めます
+2026-12-31 10:45:16,828 WARNING __main__: 空の行がありました
+```
 
----
+`basicConfig()` は、プログラムの始まりで1回だけ呼びます。ほかのファイルでは `logging.getLogger(__name__)` だけを書きます。どのファイルの記録か、名前で分かります。
 
-### (3) ファイルにログを保存
+## エラーを詳しく残す
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+`except` の中では `logger.exception()` を使います。どの行で失敗したかも残ります。
 
 ```python
-import logging
+def divide(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError:
+        logger.exception("計算できませんでした a=%s b=%s", a, b)
+        return None
 
-logging.basicConfig(
-    filename='app.log',
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    level=logging.WARNING
-)
-logging.warning("これは警告ログです。")
+
+divide(10, 0)
 ```
 
-**使用例:**
-ログをファイルに保存し、後から分析できるようにします。
-
----
-
-### (4) 例外情報をログに記録
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-
-try:
-    1 / 0
-except ZeroDivisionError:
-    logging.exception("ゼロ除算エラーが発生しました！")
+```text
+2026-12-31 10:45:16,828 ERROR __main__: 計算できませんでした a=10 b=0
+Traceback (most recent call last):
+  ...
+ZeroDivisionError: division by zero
 ```
 
-**使用例:**
-例外発生時にスタックトレースを含めたログを記録できます。
+値は `%s` を使って渡します。そのレベルの記録を出さないときは、文字を作る仕事も省けます。
 
----
+## 画面とファイルの両方に残す
 
-### (5) ロガーの作成と使用（`getLogger`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-
-logger = logging.getLogger("my_logger")
-logger.setLevel(logging.DEBUG)
-
-handler = logging.StreamHandler()
-formatter = logging.Formatter('%(name)s - %(levelname)s - %(message)s')
-handler.setFormatter(formatter)
-logger.addHandler(handler)
-
-logger.debug("デバッグメッセージ")
-```
-
-**使用例:**
-カスタムロガーを作成し、モジュールごとにログの管理を分けることができます。
-
----
-
-### (6) 異なるレベルのログを記録
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-
-logging.basicConfig(level=logging.DEBUG)
-logging.debug("デバッグメッセージ")
-logging.info("情報メッセージ")
-logging.warning("警告メッセージ")
-logging.error("エラーメッセージ")
-logging.critical("重大なエラーメッセージ")
-```
-
-**使用例:**
-異なるログレベルを適切に活用して、システムの状態を記録する。
-
----
-
-### (7) ログの回転保存（`RotatingFileHandler`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+画面には `INFO` から、ファイルには `DEBUG` から残す例です。ファイルが約1MBになったら新しくし、古いものを3つまで残します。
 
 ```python
 import logging
 from logging.handlers import RotatingFileHandler
 
-handler = RotatingFileHandler("app.log", maxBytes=1000, backupCount=3)
-logger = logging.getLogger("my_logger")
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)
 
-for i in range(100):
-    logger.info(f"ログメッセージ {i}")
+def make_logger():
+    logger = logging.getLogger("shop")
+    if logger.handlers:
+        return logger
+
+    logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    form = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+
+    screen = logging.StreamHandler()
+    screen.setLevel(logging.INFO)
+    screen.setFormatter(form)
+
+    file = RotatingFileHandler(
+        "app.log", maxBytes=1_000_000, backupCount=3, encoding="utf-8"
+    )
+    file.setLevel(logging.DEBUG)
+    file.setFormatter(form)
+
+    logger.addHandler(screen)
+    logger.addHandler(file)
+    return logger
+
+
+log = make_logger()
+log.debug("ファイルだけに残ります")
+log.info("画面とファイルに残ります")
 ```
 
-**使用例:**
-ログファイルのサイズが一定を超えたら、自動的に新しいファイルを作成する。
+画面には1行だけ出ます。`app.log` には2行とも残ります。
 
----
-
-### (8) 日時でログを分割（`TimedRotatingFileHandler`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-from logging.handlers import TimedRotatingFileHandler
-
-handler = TimedRotatingFileHandler("timed_app.log", when="midnight", interval=1, backupCount=7)
-logger = logging.getLogger("timed_logger")
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)
-
-logger.info("このログは日付ごとに新しいファイルに保存されます。")
+```text
+2026-12-31 10:45:16,832 DEBUG ファイルだけに残ります
+2026-12-31 10:45:16,832 INFO 画面とファイルに残ります
 ```
 
-**使用例:**
-ログを日次や週次などで自動的にローテーションする。
+日ごとに分けたいときは、`TimedRotatingFileHandler` を使います。
 
----
+## JSONで残す
 
-### (9) JSON 形式でログを出力
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+ログを集めるサービスでは、JSONにすると探しやすくなります。
 
 ```python
-import logging
 import json
+import logging
 
-class JSONFormatter(logging.Formatter):
+
+class JsonFormatter(logging.Formatter):
     def format(self, record):
-        log_record = {
+        data = {
             "time": self.formatTime(record),
             "level": record.levelname,
-            "message": record.getMessage()
+            "message": record.getMessage(),
         }
-        return json.dumps(log_record)
+        if record.exc_info:
+            data["error"] = self.formatException(record.exc_info)
+        return json.dumps(data, ensure_ascii=False)
 
-logger = logging.getLogger("json_logger")
+
 handler = logging.StreamHandler()
-handler.setFormatter(JSONFormatter())
-logger.addHandler(handler)
-logger.setLevel(logging.INFO)
+handler.setFormatter(JsonFormatter())
+json_log = logging.getLogger("json")
+json_log.setLevel(logging.INFO)
+json_log.propagate = False
+json_log.addHandler(handler)
 
-logger.info("JSON 形式のログメッセージ")
+json_log.info("注文を受けました id=%s", 15)
 ```
 
-**使用例:**
-ログを JSON 形式で出力し、構造化ログとして管理する。
-
----
-
-### (10) メールでエラーログを送信（`SMTPHandler`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import logging
-from logging.handlers import SMTPHandler
-
-mail_handler = SMTPHandler(
-    mailhost=("smtp.example.com", 587),
-    fromaddr="noreply@example.com",
-    toaddrs=["admin@example.com"],
-    subject="アプリケーションエラー",
-    credentials=("user", "password"),
-    secure=()
-)
-
-logger = logging.getLogger("email_logger")
-logger.addHandler(mail_handler)
-logger.setLevel(logging.ERROR)
-
-logger.error("重大なエラーが発生しました！")
+```text
+{"time": "2026-12-31 10:45:16,833", "level": "INFO", "message": "注文を受けました id=15"}
 ```
 
-**使用例:**
-エラー発生時に管理者へ自動でメール通知を送る。
+## よくある失敗
 
----
+### 同じ記録が2回出る
 
-## 3. `logging` の主な機能
+ハンドラーを2回足したか、親のロガーにも送られています。上の例では、次の2つで防いでいます。
 
-| 機能                 | 説明 |
-|------------------|------|
-| `basicConfig`      | ログの基本設定を行う |
-| `getLogger`        | カスタムロガーを作成する |
-| `StreamHandler`    | コンソールにログを出力する |
-| `FileHandler`      | ファイルにログを保存する |
-| `Formatter`        | ログのフォーマットを設定する |
+- `if logger.handlers:` で、もう設定したか確かめる
+- `propagate = False` で、親に送らない
 
----
+### basicConfigを書いても変わらない
+
+先にほかの場所で設定されていると、2回目は何もしません。プログラムの始まりに移しましょう。
+
+### 秘密の情報を残してしまう
+
+パスワード、APIキー、カード番号、メールアドレスはログに書かないでください。ログは多くの人が見たり、別の場所に送られたりします。
+
+## よくある質問
+
+### logging.info()とlogger.info()はどちらを使いますか？
+
+小さな1つのファイルなら、どちらでも動きます。ファイルが増えるなら、`logger = logging.getLogger(__name__)` を使いましょう。
+
+### 複数のプロセスから同じファイルに書けますか？
+
+標準のファイル用ハンドラーでは、安全ではありません。`QueueHandler` で1つのプロセスに集めるか、画面に出してほかの仕組みで集めます。スレッドだけなら安全に使えます。
+
+### ライブラリを作るときはどうしますか？
+
+ライブラリの中で `basicConfig()` を呼ばないでください。どこに残すかは、使う人が決めます。
 
 ## まとめ
-Python の `logging` ライブラリを活用すると、アプリケーションのログ管理を柔軟に行うことができます。デバッグ、エラーハンドリング、ファイル保存など、さまざまな用途で活用できるので、ぜひ `logging` を使いこなしましょう！ 🚀
+
+- `getLogger(__name__)` で、ファイルごとに名前を付ける
+- 失敗は `logger.exception()` で残す
+- 長く動くプログラムでは、ファイルの大きさを決める
+- 秘密の情報は書かない
+
+## 参考にした資料
+
+- [Python公式：logging](https://docs.python.org/ja/3/library/logging.html)
+- [Python公式：ログ出力の入門](https://docs.python.org/ja/3/howto/logging.html)
+- [Python公式：ログ出力の例](https://docs.python.org/ja/3/howto/logging-cookbook.html)
+- [Python公式：ログのハンドラー](https://docs.python.org/ja/3/library/logging.handlers.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

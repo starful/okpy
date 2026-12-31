@@ -1,6 +1,6 @@
 ---
 category: python
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250310160357.png
+cover: /static/images/covers/python-functools.png
 date: 2025-03-10
 hatena_path: /entry/2025/03/10/160422
 slug: python-functools-ライブラリの活用方法
@@ -11,268 +11,245 @@ seo_title: Python functools完全ガイド：lru_cache・partial・wrapsで関�
 seo_description: Python標準ライブラリfunctoolsで関数の高速化と最適化。lru_cacheでキャッシング、partialで部分適用、wrapsでデコレータ。実装例付き。
 ---
 
+functoolsは、**関数をもっと便利に使う**ためのPythonの標準ライブラリです。インストールはいりません。
 
+まず覚えるとよいのは、結果を覚える `lru_cache`、引数を決めておく `partial`、デコレーターを正しく作る `wraps` の3つです。
 
+## よく使う機能
 
-# Python functools ライブラリの活用方法
+| やりたいこと | 機能 |
+| :--- | :--- |
+| 同じ計算を2回しない | `lru_cache` |
+| 引数を先に決めておく | `partial` |
+| デコレーターで関数の名前を守る | `wraps` |
+| クラスの重い計算を1回にする | `cached_property` |
+| 型によって動きを変える | `singledispatch` |
+| 全部の値を1つにまとめる | `reduce` |
 
-# Python `functools` ライブラリ完全ガイド
+## lru_cache：計算の結果を覚える
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250310160357.png)
-
-Python 標準ライブラリの `functools` は、関数プログラミングをより効果的に行うためのツールを提供します。本記事では、`functools` の主要な機能とその活用方法について詳しく解説します。
-
-## 1. `functools` ライブラリの概要
-
-- `functools` は、関数を操作・最適化するためのツールを提供します。
-- 高階関数（関数を引数や戻り値として扱う関数）を簡単に扱うことができます。
-- キャッシュ、部分適用、比較関数、デコレーターの作成などに役立ちます。
-
-### **インストール方法**
-`functools` は Python の標準ライブラリなので、追加のインストールは不要です。
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+同じ引数で呼ばれたら、前の結果を返します。
 
 ```python
-import functools
+from functools import lru_cache
+
+
+@lru_cache(maxsize=128)
+def fibonacci(n):
+    if n < 2:
+        return n
+    return fibonacci(n - 1) + fibonacci(n - 2)
+
+
+print(fibonacci(50))
+print(fibonacci.cache_info())
 ```
 
----
+```text
+12586269025
+CacheInfo(hits=48, misses=51, maxsize=128, currsize=51)
+```
 
-## 2. 主な機能と使用例
+`misses=51` は、実際に計算した回数です。`hits=48` は、覚えていた結果を使った回数です。
 
-### (1) 関数の結果をキャッシュ（`lru_cache`）
+`maxsize=128` は、最近使った128個まで覚えるという意味です。`maxsize=None` にすると、いくつでも覚えます。引数の種類が多いと、メモリが増え続けるので注意しましょう。
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+覚えた結果を消すには、次のようにします。
 
 ```python
-import functools
+fibonacci.cache_clear()
+print(fibonacci.cache_info())
+```
+
+### 使ってはいけない場面
+
+- 今の時刻や在庫など、**毎回変わる値**を返す関数
+- メールを送る、ファイルに書くなど、**毎回動いてほしい**関数
+- リストや辞書を引数にする関数
+
+リストを渡すと、次のエラーになります。
+
+```text
+unhashable type: 'list'
+```
+
+リストの代わりに、タプルを渡せば使えます。
+
+### 返したリストを変えない
+
+```python
+@lru_cache
+def make_list():
+    return [1, 2]
+
+
+first = make_list()
+first.append(3)
+print(make_list())
+```
+
+```text
+[1, 2, 3]
+```
+
+覚えていたリストそのものが変わってしまいました。変えられたくない値は、タプルで返すと安全です。
+
+## partial：引数を先に決める
+
+```python
+from functools import partial
+
+
+def add_tax(price, rate):
+    return round(price * (1 + rate))
+
+
+food_price = partial(add_tax, rate=0.08)
+item_price = partial(add_tax, rate=0.10)
+
+print(food_price(1000), item_price(1000))
+```
+
+```text
+1080 1100
+```
+
+税率を先に決めて、新しい関数を2つ作りました。同じ引数を何度も書かずにすみます。お金の計算では、端数の決まりも確かめてください。
+
+## wraps：デコレーターを正しく作る
+
+関数にかかった時間を測るデコレーターです。
+
+```python
 import time
+from functools import wraps
 
-@functools.lru_cache(maxsize=3)
-def slow_function(n):
-    time.sleep(2)  # 処理を遅らせる
-    return n * n
 
-print(slow_function(2))  # 計算に2秒かかる
-print(slow_function(2))  # キャッシュされて即座に返される
-```
-
-**使用例:**
-頻繁に呼び出される計算処理をキャッシュして高速化できます。
-
----
-
-### (2) 関数の引数を固定する（`partial`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import functools
-
-def power(base, exponent):
-    return base ** exponent
-
-square = functools.partial(power, exponent=2)
-print(square(3))  # 9
-```
-
-**使用例:**
-特定の引数を固定した関数を作成し、コードの再利用性を向上させます。
-
----
-
-### (3) 関数のメタデータを保持（`wraps`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import functools
-
-def my_decorator(func):
-    @functools.wraps(func)
+def measure(func):
+    @wraps(func)
     def wrapper(*args, **kwargs):
-        print("実行前")
-        result = func(*args, **kwargs)
-        print("実行後")
-        return result
+        start = time.perf_counter()
+        try:
+            return func(*args, **kwargs)
+        finally:
+            seconds = time.perf_counter() - start
+            print(f"{func.__name__}: {seconds:.2f}秒")
     return wrapper
 
-@my_decorator
-def say_hello():
-    "この関数は挨拶をする"
-    print("Hello!")
 
-print(say_hello.__name__)  # 'say_hello' （デコレーターを使用しても関数名が保持される）
+@measure
+def work():
+    """0.1秒かかる仕事"""
+    time.sleep(0.1)
+
+
+work()
+print(work.__name__, "/", work.__doc__)
 ```
 
-**使用例:**
-デコレーターを適用した関数のメタデータを保持し、デバッグを容易にします。
+```text
+work: 0.11秒
+work / 0.1秒かかる仕事
+```
 
----
+`@wraps(func)` がないと、`work.__name__` が `wrapper` になります。エラーを調べるときに困るので、デコレーターには必ず付けましょう。
 
-### (4) 関数を連続適用（`reduce`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## cached_property：重い計算を1回にする
 
 ```python
-import functools
-import operator
+from functools import cached_property
 
-numbers = [1, 2, 3, 4]
-result = functools.reduce(operator.mul, numbers)
-print(result)  # 24（1 * 2 * 3 * 4）
+
+class Report:
+    def __init__(self, sales):
+        self.sales = sales
+
+    @cached_property
+    def total(self):
+        print("計算しました")
+        return sum(self.sales)
+
+
+report = Report([100, 200, 300])
+print(report.total)
+print(report.total)
 ```
 
-**使用例:**
-リストの全要素に対して累積計算を行う際に便利です。
+```text
+計算しました
+600
+600
+```
 
----
+2回目は計算していません。元の `sales` を後から変えても、`total` は**古いまま**です。変えたら `del report.total` で消します。
 
-### (5) 比較可能なクラスを作成（`total_ordering`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## singledispatch：型によって動きを変える
 
 ```python
-import functools
+from functools import singledispatch
 
-@functools.total_ordering
-class Person:
-    def __init__(self, name, age):
-        self.name = name
-        self.age = age
-    
-    def __eq__(self, other):
-        return self.age == other.age
-    
-    def __lt__(self, other):
-        return self.age < other.age
 
-p1 = Person("Alice", 30)
-p2 = Person("Bob", 25)
-print(p1 > p2)  # True
+@singledispatch
+def show(value):
+    return f"その他: {value}"
+
+
+@show.register
+def _(value: int):
+    return f"数: {value:,}"
+
+
+@show.register
+def _(value: list):
+    return f"リスト: {len(value)}個"
+
+
+print(show(12000), show(["a", "b"]), show("こんにちは"), sep="\n")
 ```
 
-**使用例:**
-比較演算子（`<`, `<=`, `>`, `>=`）を簡単に定義できます。
+```text
+数: 12,000
+リスト: 2個
+その他: こんにちは
+```
 
----
+最初の引数の型を見て、使う関数を選びます。`if isinstance(...)` が長くなったときに便利です。
 
-### (6) デコレーターを適用した関数のキャッシュクリア（`cache_clear`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+## reduce：値を1つにまとめる
 
 ```python
-import functools
+from functools import reduce
 
-@functools.lru_cache(maxsize=3)
-def square(n):
-    return n * n
-
-square(2)
-square.cache_clear()  # キャッシュをクリア
+print(reduce(lambda a, b: a * b, [2, 3, 4], 1))
 ```
 
-**使用例:**
-キャッシュをクリアして、新しいデータを強制的に再計算できます。
+`2 × 3 × 4` で24になります。最後の `1` は、始まりの値です。
 
----
+足し算なら `sum()`、掛け算なら `math.prod()` のほうが読みやすいです。`reduce` は、ちょうどよい関数がないときに使いましょう。
 
-### (7) 複数の比較キーを適用（`cmp_to_key`）
+## よくある質問
 
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
+### lru_cacheとcacheは何が違いますか？
 
-```python
-import functools
+`functools.cache` は、`lru_cache(maxsize=None)` と同じです。覚える数に上限がありません。
 
-def compare(x, y):
-    return x - y
+### 覚えた結果は、プログラムを止めても残りますか？
 
-sorted_list = sorted([5, 3, 8, 1], key=functools.cmp_to_key(compare))
-print(sorted_list)  # [1, 3, 5, 8]
-```
+残りません。残したいときは、ファイルやデータベースに保存します。
 
-**使用例:**
-カスタム比較関数をソートに適用できます。
+### メソッドにlru_cacheを付けてもよいですか？
 
----
-
-### (8) デフォルト引数を固定した関数の作成（`partialmethod`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import functools
-
-class Calculator:
-    def power(self, base, exponent):
-        return base ** exponent
-    
-    square = functools.partialmethod(power, exponent=2)
-
-calc = Calculator()
-print(calc.square(4))  # 16
-```
-
-**使用例:**
-クラス内で引数を固定したメソッドを作成できます。
-
----
-
-### (9) 関数の呼び出し回数を制限（`cache`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import functools
-
-@functools.cache
-def factorial(n):
-    return n * factorial(n - 1) if n else 1
-
-print(factorial(5))  # 120
-```
-
-**使用例:**
-再帰関数の計算結果をキャッシュして、高速化できます。
-
----
-
-### (10) クロージャのデータを保持（`update_wrapper`）
-
-<div style="position: relative;"><button onclick="navigator.clipboard.writeText(this.nextElementSibling.innerText)" style="position: absolute; top: 5px; right: 5px; padding: 5px 10px; font-size: 12px; background-color: #007bff; color: white; border: none; cursor: pointer;">コピー</button>
-
-```python
-import functools
-
-def decorator(func):
-    def wrapper(*args, **kwargs):
-        return func(*args, **kwargs)
-    return functools.update_wrapper(wrapper, func)
-
-@decorator
-def say_hello():
-    "挨拶をする関数"
-    print("Hello!")
-
-print(say_hello.__doc__)  # 挨拶をする関数
-```
-
-**使用例:**
-デコレーターが元の関数のメタデータを保持するようにできます。
-
----
-
-## 3. `functools` の便利な機能
-
-| 機能                 | 説明 |
-|------------------|------|
-| `lru_cache`      | 関数の結果をキャッシュして再計算を防ぐ |
-| `partial`        | 引数を固定した関数を作成する |
-| `wraps`          | デコレーターを適用した関数のメタデータを保持する |
-| `reduce`         | 連続して計算を適用し、リストの要素を集約する |
-
----
+動きますが、注意が必要です。結果を覚えている間、そのオブジェクトもメモリに残ります。引数のない計算なら、`cached_property` が使いやすいです。
 
 ## まとめ
-Python の `functools` ライブラリは、関数を効率的に扱うための強力なツールです。キャッシュ、部分適用、デコレーター、累積計算など、さまざまなシナリオで活用できます。ぜひ、あなたのプロジェクトに `functools` を活かしてみてください！ 🚀
+
+- 同じ計算を何度もするなら `lru_cache`
+- 引数を決めた関数を作るなら `partial`
+- デコレーターには `wraps`
+- 毎回変わる値には、結果を覚える機能を使わない
+
+## 参考にした資料
+
+- [Python公式：functools](https://docs.python.org/ja/3/library/functools.html)
+
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。

@@ -4,223 +4,159 @@ cover: https://storage.googleapis.com/ok-project-assets/okpy/20251023174857.png
 date: 2025-11-05
 hatena_path: /entry/2025/11/05/090000_1
 slug: グラフ作成の新時代-ggplotの魅力に迫る
-summary: "こんにちは、皆さん！Pythonの世界へようこそ！\U0001F680 データ分析の楽しさに目覚めたものの、「グラフ作成、なんだか難しそう…」「もっとおしゃれなグラフを描きたいけど、どうすればいいの？」なんて悩んでいませんか？そんな皆さんに、今回はとっておきの強力なツールをご紹介します。その名も「ggplot」！\U0001F389
-  これを使えば、まるで…"
-title: グラフ作成の新時代：ggplotの魅力に迫る
+summary: Pythonの古いggplotライブラリは2016年で更新が止まっています。今はplotnineを使います。日本語のグラフを作るコードを、実際に動かして説明します。
+title: Pythonでggplotを使う方法｜plotnineで日本語のグラフを作る
+description: Pythonでggplot2のようなグラフを作るなら、plotnineを使いましょう。古いggplotとの違い、散布図と棒グラフ、日本語の文字化けを直す方法、グラフを分ける方法を、実際に動かしたコードで解説します。
+seo_description: Pythonでggplot2のようなグラフを作るなら、plotnineを使いましょう。古いggplotとの違い、散布図と棒グラフ、日本語の文字化けを直す方法、グラフを分ける方法を、実際に動かしたコードで解説します。
+seo_title: Pythonでggplotを使う方法｜plotnineで日本語のグラフを作る
 ---
 
-# グラフ作成の新時代：ggplotの魅力に迫る
+PythonでRのggplot2のようなグラフを作るなら、**plotnine**を使いましょう。
 
-# ✨ Python ggplot: 📊 美しいグラフ、まだ手作業で消耗してるって本当ですか？
+`pip install ggplot` で入る古いライブラリは、**2016年9月から更新されていません**。新しく使うのはおすすめしません。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20251023174857.png)
+## ggplotとplotnineの違い
 
-こんにちは、皆さん！Pythonの世界へようこそ！🚀 データ分析の楽しさに目覚めたものの、「グラフ作成、なんだか難しそう…」「もっとおしゃれなグラフを描きたいけど、どうすればいいの？」なんて悩んでいませんか？そんな皆さんに、今回はとっておきの強力なツールをご紹介します。その名も「ggplot」！🎉 これを使えば、まるで芸術作品のような美しいグラフを、驚くほど直感的に作れるようになりますよ。さあ、一緒にggplotの魅力を探ってみましょう！
+| 項目 | ggplot | plotnine |
+| :--- | :--- | :--- |
+| 最後の更新 | 2016年9月 | 2026年11月 |
+| 書き方 | ggplot2に近い | ggplot2に近い |
+| 新しく使う | おすすめしない | おすすめ |
 
----
+どちらも、データ、軸、点や棒などを `+` で足してグラフを作ります。この考え方を「グラフィックスの文法」と呼びます。
 
-📝 **TL;DR (3行要約)**
+## インストール
 
-*   ggplotは、R言語の有名なグラフ作成ライブラリ「ggplot2」のPython版で、**宣言的な文法で美しく複雑なグラフを簡単に作成**できます。
-*   データの特徴を視覚的に表現したい時、特に**探索的データ分析(EDA)やレポート作成**で、一貫性のある高品質なグラフが欲しい場面で大活躍します。
-*   直感的な文法、優れたカスタマイズ性、そして**一貫性のある美しいデザイン**が最大のメリット。データサイエンスの強力な味方になること間違いなしです！
-
----
-
-## 1. 🤔 ggplotとは何か？
-
-ggplotは、Pythonで魅力的で情報量の多い統計グラフィックスを作成するための強力なライブラリです。その名前は、R言語の非常に人気のあるグラフ作成ライブラリ「ggplot2」に由来しており、Rユーザーにはおなじみの「Grammar of Graphics (グラフィックスの文法)」という考え方をPythonに持ち込んでいます。
-
-📊 **グラフィックスの文法って何？**
-
-これを理解すると、ggplotがなぜこれほど強力なのかが分かります。例えるなら、ggplotはレゴブロックのようなものです。🧱
-
-*   **データ (Data):** レゴブロックを組み立てる「材料」となるデータそのもの。
-*   **美的マッピング (Aesthetics - `aes`):** どのデータをグラフのどの要素（x軸、y軸、色、サイズなど）に割り当てるかを決める「設計図」です。例えば、「このデータはX軸に、あのデータはY軸に、このカテゴリーは色にしよう！」と指示するイメージです。
-*   **幾何学的オブジェクト (Geometric Objects - `geom_`):** 実際にグラフとして描画される「レゴブロックの種類」です。点 (`geom_point`)、線 (`geom_line`)、棒 (`geom_bar`)、箱ひげ (`geom_boxplot`)など、様々な形状があります。
-*   **統計変換 (Statistical Transformations - `stat_`):** データをグラフに適した形に「加工する工具」です。例えば、ヒストグラムを作るためにデータをビン分割したり、平滑化曲線を描くためにデータを平均化したりします。
-*   **ファセット (Facets):** データを複数のサブプロットに分割して表示する「レゴブロックの仕切り」です。複数のグループを比較したい時に便利です。
-*   **座標系 (Coordinate Systems):** グラフの「土台」となる座標の種類です。デカルト座標（通常のXY軸）だけでなく、極座標などもあります。
-
-ggplotは、これらの要素を段階的に積み重ねることで、非常に柔軟かつ表現力豊かなグラフを作成します。まるでプログラマーがコードを書くように、グラフの構造を「宣言的」に記述していくイメージです。これにより、一貫性があり、理解しやすく、そして何よりも美しいグラフを誰でも簡単に作成できるのです。
-
----
-
-## 2. 🚀 いつ使用しますか？ (主要な使用事例)
-
-ggplotは、特に以下のような状況でその真価を発揮します。
-
-1.  **探索的データ分析 (EDA) 🕵️‍♀️:**
-    新しいデータセットを扱う際、まず最初に行うのがデータの「探索」です。各変数の分布を見たり、変数間の関係性を調べたりすることで、データの特性やパターンを理解します。ggplotを使えば、ヒストグラム、散布図、箱ひげ図などを素早く作成し、データの奥深くに隠された洞察を引き出すことができます。例えば、顧客データで年齢と購入金額の関係を散布図で見てみたり、製品ごとの売上推移を折れ線グラフで比較したりする際に非常に役立ちます。
-
-2.  **レポート作成とプレゼンテーション 📈:**
-    分析結果を他の人に伝える際、視覚的な表現は非常に重要です。ggplotで作成されたグラフは、デフォルトでもプロフェッショナルで美しいデザインをしており、見る人に明確なメッセージを伝えることができます。色やラベル、タイトルなどを細かくカスタマイズできるため、企業レポート、学術論文、技術ブログの記事など、あらゆる種類のプレゼンテーションで説得力のあるビジュアルを提供できます。
-
-3.  **データ品質のチェックと異常値の特定 🧐:**
-    データに異常値（外れ値）がないか、あるいはデータが正しく入力されているかをチェックする際にもグラフは有効です。例えば、箱ひげ図を作成してデータ分布の範囲外にある点を見つけたり、時系列データで予期せぬスパイクがないか折れ線グラフで確認したりすることができます。視覚的にデータ全体を俯瞰することで、数値だけでは見落としがちな問題点に気づくことができます。
-
-これらの例からわかるように、ggplotは単にグラフを描くだけでなく、**データから意味を抽出し、それを効果的に伝えるための強力なコミュニケーションツール**として機能します。
-
----
-
-## 3. 💻 インストール方法
-
-ggplotは、Pythonのパッケージ管理ツールである`pip`を使って簡単にインストールできます。ターミナルまたはコマンドプロンプトを開いて、以下のコマンドを実行してください。
-
-```bash
-pip install ggplot
+```sh
+pip install plotnine
 ```
 
-これで、あなたのPython環境にggplotが導入されました！すぐに使い始めることができますよ。✨
+pandasやmatplotlibも一緒に入ります。
 
----
+## 散布図を作る
 
-## 4. 🛠️ 実際の動作サンプルコード
-
-それでは、実際にggplotを使って簡単なグラフを作成してみましょう！ここでは、架空のデータを使って、性別ごとの平均身長を棒グラフで比較する例を示します。
+気温とアイスの売上の例です。数字は練習用に作ったものです。
 
 ```python
 import pandas as pd
-from ggplot import *
+from plotnine import ggplot, aes, geom_point, labs, theme_minimal
 
-# データの準備
-data = {
-    'Gender': ['Male', 'Female', 'Male', 'Female', 'Male', 'Female', 'Male', 'Female'],
-    'Height_cm': [175, 162, 180, 165, 170, 158, 182, 160],
-    'Weight_kg': [70, 55, 78, 60, 65, 50, 80, 58]
-}
-df = pd.DataFrame(data)
+data = pd.DataFrame({
+    "気温": [22, 25, 28, 30, 33, 35],
+    "売上": [120, 150, 210, 260, 330, 360],
+    "店": ["駅前", "公園", "駅前", "公園", "駅前", "公園"],
+})
 
-# 性別ごとの平均身長を計算
-mean_height = df.groupby('Gender')['Height_cm'].mean().reset_index()
-
-# ggplotを使って棒グラフを作成
-plot = ggplot(mean_height, aes(x='Gender', y='Height_cm', fill='Gender')) + \
-       geom_bar(stat='identity') + \
-       labs(title='Gender-wise Average Height', x='Gender', y='Average Height (cm)') + \
-       theme_bw() # 白黒テーマを適用して見やすくする
-
-print(plot) # グラフを表示（Jupyter Notebookなどでは自動的に表示されます）
-
-# また、別の例として散布図も作ってみましょう！
-# 身長と体重の関係
-scatter_plot = ggplot(df, aes(x='Height_cm', y='Weight_kg', color='Gender')) + \
-               geom_point(size=5) + \
-               labs(title='Height vs Weight by Gender', x='Height (cm)', y='Weight (kg)') + \
-               theme_minimal() # ミニマルなテーマを適用
-
-print(scatter_plot) # 散布図を表示
+plot = (
+    ggplot(data, aes(x="気温", y="売上", color="店"))
+    + geom_point(size=4)
+    + labs(title="気温とアイスの売上", x="気温（℃）", y="売上（個）")
+    + theme_minimal()
+)
+plot.save("point.png", width=7, height=4, dpi=150)
 ```
 
----
+コードは、次の順に読めます。
 
-## 5. 🔍 コード詳細説明
+- **`ggplot(data, aes(...))`**：使うデータと、横、縦、色に使う列を決める
+- **`geom_point()`**：点で表す
+- **`labs()`**：タイトルと軸の名前を付ける
+- **`theme_minimal()`**：見た目をすっきりさせる
 
-上記のサンプルコードを、一つずつ丁寧に解説していきます。初心者の方でも安心して理解できるように、各行の役割をじっくり見ていきましょう！
+## 日本語が四角になるとき
+
+上のコードをそのまま動かすと、このMacでは日本語が四角になりました。日本語の文字を持つフォントを選ぶと直ります。
 
 ```python
-import pandas as pd
-from ggplot import *
+from plotnine import element_text, theme
+
+plot = plot + theme(text=element_text(family="Hiragino Sans"))
+plot.save("point_ja.png", width=7, height=4, dpi=150)
 ```
-*   `import pandas as pd`: データの操作や分析に欠かせないPythonの強力なライブラリ「Pandas」をインポートしています。`pd`という短縮名で呼び出すのが一般的です。
-*   `from ggplot import *`: `ggplot`ライブラリから全ての機能（`ggplot`関数や`geom_`関数など）をインポートしています。これにより、コード内で`ggplot.ggplot`ではなく直接`ggplot`と書けるようになります。
+
+![気温とアイスの売上の散布図。気温が高いほど売上が多い](/static/images/covers/python-plotnine-example.png)
+
+フォントの名前は、パソコンによって違います。
+
+| 環境 | フォントの例 |
+| :--- | :--- |
+| Mac | `Hiragino Sans` |
+| Windows | `Yu Gothic`、`Meiryo` |
+| Linux | `Noto Sans CJK JP`（入れる必要がある場合あり） |
+
+## 棒グラフを作る
+
+店ごとに売上を足してから、棒にします。
 
 ```python
-# データの準備
-data = {
-    'Gender': ['Male', 'Female', 'Male', 'Female', 'Male', 'Female', 'Male', 'Female'],
-    'Height_cm': [175, 162, 180, 165, 170, 158, 182, 160],
-    'Weight_kg': [70, 55, 78, 60, 65, 50, 80, 58]
-}
-df = pd.DataFrame(data)
+from plotnine import geom_col
+
+total = data.groupby("店", as_index=False)["売上"].sum()
+
+bar = (
+    ggplot(total, aes(x="店", y="売上", fill="店"))
+    + geom_col(show_legend=False)
+    + theme_minimal()
+    + theme(text=element_text(family="Hiragino Sans"))
+)
+bar.save("bar.png", width=6, height=4, dpi=150)
+print(total)
 ```
-*   ここでは、グラフ化するための架空のデータを作成しています。Pythonの辞書（`data`）を使って、`Gender`（性別）、`Height_cm`（身長）、`Weight_kg`（体重）という3つの列を持つデータを用意しました。
-*   `df = pd.DataFrame(data)`: この辞書をPandasの`DataFrame`という表形式のデータ構造に変換しています。データ分析では、このDataFrame形式が最もよく使われます。
+
+```text
+    店   売上
+0  公園  770
+1  駅前  660
+```
+
+`geom_col()` は、表にある数字をそのまま棒の高さにします。`geom_bar()` は、行の数を数えて棒にします。間違えやすいので注意しましょう。
+
+## グラフを店ごとに分ける
+
+`facet_wrap()` を足すと、同じ形のグラフを横に並べられます。
 
 ```python
-# 性別ごとの平均身長を計算
-mean_height = df.groupby('Gender')['Height_cm'].mean().reset_index()
+from plotnine import facet_wrap, geom_smooth
+
+split = plot + geom_smooth(method="lm", se=False) + facet_wrap("店")
+split.save("split.png", width=8, height=4, dpi=150)
 ```
-*   `df.groupby('Gender')`: DataFrameを`Gender`列の値（'Male'と'Female'）でグループ分けしています。
-*   `['Height_cm'].mean()`: 各グループ（性別ごと）に対して、`Height_cm`列の平均値を計算しています。
-*   `.reset_index()`: `groupby()`の結果は`Gender`がインデックスになるため、これを通常の列に戻して新しいDataFrameとして扱えるようにします。これにより、`Gender`と`Height_cm`の2つの列を持つDataFrameが作成され、グラフ化しやすくなります。
 
-```python
-# ggplotを使って棒グラフを作成
-plot = ggplot(mean_height, aes(x='Gender', y='Height_cm', fill='Gender')) + \
-       geom_bar(stat='identity') + \
-       labs(title='Gender-wise Average Height', x='Gender', y='Average Height (cm)') + \
-       theme_bw()
-```
-*   `ggplot(mean_height, aes(x='Gender', y='Height_cm', fill='Gender'))`: これがggplotグラフの「土台」を作る部分です。
-    *   `ggplot()`の最初の引数`mean_height`は、使用するデータフレームを指定しています。
-    *   `aes(x='Gender', y='Height_cm', fill='Gender')`は、「美的マッピング」を指定しています。
-        *   `x='Gender'`: X軸には`Gender`列のデータを割り当てます。
-        *   `y='Height_cm'`: Y軸には`Height_cm`列のデータを割り当てます。
-        *   `fill='Gender'`: 棒グラフの塗りつぶし色を`Gender`列の値に基づいて変えるように指示しています。これにより、男性と女性で異なる色の棒が描かれます。
-*   `+ geom_bar(stat='identity')`: これはグラフに「幾何学的オブジェクト」を追加する部分です。
-    *   `geom_bar()`は棒グラフを描画するための関数です。
-    *   `stat='identity'`は、Y軸に指定した値（ここでは`Height_cm`）をそのまま棒の高さとして使用することを意味します。もし`stat`を指定しないと、デフォルトではデータの個数を数えて棒の高さにしてしまいます。
-*   `+ labs(title='Gender-wise Average Height', x='Gender', y='Average Height (cm)')`: グラフのタイトルや軸のラベルを設定します。
-    *   `title`: グラフ全体のタイトルです。
-    *   `x`: X軸のラベルです。
-    *   `y`: Y軸のラベルです。
-*   `+ theme_bw()`: グラフの見た目をカスタマイズする「テーマ」を適用しています。`theme_bw()`は、白黒基調のシンプルでプロフェッショナルなテーマです。他にも`theme_minimal()`, `theme_gray()`など様々なテーマがあります。
-*   `plot = ...`: これで作成されたグラフオブジェクトを`plot`という変数に格納しています。
-*   `print(plot)`: グラフオブジェクトを表示します。Jupyter NotebookやGoogle Colabのような対話型環境では、`print()`なしでも最後の行にグラフオブジェクトがあれば自動的に表示されます。
+`geom_smooth(method="lm")` は、点の近くを通る直線を引きます。この例は点が少ないので、線だけで結論を出さないでください。
 
-```python
-# また、別の例として散布図も作ってみましょう！
-# 身長と体重の関係
-scatter_plot = ggplot(df, aes(x='Height_cm', y='Weight_kg', color='Gender')) + \
-               geom_point(size=5) + \
-               labs(title='Height vs Weight by Gender', x='Height (cm)', y='Weight (kg)') + \
-               theme_minimal()
+## 古いggplotから移すとき
 
-print(scatter_plot)
-```
-*   この部分は、元の`df`データを使って身長と体重の散布図を作成する例です。
-*   `ggplot(df, aes(x='Height_cm', y='Weight_kg', color='Gender'))`:
-    *   `aes(x='Height_cm', y='Weight_kg', color='Gender')`: X軸に`Height_cm`、Y軸に`Weight_kg`を割り当て、点の`color`（色）を`Gender`列の値で区別するように指示しています。
-*   `+ geom_point(size=5)`: 散布図は点（ポイント）で描かれるため、`geom_point()`を使用します。
-    *   `size=5`: 各点のサイズを少し大きくして見やすくしています。
-*   `+ labs(...)`: 同様にタイトルと軸ラベルを設定します。
-*   `+ theme_minimal()`: こちらはよりシンプルな`minimal`テーマを適用しています。
+- `from ggplot import *` を `from plotnine import ...` に変える
+- グラフを保存する命令を `plot.save()` にする
+- 使っていた機能が同じ名前であるか、公式の一覧で確かめる
+- 前のグラフと見比べる
 
-このように、ggplotは「どのデータを、どの軸に、どんな形で、どんな色で表示するか」を宣言的に記述していくことで、複雑なグラフも分かりやすく、そして美しく作成できるのです。それぞれの要素を`+`でつなげていくのが特徴で、まるで文章を書くようにグラフを構築できます。
+すべてのコードが、そのまま動くわけではありません。グラフを1つずつ移すと安全です。
 
----
+## よくある質問
 
-⚠️ **注意点または꿀팁 (ちょっとしたヒント)**
+### matplotlibとどちらを選びますか？
 
-1.  **データフレームの形に注意！ 🧐**
-    ggplotは、Pandas DataFrame形式のデータを扱うことに最適化されています。特に、**「tidy data（整然データ）」**という形式になっていると、ggplotの力を最大限に引き出せます。tidy dataとは、「各変数が列になり、各観測値が行になり、各観測単位がテーブルになる」という原則に従ったデータのことです。もしデータがこの形になっていない場合は、`pivot_table`や`melt`などのPandas関数を使って整形してからggplotに渡すと、ずっと扱いやすくなりますよ。
+グループごとの色分けや、同じ形のグラフを並べるなら、plotnineが短く書けます。細かい場所まで自由に動かしたいなら、[matplotlib](/blog/matplotlib-2)が向いています。
 
-2.  **Rのggplot2ドキュメントも参考に！ 💡**
-    Pythonのggplotライブラリは、R言語のオリジナルであるggplot2のコンセプトと多くの関数を継承しています。そのため、Python版のドキュメントが物足りなく感じた場合や、より高度なカスタマイズ方法を探している場合は、**Rのggplot2の公式ドキュメントや豊富なチュートリアル**を参考にすると良いでしょう。文法は少し異なりますが、基本的な考え方や関数名（`geom_bar`, `labs`, `theme`など）は非常に似ているため、きっと役立つ情報が見つかるはずです！「ggplot2 cheatsheet」で検索すると、便利な早見表も出てきますよ。
+### マウスで動かせるグラフは作れますか？
 
----
+plotnineのグラフは画像です。動かせるグラフには、[Plotly](/blog/python-plotly-visualizing-complex-data-with-ease)を使います。
 
-🔗 **一緒に見ると良いライブラリ**
+### Rを知らなくても使えますか？
 
-*   **Matplotlib / Seaborn**: Pythonでグラフを描くための最も基本的なライブラリが**Matplotlib**です。ggplotはMatplotlibの上に構築されており、より高レベルな抽象化を提供しています。また、**Seaborn**はMatplotlibをベースに、統計グラフをより簡単に、そして美しく描くために開発されたライブラリです。ggplotと同様に、美しいデフォルトスタイルと豊富な統計プロットを提供しており、データ分析の現場ではSeabornとggplotの両方がよく使われます。データの種類や表現したい内容によって、使い分けるのも良いでしょう。Seabornは特に統計モデルの結果や複数の変数の関係性を視覚化するのに長けています。
+使えます。最初は `aes()` と `geom_point()`、`geom_col()` の3つを覚えれば十分です。
 
----
+## まとめ
 
-## 6. 🎉 まとめ
+- 古い `ggplot` ではなく `plotnine` を入れる
+- データ、軸、形を `+` で足す
+- 日本語が四角になったら、フォントを指定する
 
-皆さん、今日はPythonの強力なグラフ作成ライブラリ「ggplot」について学びました。🚀 グラフの「文法」という考え方に基づき、データ、美的マッピング、幾何学的オブジェクトなどを積み重ねることで、誰でもプロフェッショナルで美しいグラフを作成できることがお分かりいただけたでしょうか？
+## 参考にした資料
 
-データ分析において、グラフは単なる飾りではありません。データの裏に隠されたストーリーを語り、複雑な情報を一目で理解させるための、最も強力なツールの1つです。ggplotを使えば、皆さんのデータに命を吹き込み、より魅力的なインサイトを発信できるようになるはずです。
+- [plotnine公式ガイド](https://plotnine.org/guide/)
+- [plotnineの機能一覧](https://plotnine.org/reference/)
+- [古いggplotの公開ページ（PyPI）](https://pypi.org/project/ggplot/)
 
-### 🌟 挑戦課題！
-
-今日学んだサンプルコードを、ぜひ自分の手で動かしてみてください。そして、ちょっとした変更を加えてみましょう！
-
-*   `Height_cm`と`Weight_kg`の散布図で、`color='Gender'`の代わりに`size='Weight_kg'`として、体重によって点の大きさが変わるようにしてみましょう。
-*   新しいデータ（例えば、年齢と収入など）を作成し、別の種類のグラフ（ヒストグラムや箱ひげ図）を描いてみてください。
-*   `theme_bw()`以外のテーマ（例: `theme_dark()`, `theme_minimal()`, `theme_gray()`など）を試して、見た目の違いを比較してみましょう。
-
-これらの小さな挑戦が、皆さんのデータ分析スキルを大きく成長させる一歩となるでしょう。焦らず、楽しみながら学習を続けていきましょうね！Pythonとggplotで、あなたのデータ分析ライフがもっと豊かになることを願っています！🥳
-
----
+※内容は2026年12月に確認しました。コードはPython 3.14で実際に動かしました。
