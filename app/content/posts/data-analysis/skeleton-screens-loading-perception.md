@@ -4,36 +4,108 @@ title: Do skeleton screens significantly improve user satisfaction with perceive
 date: '2026-07-08'
 category: data-analysis
 slug: skeleton-screens-loading-perception
-summary: Replacing traditional loading spinners with content skeleton screens can
-  increase user satisfaction with perceived loading times by 15% to 28%.
+summary: Skeleton screens can make a wait feel easier, but studies disagree and they do not speed up the page. See when to use one, how to build it, and how to test it.
 lang: en
 source: statfacts
-cover: https://storage.googleapis.com/ok-project-assets/okpy/skeleton-screens-loading-perception.jpg
+cover: /static/images/covers/skeleton-screens.png
 ---
 
-## Effect snapshot
+Skeleton screens are the gray boxes you see while a page loads. They can make a wait **feel** easier, but the evidence is mixed, and **they do not make the page load faster**.
 
-| | |
-|--|--|
-| Intervention | Replacing standard circular loading spinners with content skeleton screen placeholders during page loads |
-| Outcome | Perceived wait time user satisfaction score |
-| Effect | 15–28 percent relative increase |
-| Confidence | `study` |
-| Context | Users interacting with digital interfaces (websites, mobile applications) during content loading sequences. |
+Earlier versions of this page and a related page gave a 15% to 28% rise in satisfaction and a 10% to 20% drop in bounce rate. When we checked the sources in December 2026, we could not trace those numbers to any study, so we removed them.
 
-### Sources
+## The short answer
 
-- [Google](https://developers.google.com/speed/docs/insights/Optimize-User-Experience)
-- [Nielsen Norman Group](https://www.nngroup.com/articles/ui-responsiveness/)
+- **Use a skeleton** when a whole page or a large area takes a few seconds, and you know its layout.
+- **Use a spinner** when one small part is loading.
+- **Use a progress bar** when the wait is 10 seconds or more.
+- **Show nothing special** when the wait is under 1 second.
+- Make the page faster first. A skeleton only covers the wait that is left.
 
-## What changes
-This insight examines the impact of substituting conventional circular loading spinners with content skeleton screen placeholders during periods of page or application content loading. A skeleton screen is an empty, wireframe-like version of a page into which information is gradually loaded. Instead of displaying a blank screen or an abstract, indeterminate spinner, it mimics the layout of the interface, displaying shapes and lines where text and images will eventually appear. This provides a visual structure that gives users a sense of what the page will look like once fully loaded. The core intervention analyzed is this fundamental switch from a generic, abstract loading indicator to a more structured, content-aware placeholder. The primary outcome measured is the user satisfaction score regarding perceived wait time, reflecting how users subjectively experience the duration of content loading, rather than the objective technical loading speed.
+## What research says
 
-## When this tends to work
-Skeleton screens are particularly effective in scenarios where content is loading asynchronously or in stages, especially on interfaces with rich or complex layouts commonly found in modern web and mobile applications. By providing a structural preview of the incoming information, they significantly reduce user friction and alleviate the feeling of uncertainty often associated with an empty state or a monotonous, abstract spinner. This approach capitalizes on the psychological principle that users perceive progress more positively when they can anticipate what’s coming, even if the actual technical loading speed doesn't change. Studies show that this technique can increase user satisfaction with perceived loading times by a significant 15% to 28% relative to traditional spinners. This improvement in perceived performance is most pronounced when the skeleton closely resembles the final content, offering a smooth transition and helping users mentally prepare for interaction, thereby enhancing the overall user experience, engagement, and retention.
+| Source | What it found |
+| :--- | :--- |
+| Mejtoft and others, 2018 | On average, skeleton screens scored higher for perceived speed and ease of navigation |
+| Viget, 2017 | In a small test, the skeleton felt longer than a spinner |
+| Nielsen Norman Group | Skeletons can make a wait seem shorter and show what is coming |
 
-## When to be careful
-While highly beneficial, implementing skeleton screens requires careful consideration to avoid unintended negative user experiences. A poorly designed skeleton screen that doesn't accurately reflect the final content layout can confuse users or create a jarring "flash of unstyled content" effect when the actual content finally renders. If the actual content loads significantly slower than anticipated after the skeleton appears, users might become frustrated by the prolonged wait after being given an initial visual expectation. Consistency is paramount; a sudden jump or drastic change in layout or appearance from the skeleton state to the loaded content can negate the positive effects and even create a sense of discontinuity. Furthermore, for extremely fast loading times (e.g., under 100-200ms), introducing a skeleton screen might be an unnecessary overhead or even create a subtle visual flicker that could be perceived negatively, as the skeleton might appear and disappear too quickly to be beneficial. It's crucial to ensure the transition from skeleton to loaded content is smooth and that the skeleton accurately anticipates the final layout to avoid user disorientation or annoyance.
+The first is an academic paper, and we read only its published summary. The second is a company test with a few dozen people per version, and we could not open the full article again when we checked. The third is expert advice, not a measured effect.
 
-## Practical takeaway
-For any digital product developer or UX designer aiming to optimize perceived performance and reduce user friction during content loading states, replacing traditional spinners with content skeleton screens is a highly effective and validated strategy. This approach consistently demonstrates the ability to significantly increase user satisfaction with how quickly they perceive content to load, with reported increases ranging between 15% and 28%. By offering a visual structure of upcoming content, skeleton screens provide users with a tangible sense of progress and reduce cognitive load, transforming a potentially frustrating wait into a more manageable and informative experience. Implement skeleton screens that closely mirror your final content layout, ensure smooth and seamless transitions to the fully loaded state, and prioritize their use for pages or components with noticeable loading times to maximize their positive impact on user experience and overall satisfaction.
+So it is fair to say "a skeleton may help." It is not fair to promise a fixed percentage.
+
+## Which loading sign to use
+
+These are the time limits that Nielsen Norman Group suggests.
+
+| Wait | What to show |
+| :--- | :--- |
+| Under 1 second | Nothing. A quick flash can annoy people |
+| About 2 to 10 seconds, full page | Skeleton screen |
+| About 2 to 10 seconds, one small part | Spinner |
+| 10 seconds or more | Progress bar that shows how much is left |
+
+For uploads, downloads, and file conversion, use a progress bar. There is no page layout to preview, so a skeleton makes no sense there.
+
+## How to build a good one
+
+- **Match the real layout.** Use the same number of columns, and boxes of about the same size.
+- **Reserve the real space.** If content jumps when it arrives, people lose their place. This also hurts Cumulative Layout Shift (CLS), and Google's web.dev calls 0.1 or less a good score.
+- **Do not show only a header and an empty page.** Nielsen Norman Group advises against this type.
+- **Keep movement gentle.** Turn it off for people who ask for less motion.
+- **Plan for failure.** If loading fails, replace the skeleton with a message and a retry button.
+
+```html
+<div class="card" aria-busy="true">
+  <div class="sk sk-image" aria-hidden="true"></div>
+  <div class="sk sk-line" aria-hidden="true"></div>
+  <p class="visually-hidden" role="status">Loading articles</p>
+</div>
+```
+
+```css
+.sk { background: #e5e5e5; border-radius: 6px; }
+.sk-image { aspect-ratio: 16 / 9; }
+.sk-line { height: 1em; margin-top: 12px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .sk { animation: pulse 1.5s ease-in-out infinite; }
+}
+@keyframes pulse { 50% { opacity: 0.5; } }
+```
+
+The gray boxes are hidden from screen readers, and one short message says that the content is loading. `visually-hidden` is a class you add yourself to hide text only from the screen. When the content is ready, remove the skeleton and set `aria-busy` to `false`.
+
+## How to test it
+
+1. Show the skeleton to half of your visitors and your current loading sign to the other half.
+2. Keep the real loading time the same in both groups.
+3. Choose one main metric before you start, such as the share of people who leave before the content appears.
+4. If you want to know how the wait feels, ask people right after it. Clicks alone cannot tell you.
+5. Look at slow connections separately. Fast visitors hardly see the skeleton.
+
+## Common questions
+
+### Does a skeleton screen improve page speed?
+
+No. The data takes just as long to arrive. A skeleton with the right size can prevent layout jumps, but it does not shorten the wait.
+
+### Can a skeleton make things worse?
+
+Yes. It can look broken if it stays too long, and it can confuse people if the real page looks different.
+
+### Should every page have one?
+
+No. Start with one slow page that has a steady layout, such as a list or a dashboard.
+
+## Summary
+
+A skeleton screen is a good placeholder for a full page that takes a few seconds. Treat it as a way to explain the wait, not as a proven way to raise satisfaction or cut bounces. Speed up the page first, then test.
+
+## Sources
+
+- [Nielsen Norman Group: Skeleton Screens 101](https://www.nngroup.com/articles/skeleton-screens/)
+- [Nielsen Norman Group: Progress indicators](https://www.nngroup.com/articles/progress-indicators/)
+- [Mejtoft and others: The effect of skeleton screens (2018)](https://doi.org/10.1145/3232078.3232086)
+- [Viget: A Bone to Pick with Skeleton Screens](https://www.viget.com/articles/a-bone-to-pick-with-skeleton-screens/)
+- [web.dev: Cumulative Layout Shift](https://web.dev/articles/cls)
