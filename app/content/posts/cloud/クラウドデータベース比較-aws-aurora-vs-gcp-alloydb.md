@@ -1,126 +1,155 @@
 ---
 category: cloud
-cover: https://storage.googleapis.com/ok-project-assets/okpy/20250222150709.png
+cover: /static/images/covers/aurora-alloydb.png
 date: 2025-02-22
 hatena_path: /entry/2025/02/22/150815
 slug: クラウドデータベース比較-aws-aurora-vs-gcp-alloydb
-summary: AWS Auroraは、Amazonが提供するフルマネージド型のリレーショナルデータベースで、高性能とスケーラビリティを兼ね備えたサービスです。
-title: クラウドデータベース比較：AWS Aurora vs GCP AlloyDB
+summary: AWS AuroraとGoogle CloudのAlloyDBを、使えるデータベース、料金の決まり方、止まりにくさで比べます。RDSやCloud SQLで足りる場合も説明します。
+title: AWS Aurora vs GCP AlloyDB｜違い・料金の決まり方・選び方を比較
+description: AWS AuroraとGCP AlloyDBの違いを、公式資料で比較。MySQLへの対応、SLA、サーバーレス、分析の機能、料金の決まり方、RDSやCloud SQLで足りる場合まで説明します。
+seo_description: AWS AuroraとGCP AlloyDBの違いを、公式資料で比較。MySQLへの対応、SLA、サーバーレス、分析の機能、料金の決まり方、RDSやCloud SQLで足りる場合まで説明します。
+seo_title: AWS Aurora vs GCP AlloyDB｜違い・料金の決まり方・選び方を比較
 ---
 
-# クラウドデータベース比較：AWS Aurora vs GCP AlloyDB
+**MySQLを使うならAurora、PostgreSQLならアプリがあるクラウドのほう**を選ぶのが基本です。AlloyDBはPostgreSQL専用で、MySQLは使えません。
 
-### **AWS Aurora vs GCP AlloyDB: クラウドリレーショナルデータベースの比較分析**
+どちらも、普通のデータベースサービスより高い性能を目指したものです。小さなアプリなら、[RDSとCloud SQL](/blog/マネージドデータベースサービスの選択-aws-rds-vs-gcp-cloud-sql)で足りることも多いので、先に比べましょう。
 
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250222150709.png)
+## AuroraとAlloyDBの違い
 
----
+| 項目 | Aurora | AlloyDB |
+| :--- | :--- | :--- |
+| PostgreSQL | 使える | 使える |
+| MySQL | 使える | 使えない |
+| 保存の大きさ | 自動で増える（最大256TiB） | 自動で増える |
+| 読む仕事を分ける | Auroraレプリカ | 読み取りプール |
+| 使わないとき0まで下げる | サーバーレスでできる | AlloyDB Expressでできる（プレビュー） |
+| 重い分析を速くする機能 | 別のサービスと組み合わせる | カラム型エンジン |
 
-## **1. サービス概要**
+「PostgreSQL互換」でも、普通のPostgreSQLとすべて同じではありません。使っている拡張機能とバージョンが対応しているかを、先に調べてください。
 
-### **AWS Aurora**
-AWS Auroraは、Amazonが提供する**フルマネージド型のリレーショナルデータベース**で、高性能とスケーラビリティを兼ね備えたサービスです。
+## 料金はどう決まる？
 
-#### **AWS Auroraの主な特徴**
-- **MySQLとPostgreSQL互換**
-  - 既存のアプリケーションを簡単に移行可能。
-- **高可用性と耐障害性**
-  - マルチAZレプリケーションによる高可用性を実現。
-- **自動スケーリング**
-  - ワークロードに応じてストレージとコンピューティングリソースを自動拡張。
-- **コスト効率の良いデータ処理**
-  - 標準的なRDSよりも高速な処理が可能。
+### Aurora
 
----
+1. データベースのマシン、またはサーバーレスの使用量
+2. 保存したデータの量
+3. 読み書き（I/O）の回数
+4. バックアップ、データ転送
 
-### **GCP AlloyDB**
-GCP AlloyDBは、Google Cloudが提供する**ハイパフォーマンスなリレーショナルデータベース**で、PostgreSQLとの互換性を持ちながら、エンタープライズ向けの機能を提供します。
+保存の設定は2つあります。
 
-#### **GCP AlloyDBの主な特徴**
-- **PostgreSQL完全互換**
-  - 既存のPostgreSQLアプリケーションを容易に移行可能。
-- **機械学習による最適化**
-  - AIを活用したクエリ最適化とキャッシュ管理。
-- **高い可用性とスケーラビリティ**
-  - Google Cloudインフラを活用した自動スケーリング機能。
-- **ストレージとコンピュートの分離**
-  - 柔軟なリソース管理が可能。
+- **Aurora Standard**：読み書きの回数に料金がかかる
+- **Aurora I/O-Optimized**：読み書きの料金がない代わりに、マシンと保存が高い
 
----
+AWSは、読み書きの料金がAurora全体の25%を超えるなら、I/O-Optimizedが安くなる可能性があると説明しています。まずStandardで始め、請求書の割合を見て決めると分かりやすいです。
 
-## **2. 実際の導入事例と活用サービス**
+### AlloyDB
 
-### **(1) AWS Auroraの導入事例**
+1. vCPUの数
+2. メモリの大きさ
+3. 保存したデータの量
+4. バックアップ、データ転送
 
-#### **Netflix（動画ストリーミングサービス）**
-- **利用目的:**
-  - ユーザープロファイルや視聴履歴の管理。
-- **連携サービス:**
-  - **Amazon S3:** 長期データストレージ。
-  - **AWS Lambda:** データ処理の自動化。
+**普通の構成では、待っている予備のマシンの分もかかります。** 1台だけの構成は安くなりますが、問題が起きたときに自動で切り替わる相手がいません。
 
-#### **Airbnb（宿泊予約サービス）**
-- **利用目的:**
-  - 予約データと顧客管理。
-- **連携サービス:**
-  - **Amazon Redshift:** データウェアハウス分析。
-  - **Amazon CloudWatch:** システム監視。
+AlloyDBには、30日の無料トライアルのクラスタがあります。本物のデータを使う前に試せます。
 
----
+## 止まりにくさの違い
 
-### **(2) GCP AlloyDBの導入事例**
+| 構成 | 月の稼働率の約束（SLA） |
+| :--- | :--- |
+| Aurora：2つ以上のゾーンに置く | 99.99% |
+| Aurora：1つのゾーン | 99.9% |
+| AlloyDB：SLAの対象になる構成 | 99.99% |
 
-#### **Twitter（ソーシャルメディア企業）**
-- **利用目的:**
-  - ツイートデータのリアルタイム分析。
-- **連携サービス:**
-  - **BigQuery:** 高速データ分析。
-  - **Cloud Spanner:** グローバルデータ管理。
+SLAは、約束を守れなかったときに料金の一部を戻す決まりです。止まらない保証ではありません。
 
-#### **HSBC（国際金融機関）**
-- **利用目的:**
-  - 金融取引データの管理。
-- **連携サービス:**
-  - **Cloud Security Command Center:** セキュリティ監視。
-  - **Cloud AI:** 不正検出モデル。
+Auroraは、データを複数のゾーンに保存します。しかし、**データベースを動かすマシンが1台だけなら、すぐに代わるマシンがありません**。大切なサービスでは、別のゾーンにもう1台置きましょう。
 
----
+## 性能はどちらが上？
 
-## **3. AWS Aurora vs GCP AlloyDB 総合比較**
+AWSは、Auroraが普通のMySQLやPostgreSQLの最大6倍の処理量になると説明しています。これはAWSが決めた条件での値で、AlloyDBとの比較でもありません。**自分のアプリが6倍速くなるという意味ではない**ので、注意しましょう。
 
-### **📝 機能別比較**
+次の順で、自分で比べます。
 
-| **比較項目**               | **AWS Aurora**                      | **GCP AlloyDB**                    |
-|----------------------------|------------------------------------|----------------------------------|
-| **対応データベース**        | MySQL、PostgreSQL                  | PostgreSQL                       |
-| **スケーラビリティ**        | 自動スケーリング                   | 自動スケーリング                 |
-| **パフォーマンス最適化**    | 標準的なRDSより最大5倍高速         | 標準PostgreSQLより最大4倍高速    |
-| **機械学習との統合**        | なし                                | AIによるクエリ最適化              |
-| **ストレージ管理**          | 自動拡張ストレージ                  | ストレージとコンピュート分離       |
-| **価格モデル**             | 従量課金ベース                     | 従量課金ベース                   |
+1. 本物に近い量のデータを入れる
+2. よく使うSQLと、遅いSQLを選ぶ
+3. 同じ月額になる大きさにそろえる
+4. 同時に使う人数を少しずつ増やす
+5. 真ん中の時間、遅い5%の時間、料金を記録する
 
----
+## サーバーレスが合う場合
 
-### **📊 数値による評価（10点満点）**
-![image](https://storage.googleapis.com/ok-project-assets/okpy/20250222150616.png)
+Auroraのサーバーレスは、忙しさに合わせて大きさが変わります。新しいバージョンでは、使わないときに0まで下がります。
 
-| **評価項目**               | **AWS Aurora** | **GCP AlloyDB** |
-|----------------------------|------------|------------------|
-| **スケーラビリティ**        | 9          | 10               |
-| **パフォーマンス**          | 9          | 10               |
-| **機械学習最適化**         | 6          | 10               |
-| **管理のしやすさ**         | 8          | 9                |
-| **クラウド統合**           | 9          | 9                |
-| **総合スコア（100点満点）** | **82**    | **94**            |
+ただし、0から動き始めるときは、最初の接続が待たされます。夜だけ使わない開発用には便利ですが、いつでもすぐに返事が必要なサービスでは、最低の大きさを0より上にします。
 
----
+ずっと忙しいデータベースでは、普通のマシンのほうが安いこともあります。
 
-## **🔎 最終まとめ**
+AlloyDB Expressも、使わないときに0まで下がります。まだプレビューなので、試作や開発で使い、大切なサービスには普通のAlloyDBを選びましょう。
 
-- **AWS Aurora** は、**MySQLやPostgreSQLの互換性を持ち、AWS環境と統合しやすい**。
-- **GCP AlloyDB** は、**機械学習による最適化とストレージ分離による高い柔軟性が強み**。
-- **AWS環境でスケーラブルなデータベースを探しているならAurora**、**機械学習と統合した最新のデータベースを求めるならAlloyDB** がおすすめ。
+## どちらを選ぶ？
 
----
+### Auroraが合う場合
 
-これで **AWS Aurora vs GCP AlloyDB の比較（日本語版）** が完成しました！ 🚀 さらに詳しい情報やご質問があればお知らせください 😊
+- MySQLを使っている
+- アプリがAWSにある
+- 使う量が時間で大きく変わる
+
+### AlloyDBが合う場合
+
+- PostgreSQLを使い、アプリがGoogle Cloudにある
+- 注文などの普通の処理と、集計を同じデータベースで行いたい
+- PostgreSQLの中で、意味の近い文章や商品を探すAIの機能を使いたい
+
+### RDSやCloud SQLで足りる場合
+
+- 利用者がまだ少ない
+- 今の速さに困っていない
+- 毎月の料金をできるだけ小さくしたい
+
+## 移す前のチェックリスト
+
+- データベースのバージョンが対応している
+- 使っている拡張機能が対応している
+- コピーで、すべての大切な画面を試した
+- 止められる時間を決めた
+- 元に戻す方法を試した
+- 移した後の1か月の料金を計算した
+
+## よくある質問
+
+### AuroraはRDSの一部ですか？
+
+AuroraはAmazon RDSの中で管理できます。しかし、データの保存の仕組みと料金は、RDS for MySQLやRDS for PostgreSQLと違います。
+
+### AlloyDBでMySQLは使えますか？
+
+使えません。Google CloudでMySQLを使うなら、Cloud SQLを考えます。
+
+### AuroraからAlloyDBへ移せますか？
+
+Aurora PostgreSQLなら方法があります。ただし、Auroraだけの機能や拡張は、そのまま動かない可能性があります。Aurora MySQLからは、データベースの種類も変えることになり、もっと大変です。
+
+### Aurora DSQLとの違いは？
+
+Aurora DSQLは、別の仕組みを持つサーバーレスのデータベースです。この記事で比べたAurora MySQLとAurora PostgreSQLとは、使える機能が違います。
+
+## まとめ
+
+**MySQLならAurora、PostgreSQLならアプリと同じクラウド。** まだ小さなアプリなら、RDSやCloud SQLから始め、困ったときに移す方法もあります。
+
+最初に、使っている拡張機能の一覧を作りましょう。それだけで、使えない候補が分かることがあります。
+
+## 参考にした資料
+
+- [Amazon Auroraの説明（英語）](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/CHAP_AuroraOverview.html)
+- [Auroraの料金（英語）](https://aws.amazon.com/rds/aurora/pricing/)
+- [AuroraのSLA（英語）](https://aws.amazon.com/rds/aurora/sla/)
+- [Auroraを0まで下げる設定（英語）](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html)
+- [AlloyDBの説明（英語）](https://docs.cloud.google.com/alloydb/docs/overview)
+- [AlloyDBの料金（英語）](https://cloud.google.com/alloydb/pricing)
+- [AlloyDBのSLA（英語）](https://cloud.google.com/alloydb/sla)
+
+※内容は2026年12月に確認しました。料金と機能は変わることがあるので、使う前に公式ページで確かめてください。
