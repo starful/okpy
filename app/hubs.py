@@ -53,7 +53,7 @@ CLOUD_SECTIONS = [
     ]),
     ("database", "データベース", [
         ("リレーショナル DB", "Amazon RDS", "Cloud SQL", "Azure SQL Database / Azure Database for PostgreSQL・MySQL",
-         ["マネージドデータベースサービスの選択-aws-rds", "aws-rds-for-sql-server"]),
+         ["マネージドデータベースサービスの選択-aws-rds"]),
         ("高性能 PostgreSQL 互換", "Amazon Aurora", "AlloyDB for PostgreSQL", "—",
          ["クラウドデータベース比較-aws-aurora"]),
         ("NoSQL（キーバリュー・ドキュメント）", "Amazon DynamoDB", "Firestore / Bigtable", "Azure Cosmos DB",
@@ -89,7 +89,7 @@ CLOUD_SECTIONS = [
         ("サイト間 VPN", "AWS Site-to-Site VPN", "Cloud VPN", "Azure VPN Gateway",
          ["aws-site-to-site-vpn"]),
         ("グローバル通信の高速化", "AWS Global Accelerator", "プレミアム ティア ネットワーク", "Azure Front Door",
-         ["アプリケーションパフォーマンス-aws-global-accelerator"]),
+         ["比較分析-aws-cloudfront"]),
     ]),
     ("security", "セキュリティ・ID", [
         ("ID・アクセス管理", "AWS IAM", "Cloud IAM", "Microsoft Entra ID / Azure RBAC",

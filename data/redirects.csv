@@ -44,7 +44,7 @@ old_path,new_url
 /entry/2026/01/14/090000,https://okpy.net/blog/python-lxml-webスクレイピング-もっと楽にできますよ
 /entry/2026/01/13/090000,https://okpy.net/blog/python-mechanize-webサイトとの対話-まだ手作業でやっていますか
 /entry/2026/01/09/090000,https://okpy.net/blog/python-pyautogui-マウスとキーボード操作-まだ手作業でやっていますか
-/entry/2026/01/09/090000_1,https://okpy.net/blog/aws-rds-for-sql-server-vs-gcp-cloud-sql-for-sql-server
+/entry/2026/01/09/090000_1,https://okpy.net/blog/マネージドデータベースサービスの選択-aws-rds-vs-gcp-cloud-sql
 /entry/2026/01/08/090000_1,https://okpy.net/blog/python-boto3-aws-クラウド操作-まだ手作業でやっていますか
 /entry/2026/01/05/090000_1,https://okpy.net/blog/pythonでの画像処理-まだ複雑なコードと格闘していませんか-scikit-imageでスマートに解決しよう
 /entry/2026/01/02/090000_1,https://okpy.net/blog/pythonで画像リサイズやフィルター加工-まだ手作業で消耗してる
@@ -216,7 +216,7 @@ old_path,new_url
 /entry/2025/03/05/142559,https://okpy.net/blog/radモデルの開発スピードと柔軟性
 /entry/2025/03/05/142114,https://okpy.net/blog/文字列操作の強力なツール-pythonのreライブラリ
 /entry/2025/03/05/140722,https://okpy.net/blog/ネットワーク接続の革新-aws-direct-connect-vs-gcp-cloud-interconnec
-/entry/2025/03/04/082644,https://okpy.net/blog/アプリケーションパフォーマンス-aws-global-accelerator-vs-gcp-cloud-cdn
+/entry/2025/03/04/082644,https://okpy.net/blog/比較分析-aws-cloudfrontとgcp-cloud-cdn
 /entry/2025/03/03/154519,https://okpy.net/blog/software-development-methods
 /entry/2025/03/03/154158,https://okpy.net/blog/python-math-ライブラリ完全ガイド
 /entry/2025/03/03/153525,https://okpy.net/blog/aws-route-53-vs-gcp-cloud-dns-企業向けサービス比較
@@ -365,3 +365,5 @@ old_path,new_url
 /blog/文章解析のスタート-python-nltk-ライブラリの魅力,https://okpy.net/blog/pythonでテキスト分析-まだ正規表現と格闘していませんか-nltkがその悩みを解決します
 /blog/python-the-ultimate-tool-in-finance,https://okpy.net/blog/pythonと金融業界
 /blog/pythonで画像認識-まだゼロからコードを書いて消耗してる-pytorch-visionで世界が変わる話,https://okpy.net/blog/画像処理特化モジュール-pytorch-torchvisionの機能と使い方
+/blog/アプリケーションパフォーマンス-aws-global-accelerator-vs-gcp-cloud-cdn,https://okpy.net/blog/比較分析-aws-cloudfrontとgcp-cloud-cdn
+/blog/aws-rds-for-sql-server-vs-gcp-cloud-sql-for-sql-server,https://okpy.net/blog/マネージドデータベースサービスの選択-aws-rds-vs-gcp-cloud-sql
